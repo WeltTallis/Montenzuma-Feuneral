@@ -307,17 +307,32 @@ const EmbalmingConsentForm = () => {
       return;
     }
     setStatus({ kind: 'searching', text: '<span class="spinner"></span> Searching...' });
-    // No dummy data — always not found
-    setTimeout(() => {
-      if (String(adm || '').trim().toUpperCase() !== v) return;
-      setFound(false);
-      setStatus({
-        kind: 'notfound',
-        text: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Not Found',
-      });
-      clearDetails();
-    }, 550);
-  }, [adm, renderBarcode]);
+    
+
+
+
+setTimeout(() => {
+    if (String(adm || '').trim().toUpperCase() !== v) return;
+
+    setFound(false);
+    setStatus({
+      kind: 'notfound',
+      text: 'Not Found',
+    });
+
+    clearDetails();
+  }, 550);
+
+  return () => clearTimeout(timer);
+}, [adm, renderBarcode]);
+
+
+
+  // Your existing code here
+
+  
+
+
 
 
   /* ─── Input & Action Handlers ───────────────────────────────────── */
