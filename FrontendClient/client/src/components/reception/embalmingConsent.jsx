@@ -688,17 +688,16 @@ Opp. Forces Memorial Hospital
                 </div>
                 <div className="verify-block">
                   <span className="adm-label">Admission No.</span>
-<<<<<<< HEAD
+
                   <div className="adm-no" id="admNo" ref={admNoRef}>{adm || '—'}</div>
                   <div className="bc-wrap">
                     <canvas id="barcode" ref={barcodeCanvasRef} aria-label="Admission number barcode" role="img"></canvas>
                     <div className="bc-text" id="bcText" ref={barcodeTextRef}>{adm || '—'}</div>
-=======
                   <div className="adm-no" id="admNo" ref={admNoRef}>—</div>
                   <div className="bc-wrap">
                     <canvas id="barcode" ref={barcodeCanvasRef} aria-label="Admission number barcode" role="img"></canvas>
                     <div className="bc-text" id="bcText" ref={barcodeTextRef}>AWAITING-ID</div>
->>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
+
                   </div>
                 </div>
               </div>
