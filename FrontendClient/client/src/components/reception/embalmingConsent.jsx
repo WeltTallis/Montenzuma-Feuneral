@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import ReusableSignaturePad from '../../utils/signature/signaturepad';
-<<<<<<< HEAD
 import { QRCodeSVG } from 'qrcode.react';
 import axios from 'axios';
 import { fetchWithCredentials } from '../../api/axios';
@@ -8,11 +7,7 @@ import { ENDPOINTS } from '../../api/endpoints';
 import env from '../../utils/config/env';
 import { getAuthToken, getTenantSlug } from '../../utils/globalAuth';
 
-/* Code 39 barcode helper */
-=======
 
-/* ─── Code 39 barcode helper ──────────────────────────────────────── */
->>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
 const C39 = {
   '0': 'nnnwwnwnn', '1': 'wnnwnnnnw', '2': 'nnwwnnnnw', '3': 'wnwwnnnnn',
   '4': 'nnnwwnnnw', '5': 'wnnwwnnnn', '6': 'nnwwwnnnn', '7': 'nnnwnnwnw',
@@ -110,10 +105,7 @@ const EmbalmingConsentForm = () => {
     f_mname: '',
     f_mid: '',
   });
-<<<<<<< HEAD
-=======
 
->>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
   const [mastDate, setMastDate] = useState('—');
   const [accept, setAccept] = useState(false);
   const [msg, setMsg] = useState({ kind: '', html: '' });
@@ -196,7 +188,7 @@ const EmbalmingConsentForm = () => {
     if (admNoRef.current) admNoRef.current.textContent = shown;
   }, []);
 
-<<<<<<< HEAD
+
   /* ─── Fill / clear records ─────────────────────────────────────── */
   const fillRecord = (rec) => {
     setFields({
@@ -235,9 +227,7 @@ const EmbalmingConsentForm = () => {
     setMastDate(rec.mast_date || rec.consent_date || rec.date_admitted || '—');
   };
 
-=======
-  /* ─── Clear records ─────────────────────────────────────────────── */
->>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
+
   const clearDetails = () => {
     const empty = {};
     FIELDS.forEach((id) => {
@@ -265,7 +255,7 @@ const EmbalmingConsentForm = () => {
 
       setIsSearching(true);
       setFound(false);
-<<<<<<< HEAD
+
       setStatus({
         kind: 'searching',
         text: '<span class="spinner"></span> Searching database...',
@@ -310,7 +300,7 @@ const EmbalmingConsentForm = () => {
     },
     [adm, renderBarcode]
   );
-=======
+
       lastSearchedRef.current = '';
       setStatus({ kind: '', text: '' });
       clearDetails();
@@ -328,7 +318,7 @@ const EmbalmingConsentForm = () => {
       clearDetails();
     }, 550);
   }, [adm, renderBarcode]);
->>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
+
 
   /* ─── Input & Action Handlers ───────────────────────────────────── */
   const handleAdmChange = (e) => {
@@ -371,8 +361,7 @@ const EmbalmingConsentForm = () => {
     renderBarcode('');
   };
 
-<<<<<<< HEAD
-=======
+
   const handlePrint = () => window.print();
 
   const handleBack = () => {
@@ -383,7 +372,7 @@ const EmbalmingConsentForm = () => {
     }
   };
 
->>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
+
   const handleSubmit = () => {
     if (!adm.trim()) {
       setMsg({
@@ -417,14 +406,12 @@ const EmbalmingConsentForm = () => {
     });
   };
 
-<<<<<<< HEAD
-=======
+
   /* ─── Initial barcode render ────────────────────────────────────── */
   useEffect(() => {
     renderBarcode('');
   }, [renderBarcode]);
 
->>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
   return (
     <div className="embalming-form-page">
       <style>{`
