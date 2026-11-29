@@ -20,9 +20,9 @@ const CSS = `:root{
   --serif:'Fraunces',Georgia,serif; --sans:'Inter',sans-serif;
 }
 .mg-viewport{position:fixed;inset:0;width:100vw;height:100vh;margin:0;border-radius:0;overflow:hidden;background:radial-gradient(circle at top, rgba(118,89,75,.35), rgba(11,8,9,.78) 45%, rgba(0,0,0,1) 100%);pointer-events:auto;box-shadow:none;border:none;touch-action:pan-y}
-.mg-slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .45s ease, transform .45s ease;overflow:hidden;background:#0d090b;will-change:opacity,transform}
-.mg-slide img{width:100%;height:100%;object-fit:cover;background:rgba(12,10,12,.22);display:block;user-select:none;-webkit-user-drag:none;image-rendering:auto;filter:saturate(1.08) contrast(1.06)}
-.mg-vignette{position:absolute;inset:0;pointer-events:none;z-index:3;background:linear-gradient(180deg,rgba(0,0,0,.58) 0%,rgba(0,0,0,.18) 28%,rgba(0,0,0,.12) 52%,rgba(0,0,0,.76) 100%)}
+.mg-slide{position:absolute;inset:1%;width:98vw;height:98vh;display:flex;align-items:center;justify-content:center;transition:opacity .45s ease, transform .45s ease;overflow:hidden;background:#0d090b;will-change:opacity,transform}
+.mg-slide img{width:100%;height:100%;object-fit:cover;object-position:center;background:transparent;display:block;user-select:none;-webkit-user-drag:none;image-rendering:auto;filter:saturate(1.08) contrast(1.06) drop-shadow(0 18px 40px rgba(0,0,0,.5))}
+.mg-vignette{position:absolute;inset:0;pointer-events:none;z-index:3;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.15) 26%,transparent 50%,rgba(0,0,0,.72) 100%)}
 .mg-stories{position:fixed;top:14px;left:18px;right:18px;z-index:10;display:flex;align-items:flex-start;gap:10px;overflow-x:auto;scrollbar-width:none;padding:10px 6px 8px;scroll-behavior:smooth;background:linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,0));border-radius:18px}
 .mg-stories::-webkit-scrollbar{display:none}
 .mg-story-item{display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0;cursor:pointer;transition:transform .2s;max-width:74px;background:transparent;border:none;padding:0;box-shadow:none}
@@ -87,6 +87,20 @@ const CSS = `:root{
 .load-fill{position:absolute;top:0;left:0;height:100%;width:40%;border-radius:999px;background:linear-gradient(90deg,#FF3D7F,#FF6B35,#FFC107,#00E676);box-shadow:0 0 12px rgba(255,61,127,.7),0 0 6px rgba(0,230,118,.5);animation:load-slide 1.8s cubic-bezier(.65,.05,.36,1) infinite}
 .load-fill::after{content:'';position:absolute;top:0;left:0;right:0;height:50%;border-radius:999px 999px 0 0;background:linear-gradient(to bottom,rgba(255,255,255,.6),transparent)}
 @keyframes load-slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+
+/* Mobile: cap the slide to a 4:5 portrait frame so wide and tall flowers
+   render at the same uniform size. Width stays ~98vw, height is capped by
+   viewport height. object-fit:cover keeps zero distortion. */
+@media (max-width:640px){
+  .mg-slide{
+    inset:auto 1%;
+    top:50%;
+    transform:translateY(-50%);
+    width:98vw;
+    height:min(98vh, calc(98vw * 1.25));
+  }
+}
+
 @media (max-width:768px){.mg-bottom{padding:24px 20px 32px}.mg-name{font-size:1.6rem}.mg-price{font-size:1.5rem}.mg-arrow{width:42px;height:42px}} 
 `;
 

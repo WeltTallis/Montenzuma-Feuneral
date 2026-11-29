@@ -27,8 +27,8 @@ const C = {
     line: '#e3e2d9',
     lineSoft: '#f0efe9',
     paper: '#f7f6f1',
-    ox: '#405548',
-    oxDeep: '#304438',
+    ox: '#722F37',
+    oxDeep: '#5C242B',
     green: '#71805f',
     amber: '#9b8050',
     red: '#a64f49',
@@ -139,7 +139,7 @@ const QrLabel = styled.span`
     font-family: ${C.mono};
     font-size: .56rem; font-weight: 700;
     letter-spacing: .18em; text-transform: uppercase;
-    color: ${C.amber};
+    color: ${C.ox};
     text-align: center;
     @media (max-width: 640px) { font-size: 8px; letter-spacing: .12em; }
 `;
@@ -372,10 +372,10 @@ const Btn = styled.button`
     `}
     ${p => p.$primary && `
         background: ${C.ox}; color: #fff;
-        box-shadow: 0 6px 16px -4px rgba(64,85,72,.28);
+        box-shadow: 0 6px 16px -4px rgba(114,47,55,.28);
         &:hover:not(:disabled) {
             background: ${C.oxDeep}; transform: translateY(-1px);
-            box-shadow: 0 10px 24px -4px rgba(48,68,56,.34);
+            box-shadow: 0 10px 24px -4px rgba(92,36,43,.34);
         }
     `}
 `;
@@ -500,7 +500,6 @@ export default function PostmortemRequestForm() {
     const [isSearching, setIsSearching] = useState(false);
     const [foundCase, setFoundCase] = useState(null);
     const [shakeId, setShakeId] = useState(false);
-    const [searchType, setSearchType] = useState('phone');
 
     const [form, setForm] = useState({ reason: '', requested_by: '', priority: 'normal' });
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -520,16 +519,14 @@ export default function PostmortemRequestForm() {
     const handleLookup = async (e) => {
         e.preventDefault();
         const q = identifier.trim();
-        if (!q) { setLookupError('Please enter a deceased ID, next-of-kin phone, or ID number.'); return; }
+        if (!q) { setLookupError('Please enter the deceased National ID number.'); return; }
 
         setIsSearching(true);
         setLookupError('');
         setFoundCase(null);
 
         const params = new URLSearchParams();
-        if (searchType === 'phone') params.set('phone', q);
-        else if (searchType === 'id_number') params.set('id_number', q);
-        else if (searchType === 'admission_number') params.set('admission_number', q);
+        params.set('id_number', q);
 
         try {
             const res = await axios.get(`${BASE_URL}/deceased/public/postmortem/search?${params.toString()}`, {
@@ -540,7 +537,7 @@ export default function PostmortemRequestForm() {
             if (record && (record.deceased_id || record.full_name)) {
                 setFoundCase(record);
             } else {
-                setLookupError('No matching deceased record found. Please check the details and try again.');
+                setLookupError('No matching deceased record found. Please check the ID number and try again.');
                 setShakeId(true);
                 setTimeout(() => setShakeId(false), 500);
             }
@@ -548,7 +545,7 @@ export default function PostmortemRequestForm() {
             console.error('[PostmortemRequestForm] Search error:', err.response?.data || err.message);
             const msg = err.response?.data?.message;
             if (err.response?.status === 404) {
-                setLookupError('No matching deceased record found. Please check the details and try again.');
+                setLookupError('No matching deceased record found. Please check the ID number and try again.');
             } else if (err.response?.status === 400 && msg?.includes('tenant')) {
                 setLookupError('Tenant configuration issue. Please contact the system administrator.');
             } else {
@@ -611,6 +608,14 @@ export default function PostmortemRequestForm() {
         }
     };
 
+    const handleBack = () => {
+        if (window.history.length > 1) {
+            window.history.back();
+        } else {
+            navigate('/receptionist');
+        }
+    };
+
     const handleDone = () => {
         setFoundCase(null);
         setIdentifier('');
@@ -666,35 +671,19 @@ export default function PostmortemRequestForm() {
                                     <SBar><span className="n">01</span><span className="t">Locate Case</span></SBar>
 
                                     <Hint>
-                                        Enter the <strong>Deceased Admission Number</strong>, the <strong>Next-of-Kin phone number</strong>,
-                                        or the <strong>National ID</strong> to locate the case.
+                                        Enter the <strong>Deceased National ID Number</strong> to locate the case.
                                     </Hint>
 
                                     {lookupError && (
                                         <NoteErr role="alert">{lookupError}</NoteErr>
                                     )}
 
-                                    <FormGroup>
-                                        <Label htmlFor="searchType">Search By</Label>
-                                        <SelectField
-                                            id="searchType"
-                                            value={searchType}
-                                            onChange={e => { setSearchType(e.target.value); setLookupError(''); }}
-                                        >
-                                            <option value="phone">Next of Kin Phone</option>
-                                            <option value="id_number">National ID</option>
-                                            <option value="admission_number">Deceased Admission Number</option>
-                                        </SelectField>
-                                    </FormGroup>
-
                                     <FormGroup style={{ marginBottom: 0 }}>
-                                        <Label htmlFor="identifier">
-                                            {searchType === 'phone' ? 'Phone Number' : searchType === 'id_number' ? 'ID Number' : 'Admission Number'}
-                                        </Label>
+                                        <Label htmlFor="identifier">National ID Number</Label>
                                         <Field
                                             id="identifier"
                                             type="text"
-                                            placeholder={searchType === 'phone' ? 'e.g. +254700000000' : searchType === 'id_number' ? 'e.g. 12345678' : 'e.g. MON-XXXXXX'}
+                                            placeholder="e.g. 12345678"
                                             value={identifier}
                                             onChange={e => { setIdentifier(e.target.value); setLookupError(''); }}
                                             $shake={shakeId}
@@ -705,7 +694,7 @@ export default function PostmortemRequestForm() {
                                 </Body>
 
                                 <FormFooter>
-                                    <Btn type="button" $ghost onClick={() => window.history.back()}>Cancel</Btn>
+                                    <Btn type="button" $ghost onClick={handleBack}>← Back</Btn>
                                     <Btn type="submit" $primary disabled={isSearching}>
                                         {isSearching ? <><Spinner /> Searching…</> : 'Find Case'}
                                     </Btn>
@@ -797,7 +786,7 @@ export default function PostmortemRequestForm() {
                             </Body>
 
                             <FormFooter>
-                                <Btn type="button" $ghost onClick={() => { setFoundCase(null); setLookupError(''); }}>Back</Btn>
+                                <Btn type="button" $ghost onClick={() => { setFoundCase(null); setLookupError(''); }}>← Back</Btn>
                                 <Btn type="submit" $primary disabled={isSubmitting}>
                                     {isSubmitting ? <><Spinner /> Submitting…</> : 'Submit Request'}
                                 </Btn>
@@ -823,14 +812,7 @@ export default function PostmortemRequestForm() {
                                 </NoteOk>
                             </Body>
                             <FormFooter>
-                                <Btn type="button" $ghost onClick={() => {
-                                    setFoundCase(null);
-                                    setIdentifier('');
-                                    setSubmitResult(null);
-                                    setForm({ reason: '', requested_by: '', priority: 'normal' });
-                                }}>
-                                    New Request
-                                </Btn>
+                                <Btn type="button" $ghost onClick={handleBack}>← Back</Btn>
                                 <Btn type="button" $primary onClick={handleDone}>Done</Btn>
                             </FormFooter>
                         </>

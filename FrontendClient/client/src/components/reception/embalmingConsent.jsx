@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import ReusableSignaturePad from '../../utils/signature/signaturepad';
+<<<<<<< HEAD
 import { QRCodeSVG } from 'qrcode.react';
 import axios from 'axios';
 import { fetchWithCredentials } from '../../api/axios';
@@ -8,6 +9,10 @@ import env from '../../utils/config/env';
 import { getAuthToken, getTenantSlug } from '../../utils/globalAuth';
 
 /* Code 39 barcode helper */
+=======
+
+/* ─── Code 39 barcode helper ──────────────────────────────────────── */
+>>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
 const C39 = {
   '0': 'nnnwwnwnn', '1': 'wnnwnnnnw', '2': 'nnwwnnnnw', '3': 'wnwwnnnnn',
   '4': 'nnnwwnnnw', '5': 'wnnwwnnnn', '6': 'nnwwwnnnn', '7': 'nnnwnnwnw',
@@ -105,6 +110,10 @@ const EmbalmingConsentForm = () => {
     f_mname: '',
     f_mid: '',
   });
+<<<<<<< HEAD
+=======
+
+>>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
   const [mastDate, setMastDate] = useState('—');
   const [accept, setAccept] = useState(false);
   const [msg, setMsg] = useState({ kind: '', html: '' });
@@ -187,6 +196,7 @@ const EmbalmingConsentForm = () => {
     if (admNoRef.current) admNoRef.current.textContent = shown;
   }, []);
 
+<<<<<<< HEAD
   /* ─── Fill / clear records ─────────────────────────────────────── */
   const fillRecord = (rec) => {
     setFields({
@@ -225,6 +235,9 @@ const EmbalmingConsentForm = () => {
     setMastDate(rec.mast_date || rec.consent_date || rec.date_admitted || '—');
   };
 
+=======
+  /* ─── Clear records ─────────────────────────────────────────────── */
+>>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
   const clearDetails = () => {
     const empty = {};
     FIELDS.forEach((id) => {
@@ -252,6 +265,7 @@ const EmbalmingConsentForm = () => {
 
       setIsSearching(true);
       setFound(false);
+<<<<<<< HEAD
       setStatus({
         kind: 'searching',
         text: '<span class="spinner"></span> Searching database...',
@@ -296,6 +310,25 @@ const EmbalmingConsentForm = () => {
     },
     [adm, renderBarcode]
   );
+=======
+      lastSearchedRef.current = '';
+      setStatus({ kind: '', text: '' });
+      clearDetails();
+      return;
+    }
+    setStatus({ kind: 'searching', text: '<span class="spinner"></span> Searching...' });
+    // No dummy data — always not found
+    setTimeout(() => {
+      if (String(adm || '').trim().toUpperCase() !== v) return;
+      setFound(false);
+      setStatus({
+        kind: 'notfound',
+        text: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Not Found',
+      });
+      clearDetails();
+    }, 550);
+  }, [adm, renderBarcode]);
+>>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
 
   /* ─── Input & Action Handlers ───────────────────────────────────── */
   const handleAdmChange = (e) => {
@@ -338,6 +371,19 @@ const EmbalmingConsentForm = () => {
     renderBarcode('');
   };
 
+<<<<<<< HEAD
+=======
+  const handlePrint = () => window.print();
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.href = '/';
+    }
+  };
+
+>>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
   const handleSubmit = () => {
     if (!adm.trim()) {
       setMsg({
@@ -371,6 +417,14 @@ const EmbalmingConsentForm = () => {
     });
   };
 
+<<<<<<< HEAD
+=======
+  /* ─── Initial barcode render ────────────────────────────────────── */
+  useEffect(() => {
+    renderBarcode('');
+  }, [renderBarcode]);
+
+>>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
   return (
     <div className="embalming-form-page">
       <style>{`
@@ -476,6 +530,26 @@ const EmbalmingConsentForm = () => {
         .date-row .d { font-size: 0.95rem; font-weight: 600; }
         .note { font-family: 'Segoe Script', 'Bradley Hand', 'Comic Sans MS', cursive; font-size: 0.95rem; color: var(--pen); transform: rotate(-4deg); opacity: 0.9; }
         .section.relative { position: relative; }
+
+        /* ─── Signature boxes: pure white background ─── */
+        .sig-box {
+          background: #FFFFFF;
+          border: 1px solid var(--line);
+          border-radius: 6px;
+          padding: 1.2rem 1.4rem;
+          margin-top: 0.6rem;
+        }
+        .sig-box + .sig-box { margin-top: 1.2rem; }
+        .sig-box-title {
+          font-family: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
+          font-size: 0.66rem;
+          font-weight: 700;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+          color: var(--brass);
+          margin: 0 0 0.8rem;
+        }
+
         .accept { display: flex; align-items: flex-start; gap: 0.85rem; cursor: pointer; user-select: none; margin: 1.6rem 0; }
         .accept input { appearance: none; -webkit-appearance: none; width: 21px; height: 21px; flex: none; margin-top: 0.1rem; position: relative; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--white); cursor: pointer; transition: all 0.15s ease; }
         .accept input:hover { border-color: var(--verdigris); }
@@ -496,6 +570,7 @@ const EmbalmingConsentForm = () => {
         .msg { display: none; margin-bottom: 1.5rem; padding: 0.8rem 1rem; border-radius: 4px; font-size: 0.82rem; line-height: 1.55; }
         .msg.error { display: block; background: rgba(176, 58, 46, 0.08); color: var(--red); border: 1px solid rgba(176, 58, 46, 0.25); }
         .msg.ok { display: block; background: rgba(34, 197, 94, 0.08); color: #15803D; border: 1px solid rgba(34, 197, 94, 0.3); }
+
         .actions { display: flex; gap: 1rem; justify-content: flex-end; flex-wrap: wrap; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
         .btn { border: none; border-radius: 4px; padding: 0.95rem 1.8rem; font-size: 0.8rem; font-weight: 600; font-family: inherit; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.2s ease; }
         .btn-gold { background: var(--pine); color: var(--bone); border: 1px solid var(--pine); box-shadow: 0 2px 6px rgba(26, 42, 39, 0.25); }
@@ -504,10 +579,29 @@ const EmbalmingConsentForm = () => {
         .btn-black:hover { background: var(--pine); color: var(--bone); transform: translateY(-1px); }
         .btn-primary { background: var(--maroon); color: var(--bone); }
         .btn-primary:hover { background: var(--maroon-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(114, 47, 55, 0.25); }
+        .btn-back { background: transparent; color: var(--muted); border: 1px solid var(--line-strong); }
+        .btn-back:hover { background: var(--ink); color: var(--bone); border-color: var(--ink); transform: translateY(-1px); }
+
+        /* ─── Bottom bar with Back button ─── */
+        .bottom-bar {
+          display: flex;
+          gap: 1rem;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          margin-top: 1.5rem;
+          padding: 1.2rem clamp(16px, 4vw, 56px);
+          border-top: 1px solid var(--line);
+          background: var(--bone);
+        }
+
         @media (max-width: 768px) {
           .actions { flex-direction: column-reverse; }
           .actions .btn { width: 100%; }
+          .bottom-bar { flex-direction: column; }
+          .bottom-bar .btn { width: 100%; }
         }
+
         .record-strip { margin: 2rem clamp(16px, 4vw, 56px) 0; padding: 0.9rem 1rem 0.4rem; border-top: 1px solid var(--line); text-align: center; font-family: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gray); line-height: 1.8; }
         .elegant-footer { position: relative; overflow: hidden; background: var(--pine); color: var(--cream); text-align: center; padding: 56px 20px 0; margin-top: 2.5rem; }
         .elegant-footer::before, .elegant-footer::after { content: ''; position: absolute; left: 50%; bottom: -260px; transform: translateX(-50%); border-radius: 50%; pointer-events: none; }
@@ -525,7 +619,7 @@ const EmbalmingConsentForm = () => {
           .footer-bar { flex-direction: column; gap: 6px; padding: 16px 20px; text-align: center; }
         }
 
-        /* ─── PRINT: one A4 page, white background, no body padding ─── */
+        /* ─── PRINT ─── */
         @media print {
           @page { size: A4 portrait; margin: 8mm; }
 
@@ -539,17 +633,14 @@ const EmbalmingConsentForm = () => {
           }
           .sheet { box-shadow: none; max-width: none; width: 100%; margin: 0; background: #fff; }
 
-          /* hide non-paper elements */
-          .actions, .search-status, .field-hint, .no-print, .elegant-footer, .msg { display: none !important; }
+          .actions, .search-status, .field-hint, .no-print, .elegant-footer, .msg, .bottom-bar { display: none !important; }
 
-          /* undo mobile layout rules that trigger at A4 width */
           .branches { grid-template-columns: 1fr 1fr 1fr !important; }
           .branches .b + .b { border-left: 1px solid var(--line) !important; border-top: none !important; }
           .mast-main { flex-wrap: nowrap; gap: 1rem; }
           .mast-right { align-items: flex-end !important; }
           .date-block, .verify-block { text-align: right !important; }
 
-          /* compact spacing so everything fits on one page */
           .masthead { padding: 0.8rem 1rem 0.6rem; }
           .sec-label { margin: 0.6rem 0 0.3rem; }
           .branches .b { padding: 0.4rem 0.5rem; line-height: 1.5; }
@@ -562,6 +653,7 @@ const EmbalmingConsentForm = () => {
           .divider { margin: 0.8rem 0; }
           .record-strip { margin: 0.8rem 1rem 0; padding-top: 0.5rem; }
           .input-lg.found { background: transparent; }
+          .sig-box { background: #fff !important; border: 1px solid #ccc; }
         }
       `}</style>
 
@@ -596,10 +688,17 @@ Opp. Forces Memorial Hospital
                 </div>
                 <div className="verify-block">
                   <span className="adm-label">Admission No.</span>
+<<<<<<< HEAD
                   <div className="adm-no" id="admNo" ref={admNoRef}>{adm || '—'}</div>
                   <div className="bc-wrap">
                     <canvas id="barcode" ref={barcodeCanvasRef} aria-label="Admission number barcode" role="img"></canvas>
                     <div className="bc-text" id="bcText" ref={barcodeTextRef}>{adm || '—'}</div>
+=======
+                  <div className="adm-no" id="admNo" ref={admNoRef}>—</div>
+                  <div className="bc-wrap">
+                    <canvas id="barcode" ref={barcodeCanvasRef} aria-label="Admission number barcode" role="img"></canvas>
+                    <div className="bc-text" id="bcText" ref={barcodeTextRef}>AWAITING-ID</div>
+>>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
                   </div>
                 </div>
               </div>
@@ -695,6 +794,7 @@ Opp. Forces Memorial Hospital
                 </span>
               </label>
 
+<<<<<<< HEAD
               <div className="divider" />
 
               {/* Section 03: Signatures & Verification */}
@@ -756,6 +856,53 @@ Opp. Forces Memorial Hospital
                     )}
                   </div>
                 </div>
+=======
+              {/* Next of Kin Authorization — pure white box */}
+              <div className="sig-box">
+                <p className="sig-box-title">Next of Kin Authorization</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'baseline' }}>
+                  <span>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Signed:</span>{' '}
+                    {signatureData ? (
+                      <img src={signatureData} alt="Signature" style={{ height: 40, verticalAlign: 'middle', borderBottom: '1px dashed var(--line-strong)' }} />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setShowSignature(true)}
+                        className="sig"
+                        style={{ background: 'none', cursor: 'pointer', border: 'none', borderBottom: '1px dashed var(--line-strong)', padding: '0 0.6rem' }}
+                      >
+                        Tap to sign
+                      </button>
+                    )}
+                  </span>
+                  <span>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Name:</span>{' '}
+                    <FillField id="f_sname" value={fields.f_sname} onChange={(v) => handleFieldChange('f_sname', v)} width="18ch" />
+                  </span>
+                  <span>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>ID:</span>{' '}
+                    <FillField id="f_sid" value={fields.f_sid} onChange={(v) => handleFieldChange('f_sid', v)} width="10ch" />
+                  </span>
+                </div>
+              </div>
+
+              {/* Attending Mortician — pure white box, no staff/license ID */}
+              <div className="sig-box">
+                <p className="sig-box-title">Attending Mortician</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'baseline' }}>
+                  <span>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Sign:</span>{' '}
+                    <span className="sig">Valery</span>
+                  </span>
+                  <span>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Name:</span>{' '}
+                    <FillField id="f_mname" value={fields.f_mname} onChange={(v) => handleFieldChange('f_mname', v)} width="14ch" />
+                  </span>
+                </div>
+              </div>
+            </div>
+>>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
 
                 <div className="sig-box">
                   <div className="sig-box-title">Attending Mortician / Officer</div>
@@ -839,6 +986,16 @@ Opp. Forces Memorial Hospital
               <span>Official Embalming Authorization Form</span>
             </div>
           </footer>
+
+          {/* Bottom bar with Back button */}
+          <div className="bottom-bar">
+            <button className="btn btn-back" type="button" onClick={handleBack}>
+              ← Back
+            </button>
+            <span style={{ fontSize: '0.7rem', color: 'var(--muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+              Embalming Consent Form
+            </span>
+          </div>
         </div>
       </div>
     </div>
