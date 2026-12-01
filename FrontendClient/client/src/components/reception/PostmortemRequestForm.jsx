@@ -161,6 +161,9 @@ const TitleSection = styled.div`
     }
 `;
 
+
+
+
 //  Section bar (dark ink + mono label) 
 const SBar = styled.div`
     display: flex; align-items: center; gap: .75rem;

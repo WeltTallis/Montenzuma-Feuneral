@@ -79,7 +79,11 @@ export default function CustodyModal({ deceased, deceasedId, onClose, onSaved })
       authorized_collector_notes: deceased?.authorized_collector_notes || '',
     });
     setEditing(!deceased?.authorized_collector_name);
-  }, [deceased]);
+  // Do not rehydrate from every parent refresh. The profile object can be
+  // replaced while the save request is still settling, which used to reset
+  // the user's freshly entered values back to stale data. Rehydrate only when
+  // the custody panel is opened for a different deceased record.
+  }, [deceasedId]);
 
   const change = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   const save = async (event) => {
@@ -89,14 +93,16 @@ export default function CustodyModal({ deceased, deceasedId, onClose, onSaved })
     setSaving(true);
     setError('');
     try {
-      await api.put(ENDPOINTS.DECEASED.UPDATE(deceasedId), {
+      const savedForm = {
         authorized_collector_name: form.authorized_collector_name.trim(),
         authorized_collector_phone: form.authorized_collector_phone.trim(),
         authorized_collector_id: form.authorized_collector_id.trim(),
         authorized_collector_relationship: form.authorized_collector_relationship.trim(),
         authorized_collector_notes: form.authorized_collector_notes.trim(),
-      });
-      onSaved?.(form);
+      };
+      await api.put(ENDPOINTS.DECEASED.UPDATE(deceasedId), savedForm);
+      setForm(savedForm);
+      onSaved?.(savedForm);
       setEditing(false);
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Could not save the authorised collector. Please try again.');
@@ -149,7 +155,6 @@ export default function CustodyModal({ deceased, deceasedId, onClose, onSaved })
                 <Field>Relationship / authority<input name="authorized_collector_relationship" value={form.authorized_collector_relationship} onChange={change} placeholder="e.g. daughter, executor" /></Field>
                 <Wide><Field>Authorisation notes<textarea name="authorized_collector_notes" value={form.authorized_collector_notes} onChange={change} placeholder="Record the authorisation or documents checked." /></Field></Wide>
               </FormGrid>
-              <Note>Being listed here records the nominated collector. Staff should still verify the required release documents and authorisation before releasing the deceased.</Note>
               {error && <Error role="alert">{error}</Error>}
               <Footer>
                 {deceased?.authorized_collector_name && <button type="button" onClick={() => { setEditing(false); setError(''); }}>Cancel</button>}
