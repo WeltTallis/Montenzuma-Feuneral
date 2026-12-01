@@ -26,6 +26,17 @@ const displayText = (value) => {
   return '';
 };
 
+const errorText = (error, fallback) => {
+  const responseMessage = error?.response?.data?.message;
+  const candidate = responseMessage ?? error?.message ?? error;
+  if (typeof candidate === 'string' || typeof candidate === 'number') return String(candidate);
+  if (candidate && typeof candidate === 'object') {
+    const nestedMessage = candidate.message ?? candidate.error ?? candidate.detail;
+    if (typeof nestedMessage === 'string' || typeof nestedMessage === 'number') return String(nestedMessage);
+  }
+  return fallback;
+};
+
 const Wrapper = styled.div`
   font-family: 'Source Sans 3', -apple-system, sans-serif;
   color: #1a1a1a;
@@ -357,7 +368,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       setHearseBranches(Array.isArray(branches) ? branches : []);
       setHearseModalOpen(true);
     } catch (error) {
-      setHearseModalError(error.response?.data?.message || 'Could not load the hearse fleet. Please try again.');
+      setHearseModalError(errorText(error, 'Could not load the hearse fleet. Please try again.'));
     } finally {
       setHearseModalLoading(false);
     }
@@ -377,7 +388,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       const list = res.data?.data?.bookings || res.data?.data || res.data?.bookings || [];
       setChapelBookings(Array.isArray(list) ? list : []);
     } catch (error) {
-      setChapelError(error.response?.data?.message || 'Could not load viewing bookings.');
+      setChapelError(errorText(error, 'Could not load viewing bookings.'));
       setChapelBookings([]);
     } finally {
       setChapelLoading(false);
@@ -410,7 +421,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       await fetchChapelBookings();
       showToast('success', editingChapel ? 'Viewing booking updated' : 'Viewing booking saved');
     } catch (error) {
-      setChapelError(error.response?.data?.message || 'Could not save the viewing booking.');
+      setChapelError(errorText(error, 'Could not save the viewing booking.'));
     } finally {
       setChapelSaving(false);
     }
@@ -423,7 +434,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       await fetchChapelBookings();
       showToast('success', 'Viewing booking cancelled');
     } catch (error) {
-      showToast('error', error.response?.data?.message || 'Could not cancel the viewing booking');
+      showToast('error', errorText(error, 'Could not cancel the viewing booking'));
     }
   };
 
