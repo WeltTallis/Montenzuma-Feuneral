@@ -290,6 +290,25 @@ const toDate = (v) => {
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? null : d;
 };
+const dateKey = (value) => {
+  const d = toDate(value);
+  return d ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` : '';
+};
+const calculatedHeldDays = (record) => {
+  const start = toDate(record?.date_admitted || record?.received_on || record?.date_registered || record?.created_at);
+  if (!start) return 1;
+  const today = toDate(todayKey());
+  const endCandidate = record?.dispatch_date || record?.release_date || record?.date_released;
+  const end = endCandidate && toDate(endCandidate) && toDate(endCandidate) < today ? toDate(endCandidate) : today;
+  const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  return Math.max(1, Math.floor((endDay - startDay) / 86400000) + 1);
+};
+const resolvedStorageRate = (record) => {
+  const charges = record?.charges || {};
+  const rate = Number(charges.per_day ?? charges.daily_rate ?? charges.storage_rate ?? 2000);
+  return Number.isFinite(rate) && rate >= 0 ? rate : 2000;
+};
 const shortDate = (v) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'; };
 const longDate = (v) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'; };
 
@@ -429,7 +448,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   // though they CAN use the Custom Charge row any number of times).
   const [selected, setSelected] = useState({});          // { [id]: true }
   const [addedIds, setAddedIds] = useState({});          // { [id]: true } — already on the bill
-  const [daysHeld, setDaysHeld] = useState(5);
+  const [daysHeld, setDaysHeld] = useState(() => calculatedHeldDays(deceased));
   const [tierChoice, setTierChoice] = useState('moderate');
   const [reconstructionCustom, setReconstructionCustom] = useState(0);
   const [customAmount, setCustomAmount] = useState(0);
@@ -458,6 +477,14 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   const dBirth = deceased?.date_of_birth || deceased?.dob || deceased?.birth_date || '';
   const dDeath = deceased?.date_of_death || deceased?.dod || deceased?.death_date || '';
   const dAdmNo = deceased?.admission_number || deceased?.admission_no || deceased?.admissionNumber || '';
+  const storageRate = resolvedStorageRate(deceased);
+  const chargeCatalogue = useMemo(() => CHARGE_CATALOGUE.map((charge) => (
+    charge.id === 'storage' ? { ...charge, amount: storageRate } : charge
+  )), [storageRate]);
+  const holdingStart = deceased?.date_admitted || deceased?.received_on || deceased?.date_registered || deceased?.created_at;
+  const holdingEnd = deceased?.dispatch_date || deceased?.release_date || deceased?.date_released;
+  const holdingRateSource = deceased?.charges?.source === 'deceased_specific' || deceased?.charges?.is_default === false
+    ? 'Deceased-specific rate' : 'Home default rate';
   const yearOf = (v) => { const d = toDate(v); return d ? String(d.getFullYear()) : ''; };
   const lifeYears = (yearOf(dBirth) && yearOf(dDeath)) ? `${yearOf(dBirth)} — ${yearOf(dDeath)}` : '';
 
@@ -477,6 +504,9 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
 
   useEffect(() => { setChargeList(initialCharges || []); }, [initialCharges]);
   useEffect(() => { setPayments(initialPayments || []); }, [initialPayments]);
+  useEffect(() => {
+    setDaysHeld(calculatedHeldDays(deceased));
+  }, [deceased?.date_admitted, deceased?.received_on, deceased?.date_registered, deceased?.created_at, deceased?.dispatch_date, deceased?.release_date, deceased?.date_released]);
   useEffect(() => {
     setReceipt((p) => ({ ...p, deceased: p.deceased || dName, years: p.years || lifeYears, invoice: p.invoice || dAdmNo }));
   }, [dName, lifeYears, dAdmNo]);
@@ -537,7 +567,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     // Skip rows already on the bill (addedIds) so re-submits never duplicate.
     // The "custom" row is the ONE exception — it can be added any number of
     // times because each occurrence is a distinct custom charge.
-    const lines = CHARGE_CATALOGUE
+    const lines = chargeCatalogue
       .filter((c) => {
         if (!selected[c.id]) return false;
         if (c.type === 'custom') return true;        // allow repeats
@@ -549,7 +579,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
         const amount = lineAmount(c, daysHeld, tierChoice, reconstructionCustom, customAmount);
         if (!amount || amount <= 0) return null;
         let description = c.desc;
-        if (c.id === 'storage') description = `Cold-room storage — ${daysHeld} day${daysHeld > 1 ? 's' : ''} @ 2,000/day`;
+        if (c.id === 'storage') description = `Cold-room storage — ${daysHeld} day${daysHeld > 1 ? 's' : ''} @ ${fmt0(storageRate, 'KES')}/day`;
         if (c.id === 'reconstruction') {
           const t = c.tiers.find((x) => x.id === tierChoice);
           description = `Body reconstruction — ${t?.label || 'Custom'}${tierChoice === 'custom' ? '' : ' severity'}`;
@@ -661,7 +691,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
 
   // Picker subtotal counts ONLY ticked, not-yet-added rows (with custom
   // exceptions allowed since custom may repeat).
-  const pickerLines = CHARGE_CATALOGUE.filter((c) => {
+  const pickerLines = chargeCatalogue.filter((c) => {
     if (!selected[c.id]) return false;
     if (c.type === 'custom') return true;
     return !addedIds[c.id];
@@ -755,6 +785,9 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
                     onChange={(e) => setDaysHeld(Math.max(1, Number(e.target.value) || 1))} />
                   <span style={{ color: 'var(--muted)', fontSize: '.78rem' }}>days</span>
                 </div>
+                <div style={{ color: 'var(--muted)', fontSize: '.7rem', marginTop: 7, lineHeight: 1.45 }}>
+                  Calculated from {dateKey(holdingStart) || 'admission date'}{holdingEnd ? ` to ${dateKey(holdingEnd)}` : ' to today'} · {holdingRateSource} · {fmt0(storageRate, 'KES')}/day
+                </div>
               </div>
             </div>
 
@@ -770,7 +803,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
             </label>
 
             <div className="fx-picker">
-              {CHARGE_CATALOGUE.map((c) => {
+              {chargeCatalogue.map((c) => {
                 const isAdded = !!addedIds[c.id] && c.type !== 'custom';
                 const on = !!selected[c.id];
                 const waived = !!(c.waivedBy && waiveBundle);
