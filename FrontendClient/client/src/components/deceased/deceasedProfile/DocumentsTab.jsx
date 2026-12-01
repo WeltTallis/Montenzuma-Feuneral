@@ -167,7 +167,7 @@ const DocumentsTab = ({ documents, deceasedId, branchSlug, refreshVersion = 0 })
     let cancelled = false;
     (async () => {
       try {
-        const res = await api.get(`/documents/${deceasedId}`, { headers: getTenantHeaders(branchSlug), withCredentials: false });
+        const res = await api.get(`/documents/${deceasedId}`, { headers: getTenantHeaders(branchSlug), withCredentials: true });
         if (!cancelled) {
           const list = res.data?.files || res.data?.data || [];
           setLocalDocs(Array.isArray(list) ? list : []);
@@ -232,16 +232,16 @@ const DocumentsTab = ({ documents, deceasedId, branchSlug, refreshVersion = 0 })
       try {
         response = await api.post('/documents/upload', formData, {
           headers,
-          withCredentials: false
+          withCredentials: true
         });
       } catch (uploadError) {
         if (uploadError.response?.status !== 404) throw uploadError;
-        response = await api.post(`/documents/upload/${String(deceasedId)}`, formData, { headers, withCredentials: false });
+        response = await api.post(`/documents/upload/${String(deceasedId)}`, formData, { headers, withCredentials: true });
       }
 
       if (response.data?.success || response.data?.document) {
         notify.success('Document uploaded', response.data?.message || 'Document uploaded successfully');
-        const refreshed = await api.get(`/documents/${deceasedId}`, { headers: getTenantHeaders(branchSlug), withCredentials: false });
+        const refreshed = await api.get(`/documents/${deceasedId}`, { headers: getTenantHeaders(branchSlug), withCredentials: true });
         const list = refreshed.data?.files || refreshed.data?.data || [];
         setLocalDocs(Array.isArray(list) ? list : []);
         if (fileInputRef.current) fileInputRef.current.value = '';
@@ -290,7 +290,7 @@ const DocumentsTab = ({ documents, deceasedId, branchSlug, refreshVersion = 0 })
       const response = await api.get(`/documents/download/${encodeURIComponent(docId)}`, {
         headers: getTenantHeaders(branchSlug),
         responseType: 'blob',
-        withCredentials: false,
+        withCredentials: true,
       });
       const blob = response.data instanceof Blob ? response.data : new Blob([response.data]);
       const url = URL.createObjectURL(blob);
@@ -320,6 +320,7 @@ const DocumentsTab = ({ documents, deceasedId, branchSlug, refreshVersion = 0 })
             style={{ display: 'none' }}
           />
           <Btn
+            type="button"
             $primary
             onClick={triggerFileUpload}
             disabled={isUploading}
@@ -356,6 +357,7 @@ const DocumentsTab = ({ documents, deceasedId, branchSlug, refreshVersion = 0 })
                 <td>{uploadDate ? formatDate(uploadDate) : '—'}</td>
                 <td style={{ textAlign: 'right' }}>
                   <Btn
+                    type="button"
                     $sm
                     onClick={() => openDocumentViewer(doc)}
                     title="Open document preview in a new page"
