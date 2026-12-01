@@ -798,6 +798,85 @@ export const createOrder = async (req: Request, res: Response) => {
 };
 
 /**
+ * POST /coffins/assign
+ * Attach an inventory coffin variant to one deceased record.
+ */
+export const assignCoffin = async (req: Request, res: Response) => {
+  const tenantSlug = String((req as any).tenantSlug || '').trim();
+  const { deceased_id, coffin_id, assigned_by, assigned_date } = (req as any).body || {};
+  const deceasedId = String(deceased_id || '').trim();
+  const coffinId = String(coffin_id || '').trim();
+
+  if (!tenantSlug || tenantSlug === 'system_shared') {
+    return res.status(403).json({ success: false, message: 'Valid tenant required' });
+  }
+  if (!deceasedId || !coffinId) {
+    return res.status(400).json({ success: false, message: 'deceased_id and coffin_id are required' });
+  }
+
+  try {
+    const headerTenantId = (req.headers as any)['x-tenant-id'];
+    const tenantId = headerTenantId && /^\d+$/.test(String(headerTenantId))
+      ? Number(headerTenantId)
+      : null;
+    const coffinRows: any[] = await coffinQuery(
+      `SELECT coffin_id, type, color, size, exact_price, quantity
+       FROM coffins
+       WHERE coffin_id = ? AND tenant_slug = ? AND is_deleted = FALSE
+       LIMIT 1`,
+      [coffinId, tenantSlug]
+    );
+    const coffin = coffinRows[0];
+    if (!coffin) {
+      return res.status(404).json({ success: false, message: 'Selected coffin was not found for this tenant' });
+    }
+    if (Number(coffin.quantity || 0) <= 0) {
+      return res.status(409).json({ success: false, message: 'Selected coffin is out of stock' });
+    }
+
+    const existing: any[] = await coffinQuery(
+      `SELECT id, coffin_id, rfid FROM deceased_coffin
+       WHERE deceased_id = ? AND tenant_slug = ? LIMIT 1`,
+      [deceasedId, tenantSlug]
+    );
+    if (existing.length) {
+      return res.status(409).json({ success: false, message: 'A coffin is already assigned to this deceased record' });
+    }
+
+    const rfid = `RFID-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(assigned_date || ''))
+      ? String(assigned_date)
+      : new Date().toISOString().slice(0, 10);
+    await coffinQuery(
+      `INSERT INTO deceased_coffin
+       (deceased_id, coffin_id, tenant_slug, tenant_id, assigned_by_username, assigned_date, rfid, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [deceasedId, coffinId, tenantSlug, tenantId, String(assigned_by || 'system').slice(0, 100), date, rfid, new Date().toISOString()]
+    );
+
+    await clearCoffinCache(tenantSlug);
+    return res.status(201).json({
+      success: true,
+      message: 'Coffin assigned successfully',
+      rfid,
+      assignment: {
+        deceased_id: deceasedId,
+        coffin_id: coffin.coffin_id,
+        coffin_name: coffin.type,
+        color: coffin.color,
+        size: coffin.size,
+        price: coffin.exact_price,
+        assigned_date: date,
+        rfid,
+      },
+    });
+  } catch (error: any) {
+    logger.error({ msg: 'Coffin assignment failed', error: error?.message, tenantSlug, deceasedId, coffinId });
+    return res.status(500).json({ success: false, message: 'Failed to assign coffin' });
+  }
+};
+
+/**
  * Unified calendar scoping for GET /coffins/orders (mirrors deceased-service).
  * Accepts, in priority order:
  *   from / to (or from_date / to_date) — strict YYYY-MM-DD; a malformed side is

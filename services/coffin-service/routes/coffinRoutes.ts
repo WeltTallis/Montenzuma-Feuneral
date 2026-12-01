@@ -40,6 +40,9 @@ router.get('/coffins-list', coffinController.getAllCoffins);
 // Cross-branch inventory search
 router.get('/all-branches', coffinController.getAllCoffinsAllBranches);
 
+// Assign an inventory coffin to a deceased record.
+router.post('/assign', coffinController.assignCoffin);
+
 // Update coffin
 router.put('/:id', upload.array('images', 10), coffinController.updateCoffin);
 router.put('/update/:id', upload.array('images', 10), coffinController.updateCoffin);
