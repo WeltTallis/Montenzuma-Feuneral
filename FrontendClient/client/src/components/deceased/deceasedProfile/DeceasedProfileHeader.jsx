@@ -458,6 +458,7 @@ const DeceasedProfileHeader = ({ deceased, onSaveHeight, onBack, onTabSwitch, on
           {showScheduleDispatchModal && (
             <ScheduleDispatchModal
               deceasedId={deceasedId}
+              initialDate={deceased?.dispatch_date || deceased?.scheduled_dispatch_date || ''}
               onClose={() => setShowScheduleDispatchModal(false)}
               onSchedule={(date, notes) => scheduleDispatch(date, notes)}
             />

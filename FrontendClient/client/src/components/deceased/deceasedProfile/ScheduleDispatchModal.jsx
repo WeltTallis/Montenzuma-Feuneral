@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 
 const Overlay = styled.div`
@@ -42,8 +42,9 @@ const ScheduleBtn = styled.button`
   opacity: ${(p) => (p.$disabled ? 0.6 : 1)};
 `;
 
-const ScheduleDispatchModal = ({ deceasedId, onClose, onSchedule }) => {
-  const [selectedDate, setSelectedDate] = useState('');
+const ScheduleDispatchModal = ({ deceasedId, initialDate = '', onClose, onSchedule }) => {
+  const normalizedInitialDate = String(initialDate || '').slice(0, 10);
+  const [selectedDate, setSelectedDate] = useState(normalizedInitialDate);
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -52,6 +53,10 @@ const ScheduleDispatchModal = ({ deceasedId, onClose, onSchedule }) => {
   const day = String(today.getDate()).padStart(2, '0');
   const year = today.getFullYear();
   const minDate = `${year}-${month}-${day}`;
+
+  useEffect(() => {
+    setSelectedDate(String(initialDate || '').slice(0, 10));
+  }, [initialDate]);
 
   const handleSubmit = async () => {
     if (!selectedDate) {
