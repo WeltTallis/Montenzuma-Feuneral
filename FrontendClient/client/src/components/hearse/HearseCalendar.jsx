@@ -37,6 +37,13 @@ export const getBranchBookingColor = (branchName, status) => {
   return '#00296B';
 };
 
+// Pencil holds reserve a hearse just like a confirmed booking. Keep this list
+// in one place so every calendar availability view uses the same rule.
+const ACTIVE_BOOKING_STATUSES = new Set([
+  'pending', 'booked', 'confirmed', 'in_transit', 'transit',
+  'reserved', 'in_progress', 'pencil_hold',
+]);
+
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -1694,7 +1701,7 @@ const HearseCalendar = ({
   // on the selected day — i.e. the available / standby pool.
   const availableDrivers = useMemo(() => {
     if (!dayViewDate) return [];
-    const activeStatuses = new Set(['pending', 'booked', 'confirmed', 'in_transit', 'transit', 'reserved', 'in_progress']);
+    const activeStatuses = ACTIVE_BOOKING_STATUSES;
     const busyIds = new Set();
     const busyNames = new Set();
     const normalizeName = (name) => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -1738,7 +1745,7 @@ const HearseCalendar = ({
   }, [bookings, dayViewDate]);
   const dayFleet = useMemo(() => {
     if (!dayViewDate) return { free: [], busy: [], unavailable: [] };
-    const activeStatuses = new Set(['pending', 'booked', 'confirmed', 'in_transit', 'transit', 'reserved', 'in_progress']);
+    const activeStatuses = ACTIVE_BOOKING_STATUSES;
     const unavailableStatuses = new Set(['maintenance', 'out_of_service', 'disabled', 'inactive']);
     const bookedHearses = new Map();
     (allBookings || []).forEach((booking) => {
@@ -1771,7 +1778,7 @@ const HearseCalendar = ({
     });
   }, [dayViewDate]);
   const weeklyAvailability = useMemo(() => {
-    const activeStatuses = new Set(['pending', 'booked', 'confirmed', 'in_transit', 'transit', 'reserved', 'in_progress']);
+    const activeStatuses = ACTIVE_BOOKING_STATUSES;
     const unavailableStatuses = new Set(['maintenance', 'out_of_service', 'disabled', 'inactive']);
     return weekDates.reduce((availability, dateKey) => {
       const bookedHearses = new Set(
@@ -2017,7 +2024,7 @@ const HearseCalendar = ({
       const dates = getBookingDates(b);
       return dates.some(d => d && String(d).split('T')[0] === dateStr);
     });
-    const activeStatuses = new Set(['pending', 'booked', 'confirmed', 'in_transit', 'transit', 'reserved', 'in_progress']);
+    const activeStatuses = ACTIVE_BOOKING_STATUSES;
     const unavailableStatuses = new Set(['maintenance', 'out_of_service', 'disabled', 'inactive']);
     const serviceableHearses = hearses.filter((hearse) =>
       !unavailableStatuses.has(String(hearse.status || '').toLowerCase())
@@ -2255,10 +2262,10 @@ const HearseCalendar = ({
                         {hearse.capacity && <DailyFleetCapacity>{hearse.capacity} Seater</DailyFleetCapacity>}
                       </DailyFleetTopLine>
                       <DailyFleetName $booked>{hearse.model || hearse.hearse_name || hearse.name || 'Hearse'}</DailyFleetName>
-                      <DailyFleetBooking>Booked: {booking.client_name || booking.client || 'Client not listed'}</DailyFleetBooking>
+                      <DailyFleetBooking>{String(booking.status || '').toLowerCase() === 'pencil_hold' ? 'Pencil hold' : 'Booked'}: {booking.client_name || booking.client || 'Client not listed'}</DailyFleetBooking>
                     </DailyFleetVehicle>
                     <DailyFleetState $tone="booked">
-                      <strong>Booked</strong>
+                        <strong>{String(booking.status || '').toLowerCase() === 'pencil_hold' ? 'Pencil hold' : 'Booked'}</strong>
                       <span>{getTimeInfo(booking).fs}</span>
                     </DailyFleetState>
                   </DailyFleetItem>

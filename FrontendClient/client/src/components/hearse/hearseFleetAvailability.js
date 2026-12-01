@@ -128,6 +128,10 @@ export function mergeFleetAvailability(hearses, dayResults, excludedStatuses = [
       if (!id) return;
       if (!fleet[id]) fleet[id] = { status: 'booked', bookedFor: [], hearse: { ...bh } };
       fleet[id].status = 'booked';
+      // Keep the original booking state for the selector UI. Both confirmed
+      // bookings and pencil holds block the hearse, but they must not be shown
+      // as the same thing to the user.
+      fleet[id].bookingStatus = NORMALIZE_STATUS(bh.status || bh.booking_status);
       if (!fleet[id].bookedFor.some((x) => x && x.date === date)) {
         fleet[id].bookedFor.push({
           date,

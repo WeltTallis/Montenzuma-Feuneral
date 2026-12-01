@@ -1067,7 +1067,9 @@ export default function BookNewHearseModal({
                     </HInfo>
                     <St>
                       <Dot $kind={kind} />
-                      {off && <em>{s.status === 'maintenance' ? 'Unavailable' : 'Booked'}</em>}
+                      {off && <em>{s.status === 'maintenance'
+                        ? 'Unavailable'
+                        : s.bookingStatus === 'pencil_hold' ? 'Pencil Hold' : 'Booked'}</em>}
                       {free && <em className="free">Free</em>}
                     </St>
                     {!off && <Radio $on={sel} />}

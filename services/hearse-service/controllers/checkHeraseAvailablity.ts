@@ -221,6 +221,7 @@ const buildDayBucket = (day: string, allHearses: any[], dayBookings: any[]): Hea
                 hearse_id: hearseId,
                 booking_id: b.id ?? null,
                 booking_code: b.booking_code ?? null,
+                status: b.status ?? null,
                 client_name: b.client_name ?? null,
                 booking_dates: normalizeBookingDates(b.booking_dates),
             };

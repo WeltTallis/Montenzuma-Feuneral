@@ -21,6 +21,7 @@ const GlobalStyles = createGlobalStyle`
 
 //  Design tokens 
 const C = {
+    
     ink: '#252923',
     ink2: '#62675f',
     inkFaint: '#92968d',
@@ -36,6 +37,7 @@ const C = {
     sans: "'DM Sans', system-ui, sans-serif",
     serif: "'Cormorant Garamond', Georgia, serif",
     mono: "'JetBrains Mono', monospace",
+
 };
 
 const BASE_URL = env.FULL_API_URL;
