@@ -638,7 +638,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
         {loading ? (
           <div style={{ padding: 20, textAlign: 'center', color: '#aaaaaa' }}>Loading flower bookings...</div>
         ) : flowerBookings.length > 0 ? (
-          {flowerBookings.map((booking, i) => (
+          flowerBookings.map((booking, i) => (
               <ModuleCard key={booking.id || i}>
                 <ModuleInfo>
                   <h4>{booking.flower_type || 'Flower Booking'}</h4>
@@ -656,7 +656,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
                   </Status>
                 </div>
               </ModuleCard>
-          ))}
+          ))
         ) : (
           <ModuleCard $dashed>
             <ModuleInfo>
