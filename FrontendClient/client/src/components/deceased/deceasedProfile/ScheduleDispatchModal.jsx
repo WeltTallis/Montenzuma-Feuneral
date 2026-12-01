@@ -42,6 +42,24 @@ const ScheduleBtn = styled.button`
   opacity: ${(p) => (p.$disabled ? 0.6 : 1)};
 `;
 
+const ScheduledBanner = styled.div`
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; margin-bottom: 18px; border: 1px solid #bbf7d0;
+  border-radius: 6px; background: #f0fdf4; color: #166534;
+`;
+
+const ScheduledBannerText = styled.div`
+  display: flex; align-items: center; gap: 9px; min-width: 0;
+  strong { display: block; font-size: 13px; }
+  span { display: block; margin-top: 2px; font-size: 12px; color: #15803d; }
+`;
+
+const EditScheduleButton = styled.button`
+  flex: none; padding: 5px 9px; border: 1px solid #86efac; border-radius: 4px;
+  background: #fff; color: #166534; font-size: 11px; font-weight: 700; cursor: pointer;
+  &:hover { background: #dcfce7; }
+`;
+
 const ScheduleDispatchModal = ({ deceasedId, initialDate = '', onClose, onSchedule }) => {
   const normalizedInitialDate = String(initialDate || '').slice(0, 10);
   const [selectedDate, setSelectedDate] = useState(normalizedInitialDate);
@@ -53,6 +71,9 @@ const ScheduleDispatchModal = ({ deceasedId, initialDate = '', onClose, onSchedu
   const day = String(today.getDate()).padStart(2, '0');
   const year = today.getFullYear();
   const minDate = `${year}-${month}-${day}`;
+  const formattedInitialDate = normalizedInitialDate
+    ? new Date(`${normalizedInitialDate}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    : '';
 
   useEffect(() => {
     setSelectedDate(String(initialDate || '').slice(0, 10));
@@ -81,6 +102,15 @@ const ScheduleDispatchModal = ({ deceasedId, initialDate = '', onClose, onSchedu
         <h2 style={{ marginTop: 0, color: '#1a1a1a', fontSize: '18px', fontWeight: '600' }}>
           Schedule Dispatch
         </h2>
+        {formattedInitialDate && (
+          <ScheduledBanner>
+            <ScheduledBannerText>
+              <span style={{ fontSize: 18, lineHeight: 1 }}>✓</span>
+              <div><strong>Dispatch scheduled</strong><span>{formattedInitialDate}</span></div>
+            </ScheduledBannerText>
+            <EditScheduleButton type="button" onClick={() => document.getElementById('dispatch-date')?.focus()}>Edit</EditScheduleButton>
+          </ScheduledBanner>
+        )}
         <p style={{ color: '#666', marginBottom: '20px' }}>
           Select a date when the body will be transported
         </p>
@@ -90,6 +120,7 @@ const ScheduleDispatchModal = ({ deceasedId, initialDate = '', onClose, onSchedu
             Dispatch Date *
           </label>
           <input
+            id="dispatch-date"
             type="date"
             value={selectedDate}
             min={minDate}
