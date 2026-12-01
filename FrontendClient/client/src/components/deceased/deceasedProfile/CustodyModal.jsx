@@ -4,12 +4,15 @@ import api from '../../../api/axios';
 import { ENDPOINTS } from '../../../api/endpoints';
 
 const Backdrop = styled.div`
-  position: fixed; inset: 0; z-index: 12000; display: grid; place-items: center;
-  padding: 16px; background: rgba(15, 23, 42, .58);
+  position: fixed; inset: 0; z-index: 12000; display: flex; justify-content: flex-end;
+  background: rgba(15, 23, 42, .28);
 `;
 const Dialog = styled.div`
-  width: min(100%, 620px); max-height: 90vh; overflow-y: auto; background: #fff;
-  border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.25); padding: 24px;
+  width: min(100%, 620px); height: 100vh; max-height: 100vh; overflow-y: auto;
+  background: #fff; border-radius: 0; box-shadow: -24px 0 70px rgba(15,23,42,.18);
+  padding: 28px; animation: custody-panel-in .25s ease-out;
+  @keyframes custody-panel-in { from { transform: translateX(30px); opacity: .7; } to { transform: translateX(0); opacity: 1; } }
+  @media (max-width: 640px) { width: 100%; padding: 22px 18px; }
 `;
 const Header = styled.div`
   display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
@@ -21,7 +24,7 @@ const Close = styled.button`
   width: 34px; height: 34px; cursor: pointer; font-size: 19px;
 `;
 const Section = styled.section`
-  margin-top: 22px; padding: 16px; background: #f8faf9; border: 1px solid #e2e9e6;
+  margin-top: 22px; padding: 16px; background: #fff; border: 1px solid #e2e9e6;
   border-radius: 10px;
   h3 { margin: 0 0 12px; color: #173b35; font-size: 14px; }
 `;
