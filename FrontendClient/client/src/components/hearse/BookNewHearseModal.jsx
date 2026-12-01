@@ -1082,7 +1082,8 @@ export default function BookNewHearseModal({
                       <Dot $kind={kind} />
                       {off && <em>{s.status === 'maintenance'
                         ? 'Unavailable'
-                        : ['pencil_hold', 'on_hold'].includes(s.bookingStatus) ? 'Pencil Hold' : 'Booked'}</em>}
+                        : ['pencil_hold', 'on_hold'].includes(s.bookingStatus || s.hearse?.booking_status)
+                          ? 'Pencil Hold' : 'Booked'}</em>}
                       {free && <em className="free">Free</em>}
                     </St>
                     {!off && <Radio $on={sel} />}
