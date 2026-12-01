@@ -119,6 +119,20 @@ const TableScroll = styled.div`
   border-radius: 6px;
 `;
 
+const PreviewOverlay = styled.div`
+  position: fixed; inset: 0; z-index: 1200; background: rgba(15, 23, 42, 0.72);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+`;
+const PreviewPanel = styled.div`
+  width: min(1000px, 96vw); height: min(85vh, 900px); background: #fff;
+  border-radius: 8px; display: flex; flex-direction: column; overflow: hidden;
+`;
+const PreviewHeader = styled.div`
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 12px 16px; border-bottom: 1px solid ${C.borderLight || '#e5e7eb'};
+  font-weight: 600; overflow-wrap: anywhere;
+`;
+
 const StatusTag = styled.span`
   display: inline-flex; 
   align-items: center; 
@@ -136,7 +150,14 @@ const DocumentsTab = ({ documents, deceasedId, branchSlug, refreshVersion = 0 })
   const [showRouteOptimizer, setShowRouteOptimizer] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [localDocs, setLocalDocs] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState('');
   const fileInputRef = useRef(null);
+
+  useEffect(() => () => {
+    if (preview?.url) URL.revokeObjectURL(preview.url);
+  }, [preview]);
 
   // Documents live in the shared uploads folder (<upload>/<slug>/documents/<deceasedId>)
   // and are served back by the documents-service — fetch the real list ourselves so
@@ -254,22 +275,34 @@ const DocumentsTab = ({ documents, deceasedId, branchSlug, refreshVersion = 0 })
     }
   };
 
-  // Open the Restpoint document reader as a full standalone page in a new
-  // browser tab — NOT embedded in an iframe inside the deceased profile. The
-  // viewer (client/public/restpoint-document-reader.html) auto-reads the auth
-  // token + tenant slug from localStorage, fetches the deceased's documents
-  // from the documents-service via the API gateway, and renders them with
-  // PDF.js. The deceasedId acts as the session-like identifier that scopes
-  // the viewer to this deceased person's document library.
-  const openDocumentViewer = (doc) => {
+  // Preview in-place. The old standalone reader URL was not present in public,
+  // so the SPA fallback redirected staff to the deceased list instead.
+  const openDocumentViewer = async (doc) => {
     const normalized = normalizeDocument(doc);
     const docId = normalized?.documentId ?? normalized?.document_id ?? normalized?.id;
-    const params = new URLSearchParams();
-    params.set('deceasedId', deceasedId);
-    if (docId) params.set('docId', docId);
-    // session-like token so the URL never exposes a raw database id directly
-    params.set('session', Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
-    window.open(`/document-read.html?${params.toString()}`, '_blank', 'noopener');
+    if (!docId) {
+      notify.error('Unable to open document', 'This document is missing its document ID.');
+      return;
+    }
+    setPreviewError('');
+    setPreviewLoading(true);
+    try {
+      const response = await api.get(`/documents/download/${encodeURIComponent(docId)}`, {
+        headers: getTenantHeaders(branchSlug),
+        responseType: 'blob',
+        withCredentials: false,
+      });
+      const blob = response.data instanceof Blob ? response.data : new Blob([response.data]);
+      const url = URL.createObjectURL(blob);
+      setPreview({ url, name: normalized.originalName, mimeType: blob.type || normalized.mimeType || '' });
+    } catch (error) {
+      console.error('Unable to preview document:', error);
+      setPreviewError(error.response?.status === 404
+        ? 'The document file could not be found on the server.'
+        : 'Could not load this document. Please try again.');
+    } finally {
+      setPreviewLoading(false);
+    }
   };
 
   return (
@@ -336,6 +369,33 @@ const DocumentsTab = ({ documents, deceasedId, branchSlug, refreshVersion = 0 })
           </tbody>
         </DataTable>
       </TableScroll>
+
+      {(previewLoading || previewError || preview) && (
+        <PreviewOverlay onClick={() => { setPreview(null); setPreviewError(''); }}>
+          <PreviewPanel role="dialog" aria-modal="true" aria-label="Document preview" onClick={(event) => event.stopPropagation()}>
+            <PreviewHeader>
+              <span>{preview?.name || 'Document preview'}</span>
+              <button type="button" onClick={() => { setPreview(null); setPreviewError(''); }} aria-label="Close preview">Close</button>
+            </PreviewHeader>
+            {previewLoading ? (
+              <div style={{ padding: 24, textAlign: 'center' }}>Loading document…</div>
+            ) : previewError ? (
+              <div role="alert" style={{ padding: 24, color: '#b91c1c' }}>{previewError}</div>
+            ) : preview && preview.mimeType.startsWith('image/') ? (
+              <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'grid', placeItems: 'center', padding: 16 }}>
+                <img src={preview.url} alt={preview.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+              </div>
+            ) : preview && (preview.mimeType === 'application/pdf' || preview.name?.toLowerCase().endsWith('.pdf')) ? (
+              <iframe title={preview.name} src={preview.url} style={{ flex: 1, width: '100%', border: 0 }} />
+            ) : preview ? (
+              <div style={{ padding: 24 }}>
+                Preview is not available for this file type.{' '}
+                <a href={preview.url} download={preview.name}>Download {preview.name}</a>
+              </div>
+            ) : null}
+          </PreviewPanel>
+        </PreviewOverlay>
+      )}
     </>
   );
 };
