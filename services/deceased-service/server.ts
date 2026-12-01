@@ -38,10 +38,11 @@ const TENANT_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const allowedOrigins = process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean)
     : ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:5174'];
+const trustedFrontendOrigins = new Set(['https://if.restpoint.co.ke']);
 
 const corsOriginGuard = (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
     if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) return callback(null, true);
+    if (allowedOrigins.includes(origin) || trustedFrontendOrigins.has(origin)) return callback(null, true);
     return callback(new Error(`CORS origin rejected: ${origin}`));
 };
 

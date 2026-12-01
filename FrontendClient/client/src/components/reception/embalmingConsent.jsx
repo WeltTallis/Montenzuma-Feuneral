@@ -301,40 +301,6 @@ const EmbalmingConsentForm = () => {
     [adm, renderBarcode]
   );
 
-      lastSearchedRef.current = '';
-      setStatus({ kind: '', text: '' });
-      clearDetails();
-      return;
-    }
-    setStatus({ kind: 'searching', text: '<span class="spinner"></span> Searching...' });
-    
-
-
-
-setTimeout(() => {
-    if (String(adm || '').trim().toUpperCase() !== v) return;
-
-    setFound(false);
-    setStatus({
-      kind: 'notfound',
-      text: 'Not Found',
-    });
-
-    clearDetails();
-  }, 550);
-
-  return () => clearTimeout(timer);
-}, [adm, renderBarcode]);
-
-
-
-  // Your existing code here
-
-  
-
-
-
-
   /* ─── Input & Action Handlers ───────────────────────────────────── */
   const handleAdmChange = (e) => {
     const val = e.target.value;
@@ -695,11 +661,6 @@ Opp. Forces Memorial Hospital
                   <div className="bc-wrap">
                     <canvas id="barcode" ref={barcodeCanvasRef} aria-label="Admission number barcode" role="img"></canvas>
                     <div className="bc-text" id="bcText" ref={barcodeTextRef}>{adm || '—'}</div>
-                  <div className="adm-no" id="admNo" ref={admNoRef}>—</div>
-                  <div className="bc-wrap">
-                    <canvas id="barcode" ref={barcodeCanvasRef} aria-label="Admission number barcode" role="img"></canvas>
-                    <div className="bc-text" id="bcText" ref={barcodeTextRef}>AWAITING-ID</div>
-
                   </div>
                 </div>
               </div>
@@ -795,7 +756,6 @@ Opp. Forces Memorial Hospital
                 </span>
               </label>
 
-<<<<<<< HEAD
               <div className="divider" />
 
               {/* Section 03: Signatures & Verification */}
@@ -857,54 +817,6 @@ Opp. Forces Memorial Hospital
                     )}
                   </div>
                 </div>
-=======
-              {/* Next of Kin Authorization — pure white box */}
-              <div className="sig-box">
-                <p className="sig-box-title">Next of Kin Authorization</p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'baseline' }}>
-                  <span>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Signed:</span>{' '}
-                    {signatureData ? (
-                      <img src={signatureData} alt="Signature" style={{ height: 40, verticalAlign: 'middle', borderBottom: '1px dashed var(--line-strong)' }} />
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setShowSignature(true)}
-                        className="sig"
-                        style={{ background: 'none', cursor: 'pointer', border: 'none', borderBottom: '1px dashed var(--line-strong)', padding: '0 0.6rem' }}
-                      >
-                        Tap to sign
-                      </button>
-                    )}
-                  </span>
-                  <span>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Name:</span>{' '}
-                    <FillField id="f_sname" value={fields.f_sname} onChange={(v) => handleFieldChange('f_sname', v)} width="18ch" />
-                  </span>
-                  <span>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>ID:</span>{' '}
-                    <FillField id="f_sid" value={fields.f_sid} onChange={(v) => handleFieldChange('f_sid', v)} width="10ch" />
-                  </span>
-                </div>
-              </div>
-
-              {/* Attending Mortician — pure white box, no staff/license ID */}
-              <div className="sig-box">
-                <p className="sig-box-title">Attending Mortician</p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'baseline' }}>
-                  <span>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Sign:</span>{' '}
-                    <span className="sig">Valery</span>
-                  </span>
-                  <span>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Name:</span>{' '}
-                    <FillField id="f_mname" value={fields.f_mname} onChange={(v) => handleFieldChange('f_mname', v)} width="14ch" />
-                  </span>
-                </div>
-              </div>
-            </div>
->>>>>>> 5009068a (    chnaged    flower  samples  display  postmortmes  request  forms   and  embalming  consent)
-
                 <div className="sig-box">
                   <div className="sig-box-title">Attending Mortician / Officer</div>
                   <div className="sig-row">

@@ -118,6 +118,7 @@ func loadConfig() (Config, error) {
 
 	defaultOrigins := []string{
 		"https://restpoint.co.ke", "https://www.restpoint.co.ke",
+		"https://if.restpoint.co.ke",
 		"https://paymontenzuma.restpoint.co.ke", "http://localhost:5173",
 		"http://localhost:3000", "http://localhost:5174",
 	}
