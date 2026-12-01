@@ -14,6 +14,7 @@ import { updateBookingStatus } from '../controllers/updateBookingStatus';
 import { protect } from '../../app-global/middlewares/authMiddleware';
 import { makeHearseBooking } from '../controllers/bookHerse';
 import { updateHearseBooking } from '../controllers/updateHearseBooking';
+import { deleteHearseBooking } from '../controllers/deleteHearseBooking';
 
 const router = express.Router();
 
@@ -36,6 +37,7 @@ router.post('/hearse-fuel/driver-purchases', protect, recordDriverFuelPurchase);
 // Hearse Bookings
 router.post('/hearse-bookings', protect, makeHearseBooking);
 router.put('/hearse-bookings/:booking_id', protect, updateHearseBooking);
+router.delete('/hearse-bookings/:booking_id', protect, deleteHearseBooking);
 router.post('/hearse-bookings/check-availability', protect, checkHearseAvailability);
 router.get('/hearse-bookings', protect, getAllHearseBookings);
 router.put('/hearse-bookings/:booking_id/status', protect, updateBookingStatus);

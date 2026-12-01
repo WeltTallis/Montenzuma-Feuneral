@@ -141,6 +141,50 @@ const ModuleCard = styled.div`
   @media (max-width: 768px) { flex-direction: column; align-items: flex-start; }
 `;
 
+const HearseBookingCard = styled(ModuleCard)`
+  display: block;
+  padding: 1.25rem;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  margin-top: 1rem;
+`;
+
+const HearseBookingTop = styled.div`
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 1rem; flex-wrap: wrap;
+`;
+
+const BookingNumber = styled.div`
+  font-size: 1.25rem; font-weight: 800; letter-spacing: .02em; color: #0a0a0a;
+  word-break: break-word;
+`;
+
+const BookingVehicle = styled.div`
+  margin-top: .35rem; font-size: 1rem; font-weight: 700; color: #333;
+`;
+
+const BookingPlate = styled.span`
+  display: inline-block; margin-left: .5rem; padding: .2rem .45rem;
+  border: 1px solid #d9d9d9; border-radius: 4px; font-size: .75rem;
+  letter-spacing: .08em; color: #555; background: #fafafa;
+`;
+
+const BookingFacts = styled.div`
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: .8rem 1.25rem; margin-top: 1.1rem; padding-top: 1rem;
+  border-top: 1px solid #f0f0f0;
+`;
+
+const BookingFact = styled.div`
+  display: flex; flex-direction: column; gap: .2rem;
+  span { font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #999; }
+  strong { font-size: .86rem; color: #222; word-break: break-word; }
+`;
+
+const BookingActions = styled.div`
+  display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem;
+`;
+
 const ModuleInfo = styled.div`
   h4 { font-size: 14px; font-weight: 700; color: #1a1a1a; margin: 0 0 4px; }
   p { font-size: 13px; color: #555555; margin: 0; line-height: 1.5; }
@@ -293,6 +337,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
   const [showCoffinPicker, setShowCoffinPicker] = useState(false);
   const [assignedCoffin, setAssignedCoffin] = useState(null);
   const [hearseModalOpen, setHearseModalOpen] = useState(false);
+  const [editingHearseBooking, setEditingHearseBooking] = useState(null);
   const [hearseModalLoading, setHearseModalLoading] = useState(false);
   const [hearseModalError, setHearseModalError] = useState('');
   const [hearseFleet, setHearseFleet] = useState([]);
@@ -346,9 +391,58 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
         headers: { 'x-tenant-slug': getTenantSlug() },
         params: { deceased_id: deceasedId },
       });
-      setHearseBookings(res.data?.bookings || res.data?.data || []);
+      const rows = res.data?.bookings || res.data?.data || [];
+      // The profile must never display tenant-wide/fleet bookings. Keep only
+      // rows explicitly attached to this deceased record, even if an older
+      // backend deployment ignores the deceased_id query parameter.
+      const relatedRows = Array.isArray(rows)
+        ? rows.filter((booking) => String(booking.deceased_id ?? booking.deceasedId ?? '') === String(deceasedId))
+        : [];
+      setHearseBookings(relatedRows);
     } catch {
       setHearseBookings([]);
+    }
+  };
+
+  const editHearseBooking = (booking) => {
+    setEditingHearseBooking(booking);
+    setHearseModalError('');
+    setHearseModalOpen(true);
+  };
+
+  const postponeHearseBooking = async (booking) => {
+    const bookingId = booking?.booking_id || booking?.id;
+    if (!bookingId) return;
+    const currentDate = String(booking.booking_date || booking.from_timestamp || '').slice(0, 10);
+    const newDate = window.prompt('Enter the new booking date (YYYY-MM-DD):', currentDate);
+    if (!newDate || !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
+      if (newDate) showToast('error', 'Enter a valid date in YYYY-MM-DD format.');
+      return;
+    }
+    try {
+      await apiClient.patch(`/hearse-bookings/${encodeURIComponent(bookingId)}/postpone`, {
+        new_departure_time: newDate,
+        reason: 'Postponed from deceased profile',
+      });
+      await fetchHearseBookings();
+      showToast('success', 'Hearse booking postponed.');
+    } catch (error) {
+      showToast('error', errorText(error, 'Could not postpone this booking.'));
+    }
+  };
+
+  const deleteHearseBooking = async (booking) => {
+    const bookingId = booking?.booking_id || booking?.id;
+    if (!bookingId || !deceasedRecordId) return;
+    if (!window.confirm(`Delete booking ${booking.booking_code || bookingId}? This cannot be undone.`)) return;
+    try {
+      await apiClient.delete(`/hearse-bookings/${encodeURIComponent(bookingId)}`, {
+        data: { deceased_id: deceasedRecordId },
+      });
+      await fetchHearseBookings();
+      showToast('success', 'Hearse booking deleted.');
+    } catch (error) {
+      showToast('error', errorText(error, 'Could not delete this booking.'));
     }
   };
 
@@ -676,14 +770,29 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
         </Btn>
         {hearseModalError && <p role="alert" style={{ color: '#b91c1c', fontSize: 13 }}>{hearseModalError}</p>}
         {hearseBookings.length ? hearseBookings.map((booking) => (
-          <ModuleCard key={booking.booking_id || booking.id}>
-            <ModuleInfo>
-              <h4>{booking.hearse_name || booking.plate_number || `Booking ${booking.booking_code || booking.booking_id}`}</h4>
-              <p>{booking.from_location || 'Pickup not set'} → {booking.to_location || booking.destination || 'Destination not set'}</p>
-              <p className="sub">{booking.booking_date ? formatDateStr(booking.booking_date) : 'Date pending'} · {booking.status || 'Pending'} · {booking.booking_code || ''}</p>
-            </ModuleInfo>
-            <Status $variant={getStatusVariant(booking.status)}><StatusDot $variant={getStatusVariant(booking.status)} />{booking.status || 'Pending'}</Status>
-          </ModuleCard>
+          <HearseBookingCard key={booking.booking_id || booking.id}>
+            <HearseBookingTop>
+              <div>
+                <BookingNumber>{booking.booking_code || `Booking ${booking.booking_id || booking.id}`}</BookingNumber>
+                <BookingVehicle>
+                  {booking.hearse_name || booking.model || 'Hearse'}
+                  {(booking.plate_number || booking.hearse_plate) && <BookingPlate>{booking.plate_number || booking.hearse_plate}</BookingPlate>}
+                </BookingVehicle>
+              </div>
+              <Status $variant={getStatusVariant(booking.status)}><StatusDot $variant={getStatusVariant(booking.status)} />{booking.status || 'Pending'}</Status>
+            </HearseBookingTop>
+            <BookingFacts>
+              <BookingFact><span>Route</span><strong>{booking.from_location || 'Pickup not set'} → {booking.to_location || booking.destination || 'Destination not set'}</strong></BookingFact>
+              <BookingFact><span>Date</span><strong>{booking.booking_date || booking.from_timestamp ? formatDateStr(booking.booking_date || booking.from_timestamp) : 'Date pending'}</strong></BookingFact>
+              <BookingFact><span>Service charge</span><strong>KES {Number(booking.service_charge || 0).toLocaleString()}</strong></BookingFact>
+              <BookingFact><span>Client</span><strong>{booking.client_name || '—'}</strong></BookingFact>
+            </BookingFacts>
+            <BookingActions>
+              <Btn $sm onClick={() => editHearseBooking(booking)}><i className="fas fa-pen"></i> Edit</Btn>
+              {!['cancelled', 'completed'].includes(String(booking.status || '').toLowerCase()) && <Btn $sm onClick={() => postponeHearseBooking(booking)}><i className="fas fa-calendar-alt"></i> Postpone</Btn>}
+              <Btn $sm $danger onClick={() => deleteHearseBooking(booking)}><i className="fas fa-trash"></i> Delete</Btn>
+            </BookingActions>
+          </HearseBookingCard>
         )) : (
           <ModuleCard $dashed><ModuleInfo><h4 className="dim">No hearse booking linked</h4><p>Bookings created with this deceased profile will appear here.</p></ModuleInfo></ModuleCard>
         )}
@@ -978,6 +1087,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       {hearseModalOpen && (
         <BookNewHearseModal
           open={hearseModalOpen}
+          editingBooking={editingHearseBooking}
           hearses={hearseFleet}
           branches={hearseBranches}
           deceasedId={deceasedRecordId || ''}
@@ -985,8 +1095,9 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
           initialClientName={nextOfKin?.full_name || nextOfKin?.name || d.contact_person || d.full_name || d.name || ''}
           initialClientPhone={nextOfKin?.contact || nextOfKin?.phone || nextOfKin?.phone_number || nextOfKin?.tel_number || d.phone_number || d.tel_number || ''}
           showToast={(message, type) => showToast(type === 'success' ? 'success' : 'error', message)}
-          onClose={() => setHearseModalOpen(false)}
-          onCreated={async () => { await fetchHearseBookings(); }}
+          onClose={() => { setHearseModalOpen(false); setEditingHearseBooking(null); }}
+          onCreated={async () => { await fetchHearseBookings(); setHearseModalOpen(false); }}
+          onUpdated={async () => { await fetchHearseBookings(); setHearseModalOpen(false); setEditingHearseBooking(null); }}
         />
       )}
       <ToastContainer>

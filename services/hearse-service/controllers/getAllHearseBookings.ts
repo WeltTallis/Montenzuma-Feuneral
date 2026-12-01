@@ -164,7 +164,7 @@ export const getAllHearseBookings = asyncHandler(async (req: Request, res: Respo
         // booking, not the hearse, because they can belong to different branches.
         const query = `
             SELECT hb.id AS booking_id, hb.booking_code, hb.client_name, hb.client_phone,
-                   hb.destination, hb.from_location, hb.to_location, hb.from_timestamp,
+                   hb.destination, hb.from_location, hb.to_location, hb.from_timestamp, hb.booking_date,
                    hb.branch_name, hb.status, hb.booking_dates, hb.created_at, hb.updated_at, hb.deceased_id,
                    hb.booked_by, hb.cancel_reason, hb.postpone_reason, hb.service_charge,
                    hb.driver_id, hb.driver_id AS assigned_driver_id,
