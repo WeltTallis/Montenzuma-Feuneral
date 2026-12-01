@@ -21,6 +21,7 @@ import { getPostmortemRequests, getPostmortemStats } from '../controllers/autops
 import { exportExcelWithCharts, checkExportStatus, getExportHistory } from '../controllers/exel/exportExcelController';
 import { resolveDatabase, safeTenantQuery } from '../../../shared/dbConfig';
 import { tableColumns, pickAs } from '../utils/tenantSchema';
+import { listViewingBookings, createViewingBooking, updateViewingBooking } from '../controllers/viewingBookingsController';
 
 const router = Router();
 
@@ -232,6 +233,14 @@ router.get('/deceased/export-history', getExportHistory);
 // Schedule the planned dispatch without changing the deceased release status.
 router.post('/deceased/:id/schedule-dispatch', scheduleDeceasedDispatch);
 router.post('/:id/schedule-dispatch', scheduleDeceasedDispatch);
+
+// Body viewing / chapel sessions must be registered before the deceased-ID catch-all.
+router.get('/deceased/:id/viewing-bookings', listViewingBookings);
+router.post('/deceased/:id/viewing-bookings', createViewingBooking);
+router.put('/deceased/:id/viewing-bookings/:bookingId', updateViewingBooking);
+router.get('/:id/viewing-bookings', listViewingBookings);
+router.post('/:id/viewing-bookings', createViewingBooking);
+router.put('/:id/viewing-bookings/:bookingId', updateViewingBooking);
 
 // GET - By ID - SUPPORT ALL PATTERN TYPES
 router.get('/deceased-id/:id', getDeceasedById);  // /deceased/deceased-id/:id

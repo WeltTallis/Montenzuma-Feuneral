@@ -5,8 +5,10 @@ import styled, { keyframes } from 'styled-components';
 import { C, formatDate } from './theme';
 import env from '../../../utils/config/env';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
 import CoffinSelectionModal from '../../coffins/coffinselectModal';
+import apiClient from '../../../api/axios';
+import BookNewHearseModal from '../../hearse/BookNewHearseModal';
+import { getBranches as getCachedBranches } from '../../../utils/globalAuth';
 
 
 const fadeIn = keyframes`from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); }`;
@@ -251,10 +253,16 @@ const CAT_ICONS = {
 
 const BookingsTab = ({ deceased, nextOfKin }) => {
   const d = deceased || {};
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('chapel');
   const [flowerBookings, setFlowerBookings] = useState([]);
   const [hearseBookings, setHearseBookings] = useState([]);
+  const [chapelBookings, setChapelBookings] = useState([]);
+  const [chapelLoading, setChapelLoading] = useState(true);
+  const [chapelError, setChapelError] = useState('');
+  const [chapelSaving, setChapelSaving] = useState(false);
+  const [editingChapel, setEditingChapel] = useState(null);
+  const emptyChapelForm = { session_title: '', audience: 'public', booking_date: '', start_time: '', end_time: '', location: '', chapel_name: '', officiant: '', expected_attendees: '', attendee_limit: '', status: 'scheduled', notes: '' };
+  const [chapelForm, setChapelForm] = useState(emptyChapelForm);
   const [loading, setLoading] = useState(true);
   const [specialRequests, setSpecialRequests] = useState('');
   const [clothingItems, setClothingItems] = useState([]);
@@ -262,6 +270,11 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
   const [modal, setModal] = useState(null);
   const [showCoffinPicker, setShowCoffinPicker] = useState(false);
   const [assignedCoffin, setAssignedCoffin] = useState(null);
+  const [hearseModalOpen, setHearseModalOpen] = useState(false);
+  const [hearseModalLoading, setHearseModalLoading] = useState(false);
+  const [hearseModalError, setHearseModalError] = useState('');
+  const [hearseFleet, setHearseFleet] = useState([]);
+  const [hearseBranches, setHearseBranches] = useState([]);
 
   // Clothing form state
   const [clothForm, setClothForm] = useState({
@@ -272,6 +285,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
     fetchFlowerBookings();
     fetchClothingItems();
     fetchHearseBookings();
+    fetchChapelBookings();
   }, [d.deceased_id, d.deceasedId, d.id]);
 
   const showToast = useCallback((type, msg) => {
@@ -313,6 +327,93 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       setHearseBookings(res.data?.bookings || res.data?.data || []);
     } catch {
       setHearseBookings([]);
+    }
+  };
+
+  const openHearseBooking = async () => {
+    setHearseModalError('');
+    setHearseModalLoading(true);
+    try {
+      const [fleetResponse, branchesResponse] = await Promise.all([
+        apiClient.get('/hearses'),
+        apiClient.get(`/tenant/${encodeURIComponent(getTenantSlug())}/branches`).catch(() => null),
+      ]);
+      const fleet = fleetResponse.data?.hearses || fleetResponse.data?.data?.hearses || fleetResponse.data?.data || [];
+      const branchPayload = branchesResponse?.data;
+      const branches = Array.isArray(branchPayload) ? branchPayload
+        : Array.isArray(branchPayload?.data) ? branchPayload.data
+          : branchPayload?.data?.branches || branchPayload?.branches || getCachedBranches();
+      setHearseFleet(Array.isArray(fleet) ? fleet : []);
+      setHearseBranches(Array.isArray(branches) ? branches : []);
+      setHearseModalOpen(true);
+    } catch (error) {
+      setHearseModalError(error.response?.data?.message || 'Could not load the hearse fleet. Please try again.');
+    } finally {
+      setHearseModalLoading(false);
+    }
+  };
+
+  const deceasedRecordId = d.deceased_id || d.deceasedId || d.id;
+  const fetchChapelBookings = async () => {
+    if (!deceasedRecordId) {
+      setChapelBookings([]);
+      setChapelLoading(false);
+      return;
+    }
+    setChapelLoading(true);
+    setChapelError('');
+    try {
+      const res = await apiClient.get(`/deceased/${encodeURIComponent(deceasedRecordId)}/viewing-bookings`);
+      const list = res.data?.data?.bookings || res.data?.data || res.data?.bookings || [];
+      setChapelBookings(Array.isArray(list) ? list : []);
+    } catch (error) {
+      setChapelError(error.response?.data?.message || 'Could not load viewing bookings.');
+      setChapelBookings([]);
+    } finally {
+      setChapelLoading(false);
+    }
+  };
+
+  const openChapelForm = (booking = null) => {
+    setEditingChapel(booking);
+    setChapelError('');
+    setChapelForm(booking ? {
+      session_title: booking.session_title || '', audience: booking.audience || 'public',
+      booking_date: String(booking.booking_date || '').slice(0, 10), start_time: String(booking.start_time || '').slice(0, 5),
+      end_time: String(booking.end_time || '').slice(0, 5), location: booking.location || '', chapel_name: booking.chapel_name || '',
+      officiant: booking.officiant || '', expected_attendees: booking.expected_attendees ?? '', attendee_limit: booking.attendee_limit ?? '',
+      status: booking.status || 'scheduled', notes: booking.notes || '',
+    } : { ...emptyChapelForm });
+    setModal('chapel');
+  };
+
+  const saveChapelBooking = async (event) => {
+    event.preventDefault();
+    if (!deceasedRecordId) return setChapelError('This deceased record has no ID, so a booking cannot be attached.');
+    setChapelSaving(true);
+    setChapelError('');
+    try {
+      const url = `/deceased/${encodeURIComponent(deceasedRecordId)}/viewing-bookings`;
+      if (editingChapel?.id) await apiClient.put(`${url}/${editingChapel.id}`, chapelForm);
+      else await apiClient.post(url, chapelForm);
+      setModal(null);
+      await fetchChapelBookings();
+      showToast('success', editingChapel ? 'Viewing booking updated' : 'Viewing booking saved');
+    } catch (error) {
+      setChapelError(error.response?.data?.message || 'Could not save the viewing booking.');
+    } finally {
+      setChapelSaving(false);
+    }
+  };
+
+  const cancelChapelBooking = async (booking) => {
+    if (!booking?.id) return;
+    try {
+      await apiClient.put(`/deceased/${encodeURIComponent(deceasedRecordId)}/viewing-bookings/${booking.id}`, { status: 'cancelled' });
+      await fetchChapelBookings();
+      showToast('success', 'Viewing booking cancelled');
+    } catch (error) {
+      showToast('error', error.response?.data?.message || 'Could not cancel the viewing booking');
     }
   };
 
@@ -414,84 +515,71 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       {/* ════ CHAPEL / BODY VIEWING ════ */}
       <Section $active={activeTab === 'chapel'} role="tabpanel">
         <SectionTitle>Body Viewing & Chapel Service</SectionTitle>
+        {(() => {
+          const primary = chapelBookings.find((booking) => !['cancelled', 'completed'].includes(String(booking.status || '').toLowerCase()));
+          return (
         <DetailGrid>
           <DetailItem>
             <DetailLabel>Scheduled Date</DetailLabel>
-            <DetailValue>{d.chapel_date ? formatDate(d.chapel_date) : 'Not scheduled'}</DetailValue>
+            <DetailValue>{primary?.booking_date ? formatDate(primary.booking_date) : 'Not scheduled'}</DetailValue>
           </DetailItem>
           <DetailItem>
             <DetailLabel>Time</DetailLabel>
-            <DetailValue>{d.chapel_time || '—'}</DetailValue>
+            <DetailValue>{primary ? `${String(primary.start_time || '').slice(0, 5)} – ${String(primary.end_time || '').slice(0, 5)}` : '—'}</DetailValue>
           </DetailItem>
           <DetailItem>
             <DetailLabel>Chapel</DetailLabel>
-            <DetailValue>{d.chapel_name || 'Main Chapel'}</DetailValue>
+            <DetailValue>{primary?.chapel_name || '—'}</DetailValue>
           </DetailItem>
           <DetailItem>
             <DetailLabel>Chapel Status</DetailLabel>
             <DetailValue>
-              <Status $variant={getStatusVariant(d.chapel_date ? 'scheduled' : 'pending')}>
-                <StatusDot $variant={getStatusVariant(d.chapel_date ? 'scheduled' : 'pending')} />
-                {d.chapel_date ? 'Scheduled' : 'Pending'}
+              <Status $variant={getStatusVariant(primary?.status || 'pending')}>
+                <StatusDot $variant={getStatusVariant(primary?.status || 'pending')} />
+                {primary?.status || 'Not scheduled'}
               </Status>
             </DetailValue>
           </DetailItem>
           <DetailItem>
             <DetailLabel>Officiant</DetailLabel>
-            <DetailValue>{d.officiant || '—'}</DetailValue>
+            <DetailValue>{primary?.officiant || '—'}</DetailValue>
           </DetailItem>
           <DetailItem>
             <DetailLabel>Expected Attendees</DetailLabel>
-            <DetailValue>{d.expected_attendees || '—'}</DetailValue>
+            <DetailValue>{primary?.expected_attendees ?? '—'}</DetailValue>
           </DetailItem>
         </DetailGrid>
+          );
+        })()}
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
-          <Btn $primary $sm onClick={() => openModal('chapel')}>
-            <i className="fas fa-calendar-pen"></i> Reschedule Chapel
+          <Btn $primary $sm onClick={() => openChapelForm()}>
+            <i className="fas fa-calendar-pen"></i> Schedule Chapel / Viewing
           </Btn>
         </div>
-        <SectionHead><span>01</span> Viewing Sessions</SectionHead>
-
-        <ModuleCard>
-          <ModuleInfo>
-            <h4>Family Viewing — Private</h4>
-            <p>18 Jan 2025 · 08:00 AM — 10:00 AM · Viewing Room A</p>
-            <p className="sub">Immediate family only · Max 20 attendees</p>
-          </ModuleInfo>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-            <Status $variant="confirmed"><StatusDot $variant="confirmed" />Confirmed</Status>
-            <BtnGroup>
-              <Btn $sm onClick={() => showToast('info', 'Viewing details opened')}><i className="fas fa-eye"></i></Btn>
-              <Btn $sm $danger onClick={() => showToast('error', 'Viewing cancelled')}><i className="fas fa-times"></i></Btn>
-            </BtnGroup>
-          </div>
-        </ModuleCard>
-
-        <ModuleCard>
-          <ModuleInfo>
-            <h4>Public Viewing</h4>
-            <p>19 Jan 2025 · 10:00 AM — 04:00 PM · Main Hall</p>
-            <p className="sub">Open to all · No attendee limit</p>
-          </ModuleInfo>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-            <Status $variant="scheduled"><StatusDot $variant="scheduled" />Scheduled</Status>
-            <BtnGroup>
-              <Btn $sm onClick={() => showToast('info', 'Viewing details opened')}><i className="fas fa-eye"></i></Btn>
-              <Btn $sm $danger onClick={() => showToast('error', 'Viewing cancelled')}><i className="fas fa-times"></i></Btn>
-            </BtnGroup>
-          </div>
-        </ModuleCard>
-
-        <ModuleCard $dashed>
-          <ModuleInfo>
-            <h4 className="dim">No More Viewing Sessions</h4>
-            <p>Schedule an additional viewing session</p>
-          </ModuleInfo>
-          <Btn $primary $sm onClick={() => showToast('info', 'Add viewing session')}>
-            <i className="fas fa-plus"></i> Add Session
-          </Btn>
-        </ModuleCard>
+        <SectionHead><span>{String(chapelBookings.filter((booking) => booking.status !== 'cancelled').length).padStart(2, '0')}</span> Viewing Sessions</SectionHead>
+        {chapelLoading ? (
+          <ModuleCard><ModuleInfo><h4>Loading viewing bookings…</h4></ModuleInfo></ModuleCard>
+        ) : chapelError && !chapelBookings.length ? (
+          <ModuleCard $dashed><ModuleInfo><h4>Viewing bookings unavailable</h4><p>{chapelError}</p></ModuleInfo><Btn $sm onClick={fetchChapelBookings}>Retry</Btn></ModuleCard>
+        ) : chapelBookings.filter((booking) => booking.status !== 'cancelled').length ? chapelBookings.filter((booking) => booking.status !== 'cancelled').map((booking) => (
+          <ModuleCard key={booking.id}>
+            <ModuleInfo>
+              <h4>{booking.session_title}{booking.audience === 'private' ? ' — Private' : ''}</h4>
+              <p>{formatDate(booking.booking_date)} · {String(booking.start_time || '').slice(0, 5)} — {String(booking.end_time || '').slice(0, 5)} · {booking.location || booking.chapel_name || 'Location not set'}</p>
+              <p className="sub">{booking.audience === 'private' ? 'Private viewing' : 'Open viewing'}{booking.attendee_limit ? ` · Max ${booking.attendee_limit} attendees` : ' · No attendee limit'}{booking.officiant ? ` · Officiant: ${booking.officiant}` : ''}</p>
+            </ModuleInfo>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+              <Status $variant={getStatusVariant(booking.status)}><StatusDot $variant={getStatusVariant(booking.status)} />{booking.status || 'scheduled'}</Status>
+              <BtnGroup>
+                <Btn $sm onClick={() => openChapelForm(booking)}><i className="fas fa-pen"></i> Edit</Btn>
+                <Btn $sm $danger onClick={() => cancelChapelBooking(booking)}><i className="fas fa-times"></i> Cancel</Btn>
+              </BtnGroup>
+            </div>
+          </ModuleCard>
+        )) : (
+          <ModuleCard $dashed><ModuleInfo><h4 className="dim">No viewing sessions scheduled</h4><p>Schedule a chapel service or viewing session for this deceased.</p></ModuleInfo><Btn $primary $sm onClick={() => openChapelForm()}><i className="fas fa-plus"></i> Add session</Btn></ModuleCard>
+        )}
       </Section>
 
       {/* ════ COFFIN ════ */}
@@ -574,9 +662,10 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       <Section $active={activeTab === 'hearse'} role="tabpanel">
         <SectionTitle>Hearse Booking</SectionTitle>
         <SectionHead><span>{String(hearseBookings.length).padStart(2, '0')}</span> Hearse bookings linked to this deceased</SectionHead>
-        <Btn $primary onClick={() => navigate(`/${getTenantSlug()}/hearse`, { state: { deceased: { id: d.deceased_id || d.deceasedId || d.id, deceased_id: d.deceased_id || d.deceasedId || d.id, full_name: d.full_name || d.name, client_name: nextOfKin?.full_name || nextOfKin?.name || d.contact_person || d.full_name || d.name || '', client_phone: nextOfKin?.contact || nextOfKin?.phone || nextOfKin?.phone_number || nextOfKin?.tel_number || d.phone_number || d.tel_number || '' } } })}>
-          <i className="fas fa-plus"></i> Book hearse for this deceased
+        <Btn $primary onClick={openHearseBooking} disabled={hearseModalLoading}>
+          <i className="fas fa-plus"></i> {hearseModalLoading ? 'Loading hearses…' : 'Book hearse for this deceased'}
         </Btn>
+        {hearseModalError && <p role="alert" style={{ color: '#b91c1c', fontSize: 13 }}>{hearseModalError}</p>}
         {hearseBookings.length ? hearseBookings.map((booking) => (
           <ModuleCard key={booking.booking_id || booking.id}>
             <ModuleInfo>
@@ -662,53 +751,53 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       <ModalOverlay $open={modal === 'chapel'} onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
         <ModalBox role="dialog">
           <ModalHead>
-            <h3>Reschedule Chapel</h3>
+            <h3>{editingChapel ? 'Edit viewing session' : 'Schedule chapel / viewing'}</h3>
             <ModalClose onClick={closeModal}><i className="fas fa-times"></i></ModalClose>
           </ModalHead>
-          <ModalBody>
-            <FormGroup>
-              <FormLabel>Chapel</FormLabel>
-              <FormSelect defaultValue="Main Chapel">
-                <option>Main Chapel</option>
-                <option>Small Chapel</option>
-                <option>Garden Pavilion</option>
-              </FormSelect>
-            </FormGroup>
-            <FormRow>
+          <form onSubmit={saveChapelBooking}>
+            <ModalBody>
               <FormGroup>
-                <FormLabel>New Date</FormLabel>
-                <FormInput type="date" defaultValue="2025-01-20" />
+                <FormLabel>Session name</FormLabel>
+                <FormInput required value={chapelForm.session_title} onChange={(e) => setChapelForm((p) => ({ ...p, session_title: e.target.value }))} placeholder="e.g. Family viewing" />
               </FormGroup>
-              <FormGroup>
-                <FormLabel>Expected Attendees</FormLabel>
-                <FormInput type="number" defaultValue="250" />
-              </FormGroup>
-            </FormRow>
-            <FormRow>
-              <FormGroup>
-                <FormLabel>Start Time</FormLabel>
-                <FormInput type="time" defaultValue="09:00" />
-              </FormGroup>
-              <FormGroup>
-                <FormLabel>End Time</FormLabel>
-                <FormInput type="time" defaultValue="11:00" />
-              </FormGroup>
-            </FormRow>
-            <FormGroup>
-              <FormLabel>Officiant</FormLabel>
-              <FormInput type="text" defaultValue="Rev. Dr. Samuel Ochieng" />
-            </FormGroup>
-            <FormGroup style={{ marginBottom: 0 }}>
-              <FormLabel>Reason for Reschedule</FormLabel>
-              <TextArea style={{ minHeight: 70 }} placeholder="Explain why..." />
-            </FormGroup>
-          </ModalBody>
-          <ModalFooter>
-            <Btn onClick={closeModal}>Cancel</Btn>
-            <Btn $primary onClick={() => { closeModal(); showToast('success', 'Chapel rescheduled'); }}>
-              <i className="fas fa-check"></i> Reschedule
-            </Btn>
-          </ModalFooter>
+              <FormRow>
+                <FormGroup>
+                  <FormLabel>Audience</FormLabel>
+                  <FormSelect value={chapelForm.audience} onChange={(e) => setChapelForm((p) => ({ ...p, audience: e.target.value }))}>
+                    <option value="private">Private / family</option><option value="public">Open to all</option>
+                  </FormSelect>
+                </FormGroup>
+                <FormGroup>
+                  <FormLabel>Status</FormLabel>
+                  <FormSelect value={chapelForm.status} onChange={(e) => setChapelForm((p) => ({ ...p, status: e.target.value }))}>
+                    <option value="scheduled">Scheduled</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option>
+                  </FormSelect>
+                </FormGroup>
+              </FormRow>
+              <FormRow>
+                <FormGroup><FormLabel>Date</FormLabel><FormInput type="date" required value={chapelForm.booking_date} onChange={(e) => setChapelForm((p) => ({ ...p, booking_date: e.target.value }))} /></FormGroup>
+                <FormGroup><FormLabel>Chapel / room</FormLabel><FormInput value={chapelForm.chapel_name} onChange={(e) => setChapelForm((p) => ({ ...p, chapel_name: e.target.value }))} placeholder="Main Chapel" /></FormGroup>
+              </FormRow>
+              <FormRow>
+                <FormGroup><FormLabel>Start time</FormLabel><FormInput type="time" required value={chapelForm.start_time} onChange={(e) => setChapelForm((p) => ({ ...p, start_time: e.target.value }))} /></FormGroup>
+                <FormGroup><FormLabel>End time</FormLabel><FormInput type="time" required value={chapelForm.end_time} onChange={(e) => setChapelForm((p) => ({ ...p, end_time: e.target.value }))} /></FormGroup>
+              </FormRow>
+              <FormRow>
+                <FormGroup><FormLabel>Viewing location</FormLabel><FormInput value={chapelForm.location} onChange={(e) => setChapelForm((p) => ({ ...p, location: e.target.value }))} placeholder="Viewing Room A" /></FormGroup>
+                <FormGroup><FormLabel>Officiant</FormLabel><FormInput value={chapelForm.officiant} onChange={(e) => setChapelForm((p) => ({ ...p, officiant: e.target.value }))} /></FormGroup>
+              </FormRow>
+              <FormRow>
+                <FormGroup><FormLabel>Expected attendees</FormLabel><FormInput type="number" min="0" value={chapelForm.expected_attendees} onChange={(e) => setChapelForm((p) => ({ ...p, expected_attendees: e.target.value }))} /></FormGroup>
+                <FormGroup><FormLabel>Attendee limit (optional)</FormLabel><FormInput type="number" min="0" value={chapelForm.attendee_limit} onChange={(e) => setChapelForm((p) => ({ ...p, attendee_limit: e.target.value }))} /></FormGroup>
+              </FormRow>
+              <FormGroup style={{ marginBottom: 0 }}><FormLabel>Notes</FormLabel><TextArea style={{ minHeight: 70 }} value={chapelForm.notes} onChange={(e) => setChapelForm((p) => ({ ...p, notes: e.target.value }))} /></FormGroup>
+              {chapelError && <Error role="alert">{chapelError}</Error>}
+            </ModalBody>
+            <ModalFooter>
+              <Btn type="button" onClick={closeModal}>Cancel</Btn>
+              <Btn type="submit" $primary disabled={chapelSaving}><i className="fas fa-check"></i> {chapelSaving ? 'Saving…' : editingChapel ? 'Save changes' : 'Schedule session'}</Btn>
+            </ModalFooter>
+          </form>
         </ModalBox>
       </ModalOverlay>
 
@@ -912,6 +1001,20 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
             setShowCoffinPicker(false);
             showToast('success', 'Coffin booking attached to this deceased');
           }}
+        />
+      )}
+      {hearseModalOpen && (
+        <BookNewHearseModal
+          open={hearseModalOpen}
+          hearses={hearseFleet}
+          branches={hearseBranches}
+          deceasedId={deceasedRecordId || ''}
+          deceasedName={d.full_name || d.name || ''}
+          initialClientName={nextOfKin?.full_name || nextOfKin?.name || d.contact_person || d.full_name || d.name || ''}
+          initialClientPhone={nextOfKin?.contact || nextOfKin?.phone || nextOfKin?.phone_number || nextOfKin?.tel_number || d.phone_number || d.tel_number || ''}
+          showToast={(message, type) => showToast(type === 'success' ? 'success' : 'error', message)}
+          onClose={() => setHearseModalOpen(false)}
+          onCreated={async () => { await fetchHearseBookings(); }}
         />
       )}
       <ToastContainer>

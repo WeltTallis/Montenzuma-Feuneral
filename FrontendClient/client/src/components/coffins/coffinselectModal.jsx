@@ -783,7 +783,7 @@ const CoffinSelectionModal = ({ onClose, onSelectCoffin, deceasedId, deceasedDat
                         />
                       ) : (
                         <DefaultImage>
-                          <ImageIcon size={32} />
+                          <Image size={32} />
                           <span>No image</span>
                         </DefaultImage>
                       )}
