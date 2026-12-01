@@ -233,6 +233,28 @@ const DroppedItemFact = styled.div`
   em { color: #666; font-style: italic; }
 `;
 
+const ChapelTimeWrap = styled.div`position: relative;`;
+const ChapelTimeTrigger = styled.button`
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+  padding: 10px 12px; border: 1px solid ${p => p.$open ? '#0a0a0a' : '#e0e0e0'}; border-radius: 4px;
+  background: #fff; color: ${p => p.$selected ? '#1a1a1a' : '#999'}; font: inherit; text-align: left; cursor: pointer;
+  &:focus { outline: none; box-shadow: 0 0 0 3px rgba(10,10,10,.06); }
+`;
+const ChapelTimePicker = styled.div`
+  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 230px; padding: 14px;
+  border: 1px solid #dedede; border-radius: 8px; background: #fff; box-shadow: 0 10px 25px rgba(0,0,0,.12);
+`;
+const ChapelTimeValue = styled.div`
+  margin: 2px 0 12px; font-size: 1.35rem; font-weight: 800; color: #111;
+  span { margin-left: 4px; font-size: .8rem; color: #777; }
+`;
+const ChapelTimeControls = styled.div`display: grid; grid-template-columns: 1fr 1fr; gap: 8px;`;
+const ChapelTimeAction = styled.button`
+  margin-top: 12px; width: 100%; padding: 8px 10px; border: 1px solid ${p => p.$primary ? '#111' : '#e0e0e0'};
+  border-radius: 4px; background: ${p => p.$primary ? '#111' : '#fff'}; color: ${p => p.$primary ? '#fff' : '#333'};
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+`;
+
 const HearseBookingTop = styled.div`
   display: flex; justify-content: space-between; align-items: flex-start;
   gap: 1rem; flex-wrap: wrap;
@@ -411,6 +433,8 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
   const [chapelError, setChapelError] = useState('');
   const [chapelSaving, setChapelSaving] = useState(false);
   const [editingChapel, setEditingChapel] = useState(null);
+  const [chapelTimePicker, setChapelTimePicker] = useState(null);
+  const [chapelTimeDraft, setChapelTimeDraft] = useState({ hour: '9', minute: '00', period: 'AM' });
   const emptyChapelForm = { session_title: '', audience: 'public', booking_date: '', start_time: '', end_time: '', location: '', chapel_name: '', officiant: '', expected_attendees: '', attendee_limit: '', status: 'scheduled', notes: '' };
   const [chapelForm, setChapelForm] = useState(emptyChapelForm);
   const [loading, setLoading] = useState(true);
@@ -597,6 +621,26 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       status: booking.status || 'scheduled', notes: booking.notes || '',
     } : { ...emptyChapelForm });
     setModal('chapel');
+  };
+
+  const openChapelTimePicker = (field) => {
+    const value = chapelForm[field] || '09:00';
+    const [rawHour, rawMinute] = value.slice(0, 5).split(':').map(Number);
+    setChapelTimeDraft({ hour: String(rawHour % 12 || 12), minute: String(rawMinute || 0).padStart(2, '0'), period: rawHour >= 12 ? 'PM' : 'AM' });
+    setChapelTimePicker(field);
+  };
+
+  const confirmChapelTime = () => {
+    let hour = Number(chapelTimeDraft.hour) % 12;
+    if (chapelTimeDraft.period === 'PM') hour += 12;
+    setChapelForm((previous) => ({ ...previous, [chapelTimePicker]: `${String(hour).padStart(2, '0')}:${chapelTimeDraft.minute}` }));
+    setChapelTimePicker(null);
+  };
+
+  const formatChapelTime = (value) => {
+    if (!value) return '';
+    const [rawHour, rawMinute] = value.slice(0, 5).split(':').map(Number);
+    return `${rawHour % 12 || 12}:${String(rawMinute || 0).padStart(2, '0')} ${rawHour >= 12 ? 'PM' : 'AM'}`;
   };
 
   const saveChapelBooking = async (event) => {
@@ -990,8 +1034,29 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
                 <FormGroup><FormLabel>Chapel / room</FormLabel><FormInput value={chapelForm.chapel_name} onChange={(e) => setChapelForm((p) => ({ ...p, chapel_name: e.target.value }))} placeholder="Main Chapel" /></FormGroup>
               </FormRow>
               <FormRow>
-                <FormGroup><FormLabel>Start time</FormLabel><FormInput type="time" required value={chapelForm.start_time} onChange={(e) => setChapelForm((p) => ({ ...p, start_time: e.target.value }))} /></FormGroup>
-                <FormGroup><FormLabel>End time</FormLabel><FormInput type="time" required value={chapelForm.end_time} onChange={(e) => setChapelForm((p) => ({ ...p, end_time: e.target.value }))} /></FormGroup>
+                {['start_time', 'end_time'].map((field) => (
+                  <FormGroup key={field}>
+                    <FormLabel>{field === 'start_time' ? 'Start time' : 'End time'}</FormLabel>
+                    <ChapelTimeWrap>
+                      <ChapelTimeTrigger type="button" $open={chapelTimePicker === field} $selected={Boolean(chapelForm[field])} onClick={() => openChapelTimePicker(field)}>
+                        <span><i className="fas fa-clock" style={{ marginRight: 8 }}></i>{chapelForm[field] ? formatChapelTime(chapelForm[field]) : 'Select time'}</span>
+                        <i className="fas fa-chevron-right" style={{ fontSize: 11 }}></i>
+                      </ChapelTimeTrigger>
+                      {chapelTimePicker === field && (
+                        <ChapelTimePicker role="dialog" aria-label={`Select ${field === 'start_time' ? 'start' : 'end'} time`}>
+                          <DetailLabel>{field === 'start_time' ? 'Start time' : 'End time'}</DetailLabel>
+                          <ChapelTimeValue>{chapelTimeDraft.hour}:{chapelTimeDraft.minute}<span>{chapelTimeDraft.period}</span></ChapelTimeValue>
+                          <ChapelTimeControls>
+                            <FormSelect value={chapelTimeDraft.hour} onChange={(e) => setChapelTimeDraft((p) => ({ ...p, hour: e.target.value }))}>{Array.from({ length: 12 }, (_, i) => String(i + 1)).map((hour) => <option key={hour}>{hour}</option>)}</FormSelect>
+                            <FormSelect value={chapelTimeDraft.minute} onChange={(e) => setChapelTimeDraft((p) => ({ ...p, minute: e.target.value }))}>{Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0')).map((minute) => <option key={minute}>{minute}</option>)}</FormSelect>
+                          </ChapelTimeControls>
+                          <div style={{ display: 'flex', gap: 6 }}>{['AM', 'PM'].map((period) => <ChapelTimeAction key={period} type="button" $primary={chapelTimeDraft.period === period} onClick={() => setChapelTimeDraft((p) => ({ ...p, period }))}>{period}</ChapelTimeAction>)}</div>
+                          <ChapelTimeAction type="button" $primary onClick={confirmChapelTime}>Done</ChapelTimeAction>
+                        </ChapelTimePicker>
+                      )}
+                    </ChapelTimeWrap>
+                  </FormGroup>
+                ))}
               </FormRow>
               <FormRow>
                 <FormGroup><FormLabel>Viewing location</FormLabel><FormInput value={chapelForm.location} onChange={(e) => setChapelForm((p) => ({ ...p, location: e.target.value }))} placeholder="Viewing Room A" /></FormGroup>

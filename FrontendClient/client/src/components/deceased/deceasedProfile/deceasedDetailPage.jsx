@@ -628,7 +628,7 @@ const DeceasedDetailPage = () => {
       }
     } catch (err) {
       console.error('Error scheduling dispatch:', err);
-      showToast.error('Failed to schedule dispatch');
+      showToast.error(err.response?.data?.message || err.message || 'Failed to schedule dispatch');
     }
   }, [deceasedId, fetchData]);
 
