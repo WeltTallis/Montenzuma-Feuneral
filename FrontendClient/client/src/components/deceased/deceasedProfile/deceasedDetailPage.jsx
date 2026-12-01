@@ -606,7 +606,7 @@ const DeceasedDetailPage = () => {
   const scheduleDispatch = useCallback(async (dispatchDate, notes) => {
     if (!deceasedId) {
       showToast.error('No deceased ID found');
-      return;
+      return false;
     }
     try {
       const response = await axios.post(
@@ -623,12 +623,15 @@ const DeceasedDetailPage = () => {
       if (response.data?.success) {
         showToast.success('Dispatch scheduled successfully');
         await fetchData(true);
+        return true;
       } else {
         showToast.error(response.data?.message || 'Failed to schedule dispatch');
+        return false;
       }
     } catch (err) {
       console.error('Error scheduling dispatch:', err);
       showToast.error(err.response?.data?.message || err.message || 'Failed to schedule dispatch');
+      return false;
     }
   }, [deceasedId, fetchData]);
 

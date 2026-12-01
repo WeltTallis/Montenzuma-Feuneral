@@ -60,8 +60,8 @@ const ScheduleDispatchModal = ({ deceasedId, onClose, onSchedule }) => {
     }
     setLoading(true);
     try {
-      await onSchedule(selectedDate, notes);
-      onClose();
+      const scheduled = await onSchedule(selectedDate, notes);
+      if (scheduled !== false) onClose();
     } catch (error) {
       console.error('Error scheduling dispatch:', error);
       alert('Failed to schedule dispatch. Please try again.');
