@@ -42,6 +42,7 @@ router.get('/all-branches', coffinController.getAllCoffinsAllBranches);
 
 // Assign an inventory coffin to a deceased record.
 router.post('/assign', coffinController.assignCoffin);
+router.get('/assigned/:deceasedId', coffinController.getCoffinAssignment);
 
 // Update coffin
 router.put('/:id', upload.array('images', 10), coffinController.updateCoffin);

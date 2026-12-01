@@ -473,6 +473,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
     fetchClothingItems();
     fetchHearseBookings();
     fetchChapelBookings();
+    fetchCoffinAssignment();
   }, [d.deceased_id, d.deceasedId, d.id]);
 
   const showToast = useCallback((type, msg) => {
@@ -590,6 +591,30 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
   };
 
   const deceasedRecordId = d.deceased_id || d.deceasedId || d.id;
+  const fetchCoffinAssignment = async () => {
+    if (!deceasedRecordId) {
+      setAssignedCoffin(null);
+      return;
+    }
+    try {
+      const res = await apiClient.get(`/coffins/assigned/${encodeURIComponent(deceasedRecordId)}`);
+      const assignment = res.data?.assignment || res.data?.data?.assignment || res.data?.data || null;
+      if (assignment) {
+        setAssignedCoffin({
+          coffin_name: assignment.coffin_name,
+          price: assignment.price ?? null,
+          color: assignment.color || '',
+          size: assignment.size || '',
+          rfid: assignment.rfid || '',
+          status: 'Assigned',
+          assigned_date: assignment.assigned_date || null,
+        });
+      }
+    } catch (error) {
+      // Keep the profile available when an older deployment has not yet exposed this endpoint.
+      console.warn('Could not load persisted coffin assignment:', error?.message || error);
+    }
+  };
   const fetchChapelBookings = async () => {
     if (!deceasedRecordId) {
       setChapelBookings([]);

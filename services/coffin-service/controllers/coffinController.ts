@@ -877,6 +877,39 @@ export const assignCoffin = async (req: Request, res: Response) => {
 };
 
 /**
+ * Return the persisted coffin assignment for a deceased record.
+ * The deceased profile uses this after reload because the assignment is stored
+ * in the coffin service's deceased_coffin table, not on the deceased row.
+ */
+export const getCoffinAssignment = async (req: Request, res: Response) => {
+  const tenantSlug = String((req as any).tenantSlug || '').trim();
+  const deceasedId = String(req.params.deceasedId || '').trim();
+  if (!tenantSlug || tenantSlug === 'system_shared') {
+    return res.status(403).json({ success: false, message: 'Valid tenant required' });
+  }
+  if (!deceasedId) {
+    return res.status(400).json({ success: false, message: 'Deceased ID is required' });
+  }
+
+  try {
+    const rows: any[] = await coffinQuery(
+      `SELECT dc.deceased_id, dc.coffin_id, dc.assigned_date, dc.rfid,
+              c.type AS coffin_name, c.color, c.size, c.exact_price AS price
+       FROM deceased_coffin dc
+       LEFT JOIN coffins c ON c.coffin_id = dc.coffin_id AND c.tenant_slug = dc.tenant_slug
+       WHERE dc.deceased_id = ? AND dc.tenant_slug = ?
+       ORDER BY dc.created_at DESC
+       LIMIT 1`,
+      [deceasedId, tenantSlug]
+    );
+    return res.status(200).json({ success: true, assignment: rows[0] || null });
+  } catch (error: any) {
+    logger.error({ msg: 'Failed to load coffin assignment', error: error?.message, tenantSlug, deceasedId });
+    return res.status(500).json({ success: false, message: 'Failed to load coffin assignment' });
+  }
+};
+
+/**
  * Unified calendar scoping for GET /coffins/orders (mirrors deceased-service).
  * Accepts, in priority order:
  *   from / to (or from_date / to_date) — strict YYYY-MM-DD; a malformed side is
