@@ -460,6 +460,24 @@ const NavButton = styled.button`
 const DEFAULT_COFFIN_SVG =
   'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE1MCIgdmlld0JveD0iMCAwIDIwMCAxNTAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHg9IjUwIiB5PSIzMCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI5MCIgcng9IjQiIGZpbGw9IiNFMEU3RUIiIHN0cm9rZT0iIzk0QTNCOCIgc3Ryb2tlLXdpZHRoPSIyIi8+CjxwYXRoIGQ9Ik01MCA2MEgxNTBWMTIwSDUwVjYwWiIgZmlsbD0iI0E4QjZDNSIvPgo8cGF0aCBkPSJNNzAgMzBIMTMwTDk1IDkwSDM1TDcwIDMwWiIgZmlsbD0iIzgwOTZBQyIvPgo8cmVjdCB4PSI4NSIgeT0iMTIwIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiIGZpbGw9IiM4QTlBNzAiLz4KPC9zdmc+Cg==';
 
+const displayText = (value) => {
+  if (value == null) return '';
+  if (typeof value === 'string' || typeof value === 'number') return String(value);
+  if (typeof value === 'object') {
+    const label = value.name ?? value.label ?? value.title ?? value.value;
+    return typeof label === 'string' || typeof label === 'number' ? String(label) : '';
+  }
+  return '';
+};
+
+const imageSource = (image) => {
+  if (typeof image === 'string') return image.trim();
+  if (image && typeof image === 'object') {
+    return displayText(image.url ?? image.image_url ?? image.path ?? image.src).trim();
+  }
+  return '';
+};
+
 const CoffinSelectionModal = ({ onClose, onSelectCoffin, deceasedId, deceasedData }) => {
   const [coffins, setCoffins] = useState([]);
   const [filteredCoffins, setFilteredCoffins] = useState([]);
@@ -515,7 +533,7 @@ const CoffinSelectionModal = ({ onClose, onSelectCoffin, deceasedId, deceasedDat
 
             // Handle image_urls as array or string
             if (Array.isArray(coffin.image_urls)) {
-              images = coffin.image_urls;
+              images = coffin.image_urls.map(imageSource);
             } else if (typeof coffin.image_urls === 'string' && coffin.image_urls) {
               images = coffin.image_urls
                 .split(',')
@@ -525,18 +543,24 @@ const CoffinSelectionModal = ({ onClose, onSelectCoffin, deceasedId, deceasedDat
 
             // Add images from images array if present
             if (coffin.images && Array.isArray(coffin.images)) {
-              images = [...images, ...coffin.images];
+              images = [...images, ...coffin.images.map(imageSource)];
             }
 
             // Remove duplicates and empty values
-            images = [...new Set(images)].filter((url) => url && url.trim() !== '');
+            images = [...new Set(images.map(imageSource))].filter(Boolean);
 
             return {
               ...coffin,
+              type: displayText(coffin.type),
+              material: displayText(coffin.material),
+              size: displayText(coffin.size),
+              color: displayText(coffin.color),
+              supplier: displayText(coffin.supplier),
+              custom_id: displayText(coffin.custom_id),
               images: images,
-              primary_image: coffin.primary_image || images[0] || null,
+              primary_image: imageSource(coffin.primary_image) || images[0] || null,
               display_price: coffin.exact_price || coffin.price_kes || 0,
-              display_currency: coffin.currency || 'KES',
+              display_currency: displayText(coffin.currency) || 'KES',
               stock: coffin.quantity || 0,
             };
           })
@@ -655,14 +679,15 @@ const CoffinSelectionModal = ({ onClose, onSelectCoffin, deceasedId, deceasedDat
   };
 
   const getImageUrl = (imagePath) => {
-    if (!imagePath) return DEFAULT_COFFIN_SVG;
+    const source = imageSource(imagePath);
+    if (!source) return DEFAULT_COFFIN_SVG;
 
     try {
-      if (imagePath.startsWith('http')) {
-        return imagePath;
+      if (source.startsWith('http') || source.startsWith('data:')) {
+        return source;
       }
 
-      let cleanPath = imagePath.trim();
+      let cleanPath = source;
       cleanPath = cleanPath.replace(/\/\/+/g, '/');
 
       if (!cleanPath.startsWith('/')) {
@@ -704,7 +729,7 @@ const CoffinSelectionModal = ({ onClose, onSelectCoffin, deceasedId, deceasedDat
           <ModalHeader>
             <h2>
               <Package size={18} />
-              Select Coffin for {deceasedData?.full_name || 'Deceased'}
+              Select Coffin for {displayText(deceasedData?.full_name) || 'Deceased'}
             </h2>
             <CloseButton onClick={onClose}>
               <X size={18} />

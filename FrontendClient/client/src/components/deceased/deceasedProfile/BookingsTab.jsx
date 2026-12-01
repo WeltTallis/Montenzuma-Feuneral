@@ -16,6 +16,16 @@ const slideUp = keyframes`from { transform: translateY(16px) scale(0.97); opacit
 const toastIn = keyframes`from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); }`;
 const toastOut = keyframes`to { opacity: 0; transform: translateX(30px); }`;
 
+const displayText = (value) => {
+  if (value == null) return '';
+  if (typeof value === 'string' || typeof value === 'number') return String(value);
+  if (typeof value === 'object') {
+    const label = value.name ?? value.label ?? value.title ?? value.value;
+    return typeof label === 'string' || typeof label === 'number' ? String(label) : '';
+  }
+  return '';
+};
+
 const Wrapper = styled.div`
   font-family: 'Source Sans 3', -apple-system, sans-serif;
   color: #1a1a1a;
@@ -588,10 +598,10 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
         <SectionHead><span>01</span> Assigned Coffin</SectionHead>
         <ModuleCard>
           <ModuleInfo>
-            <h4>{assignedCoffin?.coffin_name || d.coffin_name || 'No Coffin Assigned'}</h4>
+            <h4>{displayText(assignedCoffin?.coffin_name) || displayText(d.coffin_name) || 'No Coffin Assigned'}</h4>
             <p>
               {(assignedCoffin?.price || d.coffin_price) ? <><Amount>KES {parseFloat(assignedCoffin?.price || d.coffin_price).toLocaleString()}</Amount> · </> : ''}
-              {d.coffin_type || ''} {d.coffin_material || ''}
+              {displayText(d.coffin_type)} {displayText(d.coffin_material)}
             </p>
             <p className="sub">Status: {d.coffin_status || 'Not assigned'} · Assigned: {d.coffin_assigned_date ? formatDateStr(d.coffin_assigned_date) : '—'}</p>
           </ModuleInfo>
@@ -997,7 +1007,10 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
           onClose={() => setShowCoffinPicker(false)}
           onSelectCoffin={(result) => {
             const linked = result?.data || result?.assignment || result || {};
-            setAssignedCoffin({ coffin_name: linked.coffin_name || linked.name || linked.coffin?.name, price: linked.price || linked.coffin?.price });
+            const coffinName = displayText(linked.coffin_name) || displayText(linked.name) || displayText(linked.coffin?.name);
+            const rawPrice = linked.price ?? linked.coffin?.price;
+            const price = Number(rawPrice);
+            setAssignedCoffin({ coffin_name: coffinName, price: Number.isFinite(price) ? price : null });
             setShowCoffinPicker(false);
             showToast('success', 'Coffin booking attached to this deceased');
           }}
