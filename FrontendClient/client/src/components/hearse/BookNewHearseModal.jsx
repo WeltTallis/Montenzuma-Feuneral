@@ -346,6 +346,13 @@ const Radio = styled.span`
   ${p => (p.$on ? `&::after{transform:scale(1);}` : '')}
 `;
 const EmptyNote = styled.p`font-size:.73rem;color:${C.muted};background:${C.bg};border-radius:10px;padding:.7rem .8rem;margin:0`;
+const StatusLegend = styled.div`
+  display:flex; flex-wrap:wrap; gap:.7rem; margin:-.15rem 0 .65rem;
+  color:${C.muted2}; font-size:.65rem; font-weight:700;
+  span{display:inline-flex;align-items:center;gap:.28rem}
+  i{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .free{background:${C.ok}} .hold{background:#f59e0b} .booked{background:${C.bad}}
+`;
 
 /* ── details ── */
 const Row2 = styled.div`display:grid;grid-template-columns:1fr 1fr;gap:.55rem;
@@ -1036,6 +1043,12 @@ export default function BookNewHearseModal({
               )}
             </SearchWrap>
 
+            <StatusLegend aria-label="Hearse availability status">
+              <span><i className="free" /> Free</span>
+              <span><i className="hold" /> Pencil Hold</span>
+              <span><i className="booked" /> Booked</span>
+            </StatusLegend>
+
             {checkError && <Warn>⚠ {checkError}</Warn>}
 
             {!hasD ? (
@@ -1069,7 +1082,7 @@ export default function BookNewHearseModal({
                       <Dot $kind={kind} />
                       {off && <em>{s.status === 'maintenance'
                         ? 'Unavailable'
-                        : s.bookingStatus === 'pencil_hold' ? 'Pencil Hold' : 'Booked'}</em>}
+                        : ['pencil_hold', 'on_hold'].includes(s.bookingStatus) ? 'Pencil Hold' : 'Booked'}</em>}
                       {free && <em className="free">Free</em>}
                     </St>
                     {!off && <Radio $on={sel} />}

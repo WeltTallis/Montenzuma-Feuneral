@@ -41,7 +41,7 @@ export const getBranchBookingColor = (branchName, status) => {
 // in one place so every calendar availability view uses the same rule.
 const ACTIVE_BOOKING_STATUSES = new Set([
   'pending', 'booked', 'confirmed', 'in_transit', 'transit',
-  'reserved', 'in_progress', 'pencil_hold',
+  'reserved', 'in_progress', 'pencil_hold', 'on_hold',
 ]);
 
 
@@ -2262,10 +2262,10 @@ const HearseCalendar = ({
                         {hearse.capacity && <DailyFleetCapacity>{hearse.capacity} Seater</DailyFleetCapacity>}
                       </DailyFleetTopLine>
                       <DailyFleetName $booked>{hearse.model || hearse.hearse_name || hearse.name || 'Hearse'}</DailyFleetName>
-                      <DailyFleetBooking>{String(booking.status || '').toLowerCase() === 'pencil_hold' ? 'Pencil hold' : 'Booked'}: {booking.client_name || booking.client || 'Client not listed'}</DailyFleetBooking>
+                      <DailyFleetBooking>{['pencil_hold', 'on_hold'].includes(String(booking.status || '').toLowerCase()) ? 'Pencil hold' : 'Booked'}: {booking.client_name || booking.client || 'Client not listed'}</DailyFleetBooking>
                     </DailyFleetVehicle>
                     <DailyFleetState $tone="booked">
-                        <strong>{String(booking.status || '').toLowerCase() === 'pencil_hold' ? 'Pencil hold' : 'Booked'}</strong>
+                        <strong>{['pencil_hold', 'on_hold'].includes(String(booking.status || '').toLowerCase()) ? 'Pencil hold' : 'Booked'}</strong>
                       <span>{getTimeInfo(booking).fs}</span>
                     </DailyFleetState>
                   </DailyFleetItem>
