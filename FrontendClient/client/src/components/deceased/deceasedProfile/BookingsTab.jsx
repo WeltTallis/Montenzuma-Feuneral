@@ -91,12 +91,12 @@ const Section = styled.div`
 `;
 
 const SectionTitle = styled.h3`
-  font-size: 1rem; font-weight: 700; color: #0a0a0a;
-  margin: 0 0 1.5rem 0; padding-bottom: 0; border-bottom: none;
+  font-size: 1.3rem; font-weight: 800; color: #0a0a0a;
+  margin: 0 0 1.5rem 0; padding-bottom: .75rem; border-bottom: 1px solid #ededed;
 `;
 
 const SectionHead = styled.div`
-  font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+  font-size: 13px; font-weight: 800; letter-spacing: 0.08em;
   text-transform: uppercase; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;
   width: fit-content; padding-bottom: 4px; border-bottom: 2px solid #0a0a0a; color: #0a0a0a;
   span { opacity: 0.5; font-size: 10px; }
@@ -112,12 +112,12 @@ const DetailItem = styled.div`
 `;
 
 const DetailLabel = styled.span`
-  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.1em;
   text-transform: uppercase; color: #888888;
 `;
 
 const DetailValue = styled.div`
-  font-size: 14px; font-weight: 600; color: #0a0a0a; word-break: break-word;
+  font-size: 16px; font-weight: 600; color: #0a0a0a; word-break: break-word;
   ${p => p.$muted && `color: #aaaaaa; font-weight: 400; font-style: italic; font-size: 13px;`}
 `;
 
@@ -147,6 +147,90 @@ const HearseBookingCard = styled(ModuleCard)`
   border: 1px solid #e8e8e8;
   border-radius: 8px;
   margin-top: 1rem;
+`;
+
+const CoffinAssignmentCard = styled(ModuleCard)`
+  display: block;
+  padding: 1.5rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  background: #fff;
+`;
+
+const CoffinAssignmentTop = styled.div`
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 1rem; flex-wrap: wrap;
+`;
+
+const CoffinName = styled.h4`
+  margin: 0; font-size: 1.45rem; line-height: 1.2; font-weight: 800; color: #0a0a0a;
+`;
+
+const CoffinDescription = styled.p`
+  margin: .45rem 0 0; font-size: 1rem; color: #555; line-height: 1.5;
+`;
+
+const CoffinPrice = styled.div`
+  margin-top: .85rem; font-size: 1.3rem; font-weight: 800; color: #0a0a0a;
+`;
+
+const CoffinFacts = styled.div`
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: .8rem 1.25rem; margin-top: 1.1rem; padding-top: 1rem;
+  border-top: 1px solid #f0f0f0;
+`;
+
+const CoffinFact = styled.div`
+  display: flex; flex-direction: column; gap: .2rem;
+  span { font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #999; }
+  strong { font-size: .9rem; color: #222; word-break: break-word; }
+`;
+
+const ClothingSummaryCard = styled.div`
+  display: grid; grid-template-columns: minmax(150px, .7fr) 1fr 1fr 1fr;
+  gap: 1rem; align-items: stretch; margin-bottom: 2rem; padding: 1.25rem;
+  border: 1px solid #e5e5e5; border-radius: 8px; background: #fff;
+  @media (max-width: 800px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 500px) { grid-template-columns: 1fr; }
+`;
+
+const ClothingSummaryItem = styled.div`
+  min-width: 0; padding: .85rem 1rem; border-left: 1px solid #f0f0f0;
+  &:first-child { border-left: 0; background: #fafafa; border-radius: 6px; }
+  @media (max-width: 800px) { border-left: 0; border-top: 1px solid #f0f0f0; &:nth-child(-n+2) { border-top: 0; } }
+`;
+
+const ClothingTotal = styled.div`
+  margin-top: .25rem; font-size: 2.2rem; line-height: 1; font-weight: 800; color: #0a0a0a;
+`;
+
+const DroppedItemCard = styled.div`
+  display: grid; grid-template-columns: minmax(190px, .8fr) 1.5fr auto; gap: 1.25rem;
+  align-items: start; padding: 1.25rem; margin-bottom: .85rem;
+  border: 1px solid #e7e7e7; border-radius: 8px; background: #fff;
+  transition: border-color .15s ease, box-shadow .15s ease;
+  &:hover { border-color: #cfcfcf; box-shadow: 0 4px 14px rgba(0,0,0,.04); }
+  @media (max-width: 700px) { grid-template-columns: 1fr; }
+`;
+
+const DroppedItemName = styled.div`
+  display: flex; align-items: center; gap: .65rem; font-size: 1.05rem; font-weight: 800; color: #111;
+  i { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #f3f3f3; color: #333; }
+`;
+
+const DroppedItemCategory = styled.div`
+  margin: .55rem 0 0 2.4rem; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #999;
+`;
+
+const DroppedItemDetails = styled.div`
+  display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: .7rem 1rem;
+  @media (max-width: 500px) { grid-template-columns: 1fr; }
+`;
+
+const DroppedItemFact = styled.div`
+  span { display: block; margin-bottom: .2rem; font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #999; }
+  strong, em { display: block; font-size: .88rem; line-height: 1.45; color: #333; word-break: break-word; }
+  em { color: #666; font-style: italic; }
 `;
 
 const HearseBookingTop = styled.div`
@@ -335,7 +419,19 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
   const [toasts, setToasts] = useState([]);
   const [modal, setModal] = useState(null);
   const [showCoffinPicker, setShowCoffinPicker] = useState(false);
-  const [assignedCoffin, setAssignedCoffin] = useState(null);
+  const [assignedCoffin, setAssignedCoffin] = useState(() => {
+    const assignment = d.coffin_assignment || d.coffinAssignment;
+    if (!assignment) return null;
+    return {
+      coffin_name: assignment.coffin_name || assignment.name || assignment.coffin?.name,
+      price: assignment.price ?? assignment.coffin?.price ?? null,
+      color: assignment.color || assignment.coffin?.color || '',
+      size: assignment.size || assignment.coffin?.size || '',
+      rfid: assignment.rfid || '',
+      status: assignment.status || 'Assigned',
+      assigned_date: assignment.assigned_date || assignment.assignment_date || null,
+    };
+  });
   const [hearseModalOpen, setHearseModalOpen] = useState(false);
   const [editingHearseBooking, setEditingHearseBooking] = useState(null);
   const [hearseModalLoading, setHearseModalLoading] = useState(false);
@@ -702,27 +798,37 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       <Section $active={activeTab === 'coffin'} role="tabpanel">
         <SectionTitle>Coffin Booking</SectionTitle>
         <SectionHead><span>01</span> Assigned Coffin</SectionHead>
-        <ModuleCard>
-          <ModuleInfo>
-            <h4>{displayText(assignedCoffin?.coffin_name) || displayText(d.coffin_name) || 'No Coffin Assigned'}</h4>
-            <p>
-              {(assignedCoffin?.price || d.coffin_price) ? <><Amount>KES {parseFloat(assignedCoffin?.price || d.coffin_price).toLocaleString()}</Amount> · </> : ''}
-              {displayText(d.coffin_type)} {displayText(d.coffin_material)}
-            </p>
-            <p className="sub">Status: {d.coffin_status || 'Not assigned'} · Assigned: {d.coffin_assigned_date ? formatDateStr(d.coffin_assigned_date) : '—'}</p>
-          </ModuleInfo>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-            <Status $variant={getStatusVariant(d.coffin_status)}>
-              <StatusDot $variant={getStatusVariant(d.coffin_status)} />
-              {d.coffin_status || 'Not assigned'}
-            </Status>
-            <BtnGroup>
-              <Btn $sm onClick={() => setShowCoffinPicker(true)}>
-                <i className="fas fa-box"></i> {d.coffin_name ? 'Change coffin' : 'Book coffin'}
-              </Btn>
-            </BtnGroup>
-          </div>
-        </ModuleCard>
+        <CoffinAssignmentCard>
+          <CoffinAssignmentTop>
+            <div>
+              <CoffinName>{displayText(assignedCoffin?.coffin_name) || displayText(d.coffin_name) || 'No Coffin Assigned'}</CoffinName>
+              <CoffinDescription>
+                {displayText(assignedCoffin?.color || d.coffin_color)}
+                {(assignedCoffin?.size || d.coffin_size) ? ` · ${displayText(assignedCoffin?.size || d.coffin_size)}` : ''}
+                {(!assignedCoffin?.color && !d.coffin_color && !assignedCoffin?.size && !d.coffin_size) ? `${displayText(d.coffin_type)} ${displayText(d.coffin_material)}` : ''}
+              </CoffinDescription>
+              {(assignedCoffin?.price ?? d.coffin_price) ? (
+                <CoffinPrice>KES {parseFloat(assignedCoffin?.price ?? d.coffin_price).toLocaleString()}</CoffinPrice>
+              ) : null}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+              <Status $variant={getStatusVariant(assignedCoffin?.status || d.coffin_status)}>
+                <StatusDot $variant={getStatusVariant(assignedCoffin?.status || d.coffin_status)} />
+                {assignedCoffin?.status || d.coffin_status || 'Not assigned'}
+              </Status>
+              <BtnGroup>
+                <Btn $sm onClick={() => setShowCoffinPicker(true)}>
+                  <i className="fas fa-box"></i> {assignedCoffin?.coffin_name || d.coffin_name ? 'Change coffin' : 'Book coffin'}
+                </Btn>
+              </BtnGroup>
+            </div>
+          </CoffinAssignmentTop>
+          <CoffinFacts>
+            <CoffinFact><span>Status</span><strong>{assignedCoffin?.status || d.coffin_status || 'Not assigned'}</strong></CoffinFact>
+            <CoffinFact><span>Assigned</span><strong>{formatDateStr(assignedCoffin?.assigned_date || d.coffin_assigned_date)}</strong></CoffinFact>
+            <CoffinFact><span>RFID</span><strong>{assignedCoffin?.rfid || d.coffin_rfid || '—'}</strong></CoffinFact>
+          </CoffinFacts>
+        </CoffinAssignmentCard>
       </Section>
 
       {/* ════ FLOWERS ════ */}
@@ -801,42 +907,29 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       {/* ════ CLOTHING ════ */}
       <Section $active={activeTab === 'clothing'} role="tabpanel">
         <SectionTitle>Clothing & Dropped Items</SectionTitle>
-        <DetailGrid style={{ marginBottom: 20 }}>
-          <DetailItem>
-            <DetailLabel>Total Items</DetailLabel>
-            <DetailValue>{clothingItems.length}</DetailValue>
-          </DetailItem>
-          <DetailItem>
-            <DetailLabel>Received By</DetailLabel>
-            <DetailValue>{d.clothing_received_by || '—'}</DetailValue>
-          </DetailItem>
-          <DetailItem>
-            <DetailLabel>Last Update</DetailLabel>
-            <DetailValue>{d.clothing_last_update ? formatDateStr(d.clothing_last_update) : '—'}</DetailValue>
-          </DetailItem>
-        </DetailGrid>
+        <ClothingSummaryCard>
+          <ClothingSummaryItem><DetailLabel>Total Items</DetailLabel><ClothingTotal>{clothingItems.length}</ClothingTotal></ClothingSummaryItem>
+          <ClothingSummaryItem><DetailLabel>Received By</DetailLabel><DetailValue>{d.clothing_received_by || '—'}</DetailValue></ClothingSummaryItem>
+          <ClothingSummaryItem><DetailLabel>Last Update</DetailLabel><DetailValue>{d.clothing_last_update ? formatDateStr(d.clothing_last_update) : '—'}</DetailValue></ClothingSummaryItem>
+          <ClothingSummaryItem><DetailLabel>Record Status</DetailLabel><DetailValue>{clothingItems.length ? 'Items received' : 'No items recorded'}</DetailValue></ClothingSummaryItem>
+        </ClothingSummaryCard>
         <SectionHead><span>01</span> Dropped Off Items</SectionHead>
         {clothingItems.length > 0 ? (
-          <ItemsGrid>
+          <div>
             {clothingItems.map(item => (
-              <ItemCard key={item.id}>
-                <ItemName>
-                  <i className={`fas ${CAT_ICONS[item.category] || 'fa-box'}`} style={{ color: '#0a0a0a', fontSize: 11 }}></i>
-                  {item.name}
-                </ItemName>
-                <ItemMeta>
-                  {item.detail || item.description}<br />
-                  Dropped by: {item.by || item.dropped_by} · {item.date ? formatDateStr(item.date) : ''}<br />
-                  Condition: <strong style={{ color: '#1a1a1a' }}>{item.condition}</strong>
-                  {(item.notes || item.note) ? <><br /><em>{item.notes || item.note}</em></> : ''}
-                </ItemMeta>
-                <ItemActions>
-                  <Btn $sm onClick={() => showToast('info', 'Item details')}><i className="fas fa-eye"></i></Btn>
-                  <Btn $sm $danger onClick={() => removeClothing(item.id)}><i className="fas fa-trash"></i></Btn>
-                </ItemActions>
-              </ItemCard>
+              <DroppedItemCard key={item.id}>
+                <div><DroppedItemName><i className={`fas ${CAT_ICONS[item.category] || 'fa-box'}`}></i>{item.name || 'Unnamed item'}</DroppedItemName><DroppedItemCategory>{item.category || 'Personal item'}</DroppedItemCategory></div>
+                <DroppedItemDetails>
+                  <DroppedItemFact><span>Description</span><strong>{item.detail || item.description || '—'}</strong></DroppedItemFact>
+                  <DroppedItemFact><span>Condition</span><strong>{item.condition || '—'}</strong></DroppedItemFact>
+                  <DroppedItemFact><span>Dropped by</span><strong>{item.by || item.dropped_by || '—'}</strong></DroppedItemFact>
+                  <DroppedItemFact><span>Date received</span><strong>{item.date ? formatDateStr(item.date) : '—'}</strong></DroppedItemFact>
+                  {(item.notes || item.note) && <DroppedItemFact><span>Notes</span><em>{item.notes || item.note}</em></DroppedItemFact>}
+                </DroppedItemDetails>
+                <ItemActions><Btn $sm onClick={() => showToast('info', 'Item details')}><i className="fas fa-eye"></i> View</Btn><Btn $sm $danger onClick={() => removeClothing(item.id)}><i className="fas fa-trash"></i> Delete</Btn></ItemActions>
+              </DroppedItemCard>
             ))}
-          </ItemsGrid>
+          </div>
         ) : (
           <ModuleCard $dashed>
             <ModuleInfo>
@@ -1074,11 +1167,19 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
           deceasedData={d}
           onClose={() => setShowCoffinPicker(false)}
           onSelectCoffin={(result) => {
-            const linked = result?.data || result?.assignment || result || {};
+            const linked = result?.assignment || result?.data?.assignment || result?.data || result || {};
             const coffinName = displayText(linked.coffin_name) || displayText(linked.name) || displayText(linked.coffin?.name);
             const rawPrice = linked.price ?? linked.coffin?.price;
             const price = Number(rawPrice);
-            setAssignedCoffin({ coffin_name: coffinName, price: Number.isFinite(price) ? price : null });
+            setAssignedCoffin({
+              coffin_name: coffinName,
+              price: Number.isFinite(price) ? price : null,
+              color: linked.color || linked.coffin?.color || '',
+              size: linked.size || linked.coffin?.size || '',
+              rfid: linked.rfid || '',
+              status: 'Assigned',
+              assigned_date: linked.assigned_date || linked.assignment_date || new Date().toISOString(),
+            });
             setShowCoffinPicker(false);
             showToast('success', 'Coffin booking attached to this deceased');
           }}
