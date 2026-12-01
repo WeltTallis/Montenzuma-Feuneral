@@ -222,6 +222,7 @@ const ModalBody = styled.div`padding: 1.5rem;`;
 const ModalFooter = styled.div`padding: 0 1.5rem 1.5rem; display: flex; gap: 8px; justify-content: flex-end;`;
 
 const FormGroup = styled.div`margin-bottom: 1rem;`;
+const FormError = styled.p`color: #b91c1c; font-size: 13px; margin: 12px 0 0;`;
 const FormLabel = styled.label`
   display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
   text-transform: uppercase; color: #555555; margin-bottom: 6px;
@@ -812,7 +813,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
                 <FormGroup><FormLabel>Attendee limit (optional)</FormLabel><FormInput type="number" min="0" value={chapelForm.attendee_limit} onChange={(e) => setChapelForm((p) => ({ ...p, attendee_limit: e.target.value }))} /></FormGroup>
               </FormRow>
               <FormGroup style={{ marginBottom: 0 }}><FormLabel>Notes</FormLabel><TextArea style={{ minHeight: 70 }} value={chapelForm.notes} onChange={(e) => setChapelForm((p) => ({ ...p, notes: e.target.value }))} /></FormGroup>
-              {chapelError && <Error role="alert">{chapelError}</Error>}
+              {chapelError && <FormError role="alert">{chapelError}</FormError>}
             </ModalBody>
             <ModalFooter>
               <Btn type="button" onClick={closeModal}>Cancel</Btn>
