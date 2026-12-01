@@ -1087,6 +1087,7 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       {hearseModalOpen && (
         <BookNewHearseModal
           open={hearseModalOpen}
+          profileMode
           editingBooking={editingHearseBooking}
           hearses={hearseFleet}
           branches={hearseBranches}

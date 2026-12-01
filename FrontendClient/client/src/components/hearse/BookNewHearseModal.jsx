@@ -228,7 +228,7 @@ const pulse = keyframes`0%,100%{opacity:.4}50%{opacity:1}`;
 const rot = keyframes`to{transform:rotate(360deg)}`;
 
 const Scrim = styled.div`
-  position:fixed;inset:0;z-index:6000;background:rgba(15,23,42,.45);
+  position:fixed;inset:0;z-index:6000;background:rgba(15,23,42,.28);
   opacity:${p => (p.$open ? 1 : 0)};pointer-events:${p => (p.$open ? 'auto' : 'none')};
   transition:opacity .3s ease;
 `;
@@ -243,19 +243,23 @@ const Panel = styled.aside`
   @media(max-width:560px){width:100vw}
 `;
 const PHead = styled.header`
-  flex-shrink:0;display:flex;align-items:center;gap:.8rem;padding:1rem 1.2rem;background:${C.primary};color:#fff;
+  flex-shrink:0;display:flex;align-items:center;gap:.8rem;padding:1rem 1.5rem;
+  background:${p => p.$profile ? '#fff' : C.primary};
+  color:${p => p.$profile ? C.text : '#fff'};
+  border-bottom:1px solid ${p => p.$profile ? C.line : 'transparent'};
 `;
 const HeadTxt = styled.div`flex:1;min-width:0;
   h1{font-size:.98rem;font-weight:800;margin:0;letter-spacing:-.01em}
-  p{font-size:.7rem;opacity:.75;margin:.15rem 0 0;font-weight:500}
+  p{font-size:.7rem;color:${p => p.$profile ? C.muted2 : 'rgba(255,255,255,.75)'};margin:.15rem 0 0;font-weight:500}
 `;
 const XBtn = styled.button`
-  width:30px;height:30px;border:none;border-radius:8px;background:rgba(255,255,255,.15);color:#fff;
+  width:30px;height:30px;border:1px solid ${p => p.$profile ? C.line : 'rgba(255,255,255,.2)'};border-radius:8px;
+  background:${p => p.$profile ? '#fff' : 'rgba(255,255,255,.15)'};color:${p => p.$profile ? C.muted2 : '#fff'};
   cursor:pointer;transition:.15s;display:grid;place-items:center;flex-shrink:0;
-  &:hover{background:rgba(255,255,255,.3)}
+  &:hover{background:${p => p.$profile ? '#f8fafc' : 'rgba(255,255,255,.3)'};color:${p => p.$profile ? C.text : '#fff'};border-color:${p => p.$profile ? C.muted2 : 'transparent'}}
 `;
 const PBody = styled.div`
-  flex:1;min-height:0;overflow-y:auto;padding:1.25rem 1.5rem 1.5rem;
+  flex:1;min-height:0;overflow-y:auto;padding:1.25rem 1.5rem 1.5rem;background:#fff;
   @media(min-width:1100px){
     display:grid;grid-template-columns:minmax(250px,.85fr) minmax(300px,1fr) minmax(300px,1fr);column-gap:1.5rem;
     align-content:start;
@@ -308,7 +312,10 @@ const ClearBtn = styled.button`background:none;border:none;font-size:.7rem;font-
 /* ── fleet: clean rows, dot status, no pills ── */
 const HRow = styled.button`
   display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;padding:.55rem .65rem;
-  border:1.5px solid ${C.line};border-radius:11px;background:#fff;cursor:pointer;transition:.15s;font-family:inherit;
+  border:1.5px solid ${p => p.$status === 'pencil_hold' ? '#f5d98b' : p.$status === 'booked' ? '#fecaca' : C.line};
+  border-radius:11px;
+  background:${p => p.$status === 'pencil_hold' ? '#fffbeb' : p.$status === 'booked' ? '#fff7f7' : '#fff'};
+  cursor:pointer;transition:.15s;font-family:inherit;
   & + &{margin-top:.45rem}
   ${p => (p.$sel ? `border-color:${C.primary};background:#f0f9ff;` : '')}
   ${p => (p.$off ? 'opacity:.55;cursor:not-allowed;' : '')}
@@ -334,7 +341,7 @@ const St = styled.span`display:flex;align-items:center;gap:.35rem;flex-shrink:0;
    it with the plain-text `animation:none` when the dot is not waiting. */
 const Dot = styled.span`
   width:8px;height:8px;border-radius:50%;flex-shrink:0;
-  background:${p => (p.$kind === 'free' ? C.ok : p.$kind === 'busy' ? C.bad : '#cbd5e1')};
+  background:${p => (p.$kind === 'free' ? C.ok : p.$kind === 'hold' ? '#d97706' : p.$kind === 'busy' ? C.bad : '#cbd5e1')};
   animation:${pulse} 1s infinite;
   ${p => (p.$kind === 'wait' ? '' : 'animation:none;')}
 `;
@@ -376,11 +383,11 @@ const TypeWrap = styled.div`
   display:flex;gap:.4rem;border:1px solid #d1d5db;border-radius:9px;overflow:hidden;background:#fff;
 `;
 const TypeBtn = styled.button`
-  flex:1;padding:.55rem .65rem;border:none;background:${p => p.$on ? C.primary : C.muted};
-  color:${p => p.$on ? '#fff' : C.text};font:inherit;font-size:.78rem;font-weight:700;
+  flex:1;padding:.55rem .65rem;border:none;background:${p => p.$on ? C.primary : '#fff'};
+  color:${p => p.$on ? '#fff' : C.muted2};font:inherit;font-size:.78rem;font-weight:700;
   cursor:pointer;text-align:left;transition:.15s;
   &:first-child{border-right:1px solid #d1d5db;}
-  &:hover:not(:disabled){background:${p => p.$on ? C.primaryHover : C.bg};}
+  &:hover:not(:disabled){background:${p => p.$on ? C.primaryHover : '#fff'};}
   &:disabled{opacity:.6;cursor:not-allowed;}
 `;
 /* hearse search — filter the fleet list by name/plate/model */
@@ -470,7 +477,7 @@ const Warn = styled.div`
 `;
 
 /* ── footer ── */
-const PFoot = styled.footer`flex-shrink:0;border-top:1px solid ${C.line};padding:.75rem 1.2rem;background:${C.bg}`;
+const PFoot = styled.footer`flex-shrink:0;border-top:1px solid ${C.line};padding:.75rem 1.5rem;background:#fff`;
 const Sum = styled.div`font-size:.72rem;font-weight:600;color:${C.muted2};margin-bottom:.6rem;min-height:1rem;
   ${p => (p.$ok ? `color:${C.ok};` : '')}${p => (p.$bad ? `color:${C.bad};` : '')}`;
 const Acts = styled.div`display:flex;gap:.55rem`;
@@ -492,7 +499,7 @@ const Spin = styled.span`
 
 // ═══════════════════════════════════════════════════════
 export default function BookNewHearseModal({
-  open = false, initialDates = [], hearses = [], branches = [],
+  open = false, initialDates = [], hearses = [], branches = [], profileMode = false,
   editingBooking = null, deceasedId = '', deceasedName = '', initialClientName = '', initialClientPhone = '', onClose, onCreated, onUpdated, showToast,
 }) {
   const [form, setForm] = useState({
@@ -969,14 +976,14 @@ export default function BookNewHearseModal({
   return (
     <>
       <Scrim $open={open} onClick={onClose} />
-      <Panel $open={open} role="dialog" aria-modal="true" aria-label="New hearse booking">
+      <Panel $open={open} role="dialog" aria-modal="true" aria-label={profileMode ? 'Deceased hearse booking side panel' : 'New hearse booking'}>
 
-        <PHead>
-          <HeadTxt>
+        <PHead $profile={profileMode}>
+          <HeadTxt $profile={profileMode}>
             <h1>{editingBooking ? 'Edit Hearse Booking' : 'New Hearse Booking'}</h1>
             <p>Date → hearse → details</p>
           </HeadTxt>
-          <XBtn onClick={onClose} aria-label="Close"><X size={12} /></XBtn>
+          <XBtn $profile={profileMode} onClick={onClose} aria-label="Close"><X size={12} /></XBtn>
         </PHead>
 
         <PBody>
@@ -1062,7 +1069,9 @@ export default function BookNewHearseModal({
                 const free = known && s.status === 'available';
                 const off = known && !free;
                 const sel = String(h.id) === String(form.hearse_id);
-                const kind = !known ? 'wait' : free ? 'free' : 'busy';
+                const bookingStatus = s?.bookingStatus || s?.hearse?.booking_status;
+                const isPencilHold = ['pencil_hold', 'on_hold'].includes(bookingStatus);
+                const kind = !known ? 'wait' : free ? 'free' : isPencilHold ? 'hold' : 'busy';
                 const meta = [
                   h.plate_number || h.number_plate || '',
                   h.model || '',
@@ -1071,6 +1080,7 @@ export default function BookNewHearseModal({
                 return (
                   <HRow key={h.id} type="button"
                     $sel={sel} $off={off} $dim={checking}
+                    $status={free ? 'available' : isPencilHold ? 'pencil_hold' : 'booked'}
                     title={off ? 'Not available on your dates' : undefined}
                     onClick={() => { if (off) pickBlocked(h); else pick(h); }}>
                     <Ava>{(String(h.hearse_name || h.plate_number || 'H').trim().charAt(0) || 'H').toUpperCase()}</Ava>
@@ -1228,32 +1238,6 @@ export default function BookNewHearseModal({
                 </ChargeWrap>
               </Fld>
             </Row2>
-            <Fld>
-              <Lbl>Booking type</Lbl>
-              <Row2>
-                <span className="opt">(optional)</span>
-                <div style={{ display: 'flex', gap: '1rem' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <input
-                      type="radio"
-                      checked={bookingType === 'confirmed'}
-                      onChange={() => setBookingType('confirmed')}
-                      style={{ transform: 'scale(1)', accentColor: '#134b5f' }}
-                    />
-                    Confirmed
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <input
-                      type="radio"
-                      checked={bookingType === 'pencil'}
-                      onChange={() => setBookingType('pencil')}
-                      style={{ transform: 'scale(1)', accentColor: '#64748b' }}
-                    />
-                    Pencil Hold
-                  </label>
-                </div>
-              </Row2>
-            </Fld>
             <Fld>
               <Lbl>From <em>*</em></Lbl>
               <Inp placeholder="e.g., Nairobi CBD" value={form.from_location}
