@@ -634,12 +634,11 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       {/* ════ FLOWERS ════ */}
       <Section $active={activeTab === 'flowers'} role="tabpanel">
         <SectionTitle>Flower Bookings</SectionTitle>
-        <SectionHead><span>01</span> Attached Flower Orders</SectionHead>
+        <SectionHead><span>{String(flowerBookings.length).padStart(2, '0')}</span> Flower orders linked to this deceased</SectionHead>
         {loading ? (
           <div style={{ padding: 20, textAlign: 'center', color: '#aaaaaa' }}>Loading flower bookings...</div>
         ) : flowerBookings.length > 0 ? (
-          <>
-            {flowerBookings.map((booking, i) => (
+          {flowerBookings.map((booking, i) => (
               <ModuleCard key={booking.id || i}>
                 <ModuleInfo>
                   <h4>{booking.flower_type || 'Flower Booking'}</h4>
@@ -655,27 +654,15 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
                     <StatusDot $variant={getStatusVariant(booking.status)} />
                     {booking.status || 'Pending'}
                   </Status>
-                  <BtnGroup>
-                    <Btn $sm onClick={() => showToast('info', 'Flower order viewed')}>
-                      <i className="fas fa-eye"></i> View
-                    </Btn>
-                    <Btn $sm $danger onClick={() => showToast('error', 'Flower order cancelled')}>
-                      <i className="fas fa-times"></i> Cancel
-                    </Btn>
-                  </BtnGroup>
                 </div>
               </ModuleCard>
-            ))}
-          </>
+          ))}
         ) : (
           <ModuleCard $dashed>
             <ModuleInfo>
-              <h4 className="dim">No Flower Booking Attached</h4>
-              <p>Please attach a flower package</p>
+              <h4 className="dim">No flower bookings linked</h4>
+              <p>Flower bookings for this deceased will appear here when recorded.</p>
             </ModuleInfo>
-            <Btn $primary $sm onClick={() => openModal('flower')}>
-              <i className="fas fa-plus"></i> Attach
-            </Btn>
           </ModuleCard>
         )}
       </Section>
@@ -853,46 +840,6 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
           <ModalFooter>
             <Btn onClick={closeModal}>Cancel</Btn>
             <Btn $primary onClick={() => { closeModal(); showToast('success', 'Coffin attached'); }}>
-              <i className="fas fa-link"></i> Attach
-            </Btn>
-          </ModalFooter>
-        </ModalBox>
-      </ModalOverlay>
-
-      {/* Modal: Attach Flower */}
-      <ModalOverlay $open={modal === 'flower'} onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
-        <ModalBox role="dialog">
-          <ModalHead>
-            <h3>Attach Flower Booking</h3>
-            <ModalClose onClick={closeModal}><i className="fas fa-times"></i></ModalClose>
-          </ModalHead>
-          <ModalBody>
-            <FormGroup>
-              <FormLabel>Search Flower Order</FormLabel>
-              <FormInput placeholder="Search by order ID or flower type..." />
-            </FormGroup>
-            <FormGroup>
-              <FormLabel>Flower Type</FormLabel>
-              <FormSelect>
-                <option>Wreath — Standing Spray</option>
-                <option>Casket Spray</option>
-                <option>Basket Arrangement</option>
-                <option>Pillar Arrangement</option>
-                <option>Custom Order</option>
-              </FormSelect>
-            </FormGroup>
-            <FormGroup>
-              <FormLabel>Delivery Date</FormLabel>
-              <FormInput type="date" defaultValue="2025-01-19" />
-            </FormGroup>
-            <FormGroup style={{ marginBottom: 0 }}>
-              <FormLabel>Notes</FormLabel>
-              <TextArea style={{ minHeight: 60 }} placeholder="Placement instructions..." />
-            </FormGroup>
-          </ModalBody>
-          <ModalFooter>
-            <Btn onClick={closeModal}>Cancel</Btn>
-            <Btn $primary onClick={() => { closeModal(); showToast('success', 'Flower booking attached'); }}>
               <i className="fas fa-link"></i> Attach
             </Btn>
           </ModalFooter>

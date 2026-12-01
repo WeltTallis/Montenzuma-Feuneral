@@ -470,6 +470,7 @@ const displayText = (value) => {
   return '';
 };
 
+
 const imageSource = (image) => {
   if (typeof image === 'string') return image.trim();
   if (image && typeof image === 'object') {
