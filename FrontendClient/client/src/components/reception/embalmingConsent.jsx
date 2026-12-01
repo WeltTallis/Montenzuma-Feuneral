@@ -823,10 +823,6 @@ Opp. Forces Memorial Hospital
                     Mortician:{' '}
                     <FillField id="f_mname" value={fields.f_mname} onChange={(v) => handleFieldChange('f_mname', v)} width="19ch" />
                   </div>
-                  <div className="sig-row">
-                    Staff / License ID:{' '}
-                    <FillField id="f_mid" value={fields.f_mid} onChange={(v) => handleFieldChange('f_mid', v)} width="14ch" />
-                  </div>
                   <div className="sig-row" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <span>Record QR:</span>
                     <QRCodeSVG
@@ -853,6 +849,9 @@ Opp. Forces Memorial Hospital
 
               {/* Actions */}
               <div className="actions no-print">
+                <button type="button" className="btn btn-back" onClick={handleBack}>
+                  ← Back
+                </button>
                 <button type="button" className="btn btn-black" onClick={handleReset}>
                   Clear Form
                 </button>
@@ -900,15 +899,6 @@ Opp. Forces Memorial Hospital
             </div>
           </footer>
 
-          {/* Bottom bar with Back button */}
-          <div className="bottom-bar">
-            <button className="btn btn-back" type="button" onClick={handleBack}>
-              ← Back
-            </button>
-            <span style={{ fontSize: '0.7rem', color: 'var(--muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              Embalming Consent Form
-            </span>
-          </div>
         </div>
       </div>
     </div>
