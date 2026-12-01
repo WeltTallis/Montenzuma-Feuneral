@@ -88,12 +88,12 @@ export const updateHearseBooking = asyncHandler(async (req: Request, res: Respon
 
         await connection.query(
             `UPDATE hearse_bookings
-             SET hearse_id = ?, client_name = ?, client_phone = ?, destination = ?,
+             SET hearse_id = ?, deceased_id = ?, client_name = ?, client_phone = ?, destination = ?,
                  from_location = ?, to_location = ?, from_timestamp = ?, booking_date = ?,
                  booking_dates = ?, branch_id = ?, branch_code = ?, branch_slug = ?,
                  branch_name = ?, service_charge = ?, updated_at = ?
              WHERE id = ? AND ${scope.clause}`,
-            [hearseId, clientName, clientPhone, destination, fromLocation, toLocation,
+            [hearseId, body.deceased_id || existing.deceased_id || null, clientName, clientPhone, destination, fromLocation, toLocation,
                 startTimestamp, dateValidation.dates[0], JSON.stringify(dateValidation.dates),
                 branchId, branchCode, branchSlug, branchName, Math.round(serviceCharge * 100) / 100,
                 now, bookingId, ...scope.params]
@@ -104,7 +104,7 @@ export const updateHearseBooking = asyncHandler(async (req: Request, res: Respon
                     hb.destination, hb.from_location, hb.to_location, hb.from_timestamp,
                     hb.booking_date, hb.booking_dates, hb.branch_id, hb.branch_code,
                     hb.branch_slug, hb.branch_name, hb.status, hb.created_at, hb.updated_at,
-                    hb.booked_by, hb.service_charge, hb.driver_id, hb.manual_driver_name,
+                    hb.booked_by, hb.service_charge, hb.driver_id, hb.manual_driver_name, hb.deceased_id,
                     hb.assistant_name, hb.assistant_phone, h.id AS hearse_id,
                     h.plate_number, h.hearse_name, h.model, h.status AS hearse_status
              FROM hearse_bookings hb LEFT JOIN hearses h ON hb.hearse_id = h.id

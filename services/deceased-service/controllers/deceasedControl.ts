@@ -390,8 +390,34 @@ export const updateDeceased = async (req: Request, res: Response): Promise<Respo
             'full_name', 'cause_of_death', 'location', 'status',
             'burial_location', 'burial_date', 'total_mortuary_charge',
             'extra_charges_amount', 'is_embalmed', 'dispatch_date', 'height_cm',
-            'county', 'place_of_death', 'gender'
+            'county', 'place_of_death', 'gender', 'authorized_collector_name',
+            'authorized_collector_phone', 'authorized_collector_id',
+            'authorized_collector_relationship', 'authorized_collector_notes'
         ]);
+
+        const custodyFields = [
+            'authorized_collector_name', 'authorized_collector_phone', 'authorized_collector_id',
+            'authorized_collector_relationship', 'authorized_collector_notes'
+        ];
+        if (custodyFields.some((field) => Object.prototype.hasOwnProperty.call(updates, field))) {
+            let columns = await tableColumns(dbName, 'deceased');
+            const custodyColumns: Array<[string, string]> = [
+                ['authorized_collector_name', 'VARCHAR(200) NULL'],
+                ['authorized_collector_phone', 'VARCHAR(40) NULL'],
+                ['authorized_collector_id', 'VARCHAR(80) NULL'],
+                ['authorized_collector_relationship', 'VARCHAR(100) NULL'],
+                ['authorized_collector_notes', 'TEXT NULL']
+            ];
+            for (const [column, definition] of custodyColumns) {
+                if (!columns.has(column)) {
+                    await safeTenantExecute(dbName, `ALTER TABLE deceased ADD COLUMN IF NOT EXISTS ${column} ${definition}`, []);
+                }
+            }
+            columns = await tableColumns(dbName, 'deceased');
+            if (custodyColumns.some(([column]) => !columns.has(column))) {
+                return res.status(500).json({ success: false, message: 'Custody fields could not be prepared on the deceased record' });
+            }
+        }
 
         if (hasHeight) {
             let columns = await tableColumns(dbName, 'deceased');

@@ -1,6 +1,6 @@
 import { resolveBranchName, isMultiDay, getBookingDateRange, getMultiDayColor } from './viewerShared';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import { getBranchId, getBranchSlug, getBranches as getCachedBranches } from '../../utils/globalAuth';
 import { useSocket } from '../../utils/context/socketContext';
 import useAuthStore from '../../utils/store/useAuthStore';
@@ -972,6 +972,8 @@ const BookingInlineEditor = ({ draft, setDraft, hearses, branches, onSubmit, onC
 );
 
 const HearseBookings = () => {
+  const location = useLocation();
+  const linkedDeceased = location.state?.deceased || null;
   // ── URL state (canonical numeric month) ─────────────────────────────────
   // The visible month lives in the query string so the page is linkable and
   // survives a refresh / shared link:
@@ -1072,6 +1074,9 @@ const HearseBookings = () => {
   });
   const [newBookingOpen, setNewBookingOpen] = useState(false);
   const [newBookingInitialDates, setNewBookingInitialDates] = useState([]);
+  useEffect(() => {
+    if (linkedDeceased) setNewBookingOpen(true);
+  }, [linkedDeceased]);
   // Send SMS lineup modal
   const [smsLineupOpen, setSmsLineupOpen] = useState(false);
   const [smsLineupDate, setSmsLineupDate] = useState(selectedDate);
@@ -2508,6 +2513,10 @@ const HearseBookings = () => {
           hearses={allHearses}
           branches={branches}
           editingBooking={editingBooking}
+          deceasedId={linkedDeceased?.deceased_id || linkedDeceased?.id || ''}
+          deceasedName={linkedDeceased?.full_name || linkedDeceased?.name || ''}
+          initialClientName={linkedDeceased?.client_name || ''}
+          initialClientPhone={linkedDeceased?.client_phone || ''}
           showToast={(msg, type) => { if (type === 'success') notify.success(msg); else notify.error(msg); }}
           onClose={closeNewBooking}
           onCreated={loadData}

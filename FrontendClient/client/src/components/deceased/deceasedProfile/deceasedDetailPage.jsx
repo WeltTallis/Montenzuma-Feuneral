@@ -18,7 +18,7 @@ import PostmortemTab from './PostmortemTab';
 import FinancialsTab from './FinancialsTab';
 import DocumentsTab from './DocumentsTab';
 import OverviewTab from './OverviewTab';
-import AuditLogTab from './AuditLogTab';
+import BookingsTab from './BookingsTab';
 import ReleaseTab from './ReleaseTab';
 import axios from 'axios';
 
@@ -239,7 +239,7 @@ const TABS = [
   { key: 'postmortem', label: 'Postmortem' },
   { key: 'financials', label: 'Financials' },
   { key: 'docs', label: 'Documents' },
-  { key: 'audit', label: 'Audit Log' },
+  { key: 'bookings', label: 'Bookings' },
 ];
 
 const DeceasedDetailPage = () => {
@@ -697,15 +697,8 @@ const DeceasedDetailPage = () => {
                 <DocumentsTab documents={deceased?.documents} deceasedId={documentDeceasedId} branchSlug={profileBranchSlug} refreshVersion={refreshVersion} />
               </TabPane>
 
-              <TabPane $active={activeTab === 'audit'}>
-                <AuditLogTab
-                  deceased={deceased}
-                  postmortem={postmortem}
-                  charges={charges}
-                  payments={payments}
-                  releaseData={deceased?.releaseData || null}
-                  requests={requests}
-                />
+              <TabPane $active={activeTab === 'bookings'}>
+                <BookingsTab deceased={{ ...deceased, deceased_id: documentDeceasedId }} nextOfKin={nextOfKin} />
               </TabPane>
             </TabContent>
           </MainContent>

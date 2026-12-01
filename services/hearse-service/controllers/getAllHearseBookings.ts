@@ -10,7 +10,7 @@ import { decorateBranchNames } from '../utilities/branchNames';
  */
 export const getAllHearseBookings = asyncHandler(async (req: Request, res: Response) => {
     try {
-        const { status, from, to } = req.query;
+        const { status, from, to, deceased_id } = req.query;
         const whereClauses: string[] = [];
         const params: any[] = [];
 
@@ -40,6 +40,10 @@ export const getAllHearseBookings = asyncHandler(async (req: Request, res: Respo
         if (status && status !== 'all') {
             whereClauses.push('hb.status = ?');
             params.push(status);
+        }
+        if (deceased_id) {
+            whereClauses.push('hb.deceased_id = ?');
+            params.push(String(deceased_id));
         }
 
         // ─── MONTH SCOPING ───────────────────────────────────────────────────
@@ -126,7 +130,7 @@ export const getAllHearseBookings = asyncHandler(async (req: Request, res: Respo
         // response would be served to an October request and the calendar would
         // silently show the wrong month.
         const rangeFilter = fromKey && toKey ? `${fromKey}_${toKey}` : (fromKey || toKey || 'all');
-        const cacheKey = `bookings:list:status:${statusFilter}:range:${rangeFilter}`;
+        const cacheKey = `bookings:list:status:${statusFilter}:range:${rangeFilter}:deceased:${deceased_id || 'all'}`;
 
         // Same scope rule on read and write: an unscoped request queries the whole
         // shared operations DB, so it must neither read from nor write to cache.
@@ -161,7 +165,7 @@ export const getAllHearseBookings = asyncHandler(async (req: Request, res: Respo
         const query = `
             SELECT hb.id AS booking_id, hb.booking_code, hb.client_name, hb.client_phone,
                    hb.destination, hb.from_location, hb.to_location, hb.from_timestamp,
-                   hb.branch_name, hb.status, hb.booking_dates, hb.created_at, hb.updated_at,
+                   hb.branch_name, hb.status, hb.booking_dates, hb.created_at, hb.updated_at, hb.deceased_id,
                    hb.booked_by, hb.cancel_reason, hb.postpone_reason, hb.service_charge,
                    hb.driver_id, hb.driver_id AS assigned_driver_id,
                    hb.manual_driver_name, hb.assistant_name, hb.assistant_phone,

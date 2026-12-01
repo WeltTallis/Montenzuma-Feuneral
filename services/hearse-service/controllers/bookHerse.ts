@@ -214,11 +214,11 @@ export const makeHearseBooking = asyncHandler(async (req: Request, res: Response
         const insertQuery = `
             INSERT INTO hearse_bookings
             (booking_code, hearse_id, tenant_db_name, tenant_id, tenant_slug,
-             client_name, client_phone, destination,
+             deceased_id, client_name, client_phone, destination,
              from_location, to_location,
              from_timestamp, booking_date, booking_dates, status, created_at, updated_at,
              branch_id, branch_code, branch_slug, branch_name, booked_by, service_charge)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
 
         const insertParams = [
@@ -227,6 +227,7 @@ export const makeHearseBooking = asyncHandler(async (req: Request, res: Response
             tenantDbName,
             tenantId,
             tenantSlugVal,
+            req.body?.deceased_id || null,
             client_name.trim(),
             client_phone.trim(),
             derivedDestination,

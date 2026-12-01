@@ -5,6 +5,8 @@ import styled, { keyframes } from 'styled-components';
 import { C, formatDate } from './theme';
 import env from '../../../utils/config/env';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
+import CoffinSelectionModal from '../../coffins/coffinselectModal';
 
 
 const fadeIn = keyframes`from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); }`;
@@ -247,15 +249,19 @@ const CAT_ICONS = {
   jewelry: 'fa-gem', personal: 'fa-suitcase'
 };
 
-const BookingsTab = ({ deceased }) => {
+const BookingsTab = ({ deceased, nextOfKin }) => {
   const d = deceased || {};
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('chapel');
   const [flowerBookings, setFlowerBookings] = useState([]);
+  const [hearseBookings, setHearseBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [specialRequests, setSpecialRequests] = useState('');
   const [clothingItems, setClothingItems] = useState([]);
   const [toasts, setToasts] = useState([]);
   const [modal, setModal] = useState(null);
+  const [showCoffinPicker, setShowCoffinPicker] = useState(false);
+  const [assignedCoffin, setAssignedCoffin] = useState(null);
 
   // Clothing form state
   const [clothForm, setClothForm] = useState({
@@ -265,7 +271,8 @@ const BookingsTab = ({ deceased }) => {
   useEffect(() => {
     fetchFlowerBookings();
     fetchClothingItems();
-  }, []);
+    fetchHearseBookings();
+  }, [d.deceased_id, d.deceasedId, d.id]);
 
   const showToast = useCallback((type, msg) => {
     const id = Date.now();
@@ -283,7 +290,7 @@ const BookingsTab = ({ deceased }) => {
       const headers = { 'x-tenant-slug': slug };
       const res = await axios.get(`/api/v1/restpoint/florist/bookings`, {
         headers,
-        params: { search: d.full_name || d.name || '' }
+        params: { deceased_id: d.deceased_id || d.deceasedId || d.id, search: d.full_name || d.name || '' }
       });
       if (res.data?.data) {
         setFlowerBookings(Array.isArray(res.data.data) ? res.data.data : []);
@@ -292,6 +299,20 @@ const BookingsTab = ({ deceased }) => {
       setFlowerBookings([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchHearseBookings = async () => {
+    const deceasedId = d.deceased_id || d.deceasedId || d.id;
+    if (!deceasedId) return setHearseBookings([]);
+    try {
+      const res = await axios.get('/api/v1/restpoint/hearse-bookings', {
+        headers: { 'x-tenant-slug': getTenantSlug() },
+        params: { deceased_id: deceasedId },
+      });
+      setHearseBookings(res.data?.bookings || res.data?.data || []);
+    } catch {
+      setHearseBookings([]);
     }
   };
 
@@ -479,9 +500,9 @@ const BookingsTab = ({ deceased }) => {
         <SectionHead><span>01</span> Assigned Coffin</SectionHead>
         <ModuleCard>
           <ModuleInfo>
-            <h4>{d.coffin_name || 'No Coffin Assigned'}</h4>
+            <h4>{assignedCoffin?.coffin_name || d.coffin_name || 'No Coffin Assigned'}</h4>
             <p>
-              {d.coffin_price ? <><Amount>KES {parseFloat(d.coffin_price).toLocaleString()}</Amount> · </> : ''}
+              {(assignedCoffin?.price || d.coffin_price) ? <><Amount>KES {parseFloat(assignedCoffin?.price || d.coffin_price).toLocaleString()}</Amount> · </> : ''}
               {d.coffin_type || ''} {d.coffin_material || ''}
             </p>
             <p className="sub">Status: {d.coffin_status || 'Not assigned'} · Assigned: {d.coffin_assigned_date ? formatDateStr(d.coffin_assigned_date) : '—'}</p>
@@ -492,14 +513,9 @@ const BookingsTab = ({ deceased }) => {
               {d.coffin_status || 'Not assigned'}
             </Status>
             <BtnGroup>
-              <Btn $sm onClick={() => showToast('info', 'Coffin management opened')}>
-                <i className="fas fa-cog"></i> Manage
+              <Btn $sm onClick={() => setShowCoffinPicker(true)}>
+                <i className="fas fa-box"></i> {d.coffin_name ? 'Change coffin' : 'Book coffin'}
               </Btn>
-              {d.coffin_name && (
-                <Btn $sm $danger onClick={() => showToast('error', 'Coffin detached')}>
-                  <i className="fas fa-link-slash"></i> Detach
-                </Btn>
-              )}
             </BtnGroup>
           </div>
         </ModuleCard>
@@ -557,35 +573,22 @@ const BookingsTab = ({ deceased }) => {
       {/* ════ HEARSE ════ */}
       <Section $active={activeTab === 'hearse'} role="tabpanel">
         <SectionTitle>Hearse Booking</SectionTitle>
-        <SectionHead><span>01</span> Assigned Hearse</SectionHead>
-        <ModuleCard>
-          <ModuleInfo>
-            <h4>{d.hearse_name || 'No Hearse Assigned'}</h4>
-            <p>
-              {d.hearse_price ? <><Amount>KES {parseFloat(d.hearse_price).toLocaleString()}</Amount> · </> : ''}
-              {d.hearse_type || ''}
-            </p>
-            <p className="sub">
-              Driver: {d.hearse_driver || '—'} · {d.hearse_driver_phone || ''} · Status: {d.hearse_status || 'Not assigned'}
-            </p>
-          </ModuleInfo>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-            <Status $variant={getStatusVariant(d.hearse_status)}>
-              <StatusDot $variant={getStatusVariant(d.hearse_status)} />
-              {d.hearse_status || 'Not assigned'}
-            </Status>
-            <BtnGroup>
-              <Btn $sm onClick={() => showToast('info', 'Hearse management opened')}>
-                <i className="fas fa-cog"></i> Manage
-              </Btn>
-              {d.hearse_name && (
-                <Btn $sm $danger onClick={() => showToast('error', 'Hearse detached')}>
-                  <i className="fas fa-link-slash"></i> Detach
-                </Btn>
-              )}
-            </BtnGroup>
-          </div>
-        </ModuleCard>
+        <SectionHead><span>{String(hearseBookings.length).padStart(2, '0')}</span> Hearse bookings linked to this deceased</SectionHead>
+        <Btn $primary onClick={() => navigate(`/${getTenantSlug()}/hearse`, { state: { deceased: { id: d.deceased_id || d.deceasedId || d.id, deceased_id: d.deceased_id || d.deceasedId || d.id, full_name: d.full_name || d.name, client_name: nextOfKin?.full_name || nextOfKin?.name || d.contact_person || d.full_name || d.name || '', client_phone: nextOfKin?.contact || nextOfKin?.phone || nextOfKin?.phone_number || nextOfKin?.tel_number || d.phone_number || d.tel_number || '' } } })}>
+          <i className="fas fa-plus"></i> Book hearse for this deceased
+        </Btn>
+        {hearseBookings.length ? hearseBookings.map((booking) => (
+          <ModuleCard key={booking.booking_id || booking.id}>
+            <ModuleInfo>
+              <h4>{booking.hearse_name || booking.plate_number || `Booking ${booking.booking_code || booking.booking_id}`}</h4>
+              <p>{booking.from_location || 'Pickup not set'} → {booking.to_location || booking.destination || 'Destination not set'}</p>
+              <p className="sub">{booking.booking_date ? formatDateStr(booking.booking_date) : 'Date pending'} · {booking.status || 'Pending'} · {booking.booking_code || ''}</p>
+            </ModuleInfo>
+            <Status $variant={getStatusVariant(booking.status)}><StatusDot $variant={getStatusVariant(booking.status)} />{booking.status || 'Pending'}</Status>
+          </ModuleCard>
+        )) : (
+          <ModuleCard $dashed><ModuleInfo><h4 className="dim">No hearse booking linked</h4><p>Bookings created with this deceased profile will appear here.</p></ModuleInfo></ModuleCard>
+        )}
       </Section>
 
       {/* ════ CLOTHING ════ */}
@@ -898,6 +901,19 @@ const BookingsTab = ({ deceased }) => {
       </ModalOverlay>
 
       {/* Toast Notifications */}
+      {showCoffinPicker && (
+        <CoffinSelectionModal
+          deceasedId={d.deceased_id || d.deceasedId || d.id}
+          deceasedData={d}
+          onClose={() => setShowCoffinPicker(false)}
+          onSelectCoffin={(result) => {
+            const linked = result?.data || result?.assignment || result || {};
+            setAssignedCoffin({ coffin_name: linked.coffin_name || linked.name || linked.coffin?.name, price: linked.price || linked.coffin?.price });
+            setShowCoffinPicker(false);
+            showToast('success', 'Coffin booking attached to this deceased');
+          }}
+        />
+      )}
       <ToastContainer>
         {toasts.map(t => (
           <Toast key={t.id} $out={t.out}>

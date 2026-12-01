@@ -1,6 +1,6 @@
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ScheduleDispatchModal from './ScheduleDispatchModal';
-import RouteOptimizer from '../../hearse/RouteOptimizer';
+import CustodyModal from './CustodyModal';
 import styled, { keyframes, css } from 'styled-components';
 import React, { useEffect, useState } from 'react';
 import bwipjs from '@bwip-js/browser';
@@ -296,7 +296,7 @@ const DeceasedProfileHeader = ({ deceased, onSaveHeight, onBack, onTabSwitch, on
   const [searchParams] = useSearchParams();
   const pathParams = useParams();
   const deceasedId = searchParams.get('id') || pathParams.id;
-  const [showRouteOptimizer, setShowRouteOptimizer] = useState(false);
+  const [showCustody, setShowCustody] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [showScheduleDispatchModal, setShowScheduleDispatchModal] = useState(false);
   const [editingHeight, setEditingHeight] = useState(false);
@@ -342,7 +342,7 @@ const DeceasedProfileHeader = ({ deceased, onSaveHeight, onBack, onTabSwitch, on
 
   return (
     <>
-      {showRouteOptimizer && <RouteOptimizer onClose={() => setShowRouteOptimizer(false)} />}
+      {showCustody && <CustodyModal deceased={deceased} deceasedId={deceasedId || displayId} onClose={() => setShowCustody(false)} onSaved={() => onRefresh?.()} />}
 
       <BackBtn onClick={onBack}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -425,12 +425,12 @@ const DeceasedProfileHeader = ({ deceased, onSaveHeight, onBack, onTabSwitch, on
             {refreshing ? 'Refreshing…' : 'Refresh'}
           </RefreshBtn>
 
-          <Btn $route onClick={() => setShowRouteOptimizer(true)}>
+          <Btn $route onClick={() => setShowCustody(true)}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-              <circle cx="12" cy="10" r="3" />
+              <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" />
+              <path d="m9 12 2 2 4-4" />
             </svg>
-            Route Calculations
+            Custody
           </Btn>
 
           <Btn $scanner $scan={scanning} onClick={handleScan} title="Scan a paper document and upload it straight to this profile's documents">

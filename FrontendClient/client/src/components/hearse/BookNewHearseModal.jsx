@@ -486,7 +486,7 @@ const Spin = styled.span`
 // ═══════════════════════════════════════════════════════
 export default function BookNewHearseModal({
   open = false, initialDates = [], hearses = [], branches = [],
-  editingBooking = null, onClose, onCreated, onUpdated, showToast,
+  editingBooking = null, deceasedId = '', deceasedName = '', initialClientName = '', initialClientPhone = '', onClose, onCreated, onUpdated, showToast,
 }) {
   const [form, setForm] = useState({
     hearse_id: '', client_name: '', client_phone: '', deceased_name: '',
@@ -577,9 +577,9 @@ export default function BookNewHearseModal({
     setSelectedBranchKey(editBranch?.key || defaultBranch?.key || '');
     setForm({
       hearse_id: editing ? (editingBooking.hearse_id || '') : '',
-      client_name: editing ? (editingBooking.client_name || '') : '',
-      client_phone: editing ? (editingBooking.client_phone || '') : '',
-      deceased_name: '',
+      client_name: editing ? (editingBooking.client_name || '') : initialClientName,
+      client_phone: editing ? (editingBooking.client_phone || '') : initialClientPhone,
+      deceased_name: deceasedName || editingBooking?.deceased_name || '',
       from_location: editing ? (editingBooking.from_location || '') : '',
       to_location: editing ? (editingBooking.to_location || editingBooking.destination || '') : '',
       branch_id: editBranch?.id || defaultBranch?.id || String(branchId),
@@ -597,7 +597,7 @@ export default function BookNewHearseModal({
     setAnchor(null); setFleet({}); setCheckError(null); setErr('');
     setPkM(d[0] ? new Date(d[0] + 'T00:00:00').getMonth() : new Date().getMonth());
     setPkY(d[0] ? new Date(d[0] + 'T00:00:00').getFullYear() : new Date().getFullYear());
-  }, [open, editingBooking]);
+  }, [open, editingBooking, deceasedName, initialClientName, initialClientPhone]);
 
   useEffect(() => {
     if (!open || selectedBranchKey || !branchOptions.length) return;
@@ -899,7 +899,8 @@ export default function BookNewHearseModal({
         hearse_id: form.hearse_id,
         client_name: form.client_name.trim(),
         client_phone: form.client_phone || '',
-        deceased_name: (form.deceased_name || '').trim(),
+        deceased_name: (deceasedName || form.deceased_name || '').trim(),
+        deceased_id: deceasedId || editingBooking?.deceased_id || '',
         from_location: form.from_location.trim(),
         to_location: form.to_location.trim(),
         destination: form.to_location.trim(),
