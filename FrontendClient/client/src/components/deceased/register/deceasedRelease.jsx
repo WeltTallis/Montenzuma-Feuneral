@@ -1788,7 +1788,7 @@ const DeceasedReleaseForm = () => {
                         name="next_kin"
                         value={formData.next_kin}
                         onChange={handleChange}
-                        style={{ appearance: 'none', WebkitAppearance: 'none', backgroundImage: 'url(/arrow-down.svg)', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', paddingRight: 2rem }}
+                        style={{ appearance: 'none', WebkitAppearance: 'none', backgroundImage: 'url(/arrow-down.svg)', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', paddingRight: '2rem' }}
                       >
                         <Option value="">Select from database...</Option>
                         {deceasedList.map((deceased) => {
