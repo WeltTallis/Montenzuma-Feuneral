@@ -28,7 +28,7 @@ export const deleteHearseBooking = asyncHandler(async (req: Request, res: Respon
     const deceasedClause = deceasedId ? ' AND deceased_id = ?' : '';
     let result: any;
     try {
-        [result] = await safeQuery(
+        result = await safeQuery(
             `DELETE FROM hearse_bookings
              WHERE (CAST(id AS CHAR) = ? OR booking_code = ?)${deceasedClause} AND ${tenantClause}`,
             [bookingId, bookingCode, ...(deceasedId ? [deceasedId] : []), ...tenantParams]

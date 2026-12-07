@@ -420,6 +420,20 @@ const api = {
     if (!r.ok) throw new Error(data.message || 'Failed to update the booking');
     return data.booking || data;
   },
+  deleteBooking: async (bookingId, details = {}) => {
+    const headers = { ...getAuthHeaders(), 'Content-Type': 'application/json' };
+    const r = await fetchWithCredentials(`${API_BASE_URL}/hearse-bookings/${encodeURIComponent(String(bookingId))}`, {
+      method: 'DELETE',
+      headers,
+      body: JSON.stringify({
+        booking_id: String(bookingId),
+        ...details,
+      }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.message || 'Failed to delete the booking');
+    return data;
+  },
   //updates    hearses
   updateStatus: async (id, status, reason) => {
     const h = getAuthHeaders(); h['Content-Type'] = 'application/json';
@@ -1663,6 +1677,69 @@ const HearseBookings = () => {
     }
   }, [editBookingDraft, refreshData, selectedBooking]);
 
+  const confirmPencilHold = useCallback(async () => {
+    if (!selectedBooking) return;
+    const bookingId = selectedBooking.booking_id || selectedBooking.id;
+    const result = await Swal.fire({
+      icon: 'question',
+      title: 'Confirm this pencil hold?',
+      text: 'This will convert the hold into a confirmed booked hearse.',
+      showCancelButton: true,
+      confirmButtonText: 'Confirm booking',
+      cancelButtonText: 'Keep hold',
+      confirmButtonColor: '#134b5f',
+      reverseButtons: true,
+    });
+    if (!result.isConfirmed) return;
+    try {
+      await api.updateStatus(bookingId, 'booked');
+      await refreshData();
+      setSelectedBooking((current) => current ? { ...current, status: 'booked' } : current);
+      notify.success('Pencil hold confirmed as a booked hearse.');
+    } catch (error) {
+      notify.error(error.message || 'Could not confirm this pencil hold.');
+    }
+  }, [refreshData, selectedBooking]);
+
+  const deletePencilHold = useCallback(async () => {
+    if (!selectedBooking) return;
+    const bookingId = selectedBooking.booking_code || selectedBooking.booking_id || selectedBooking.id;
+    const result = await Swal.fire({
+      icon: 'warning',
+      title: 'Delete pencil hold?',
+      text: 'The hearse will become available immediately.',
+      showCancelButton: true,
+      confirmButtonText: 'Delete hold',
+      cancelButtonText: 'Keep hold',
+      confirmButtonColor: '#9b4a3f',
+      reverseButtons: true,
+    });
+    if (!result.isConfirmed) return;
+    try {
+      await api.deleteBooking(bookingId, {
+        booking_code: selectedBooking.booking_code || String(bookingId),
+        deceased_id: selectedBooking.deceased_id || undefined,
+        hearse_id: selectedBooking.hearse_id,
+        hearse_name: selectedBooking.hearse_name,
+        plate_number: selectedBooking.plate_number,
+        model: selectedBooking.model,
+        booking_status: selectedBooking.status,
+        booking_date: selectedBooking.booking_date,
+        booking_dates: selectedBooking.booking_dates,
+        client_name: selectedBooking.client_name,
+        client_phone: selectedBooking.client_phone,
+        from_location: selectedBooking.from_location,
+        to_location: selectedBooking.to_location,
+        destination: selectedBooking.destination,
+      });
+      await refreshData();
+      notify.success('Pencil hold deleted.');
+      closeDrawer();
+    } catch (error) {
+      notify.error(error.message || 'Could not delete this pencil hold.');
+    }
+  }, [closeDrawer, refreshData, selectedBooking]);
+
   const onCreateBooking = useCallback((dates) => {
     if (!dates || dates.length === 0) return;
     setNewBookingInitialDates(dates);
@@ -2339,6 +2416,30 @@ const HearseBookings = () => {
                   >
                     Edit Booking
                   </SecondaryButton>
+                  {selectedBooking.status === 'pencil_hold' && (
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+                      <PrimaryButton
+                        type="button"
+                        onClick={confirmPencilHold}
+                        style={{ flex: '1 1 220px', justifyContent: 'center' }}
+                      >
+                        {Icons.check} Confirm full booking
+                      </PrimaryButton>
+                      <SecondaryButton
+                        type="button"
+                        onClick={deletePencilHold}
+                        style={{
+                          flex: '1 1 180px',
+                          justifyContent: 'center',
+                          color: COLORS.white,
+                          background: COLORS.danger,
+                          borderColor: COLORS.danger,
+                        }}
+                      >
+                        {Icons.x} Delete hold
+                      </SecondaryButton>
+                    </div>
+                  )}
                   {!['completed', 'cancelled'].includes(selectedBooking.status) && (
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
                       {selectedBooking.status === 'booked' && (
