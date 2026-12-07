@@ -135,6 +135,7 @@ export function mergeFleetAvailability(hearses, dayResults, excludedStatuses = [
         bh.booking_status || bh.status || bh.bookingStatus || bh.booking?.status
       );
       fleet[id].bookingId = bh.booking_id ?? bh.id ?? bh.booking?.id ?? null;
+      fleet[id].bookingCode = bh.booking_code ?? bh.bookingCode ?? bh.booking?.booking_code ?? null;
       fleet[id].deceasedId = bh.deceased_id ?? bh.deceasedId ?? bh.booking?.deceased_id ?? null;
       if (!fleet[id].bookedFor.some((x) => x && x.date === date)) {
         fleet[id].bookedFor.push({

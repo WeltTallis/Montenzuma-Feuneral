@@ -870,7 +870,11 @@ export default function BookNewHearseModal({
 
   const unhold = async (h, availability, event) => {
     event.stopPropagation();
-    const bookingId = availability?.bookingId
+    const bookingId = availability?.bookingCode
+      || availability?.booking_code
+      || availability?.booking?.booking_code
+      || availability?.hearse?.booking_code
+      || availability?.bookingId
       || availability?.booking_id
       || availability?.booking?.id
       || availability?.booking?.booking_id
@@ -905,6 +909,7 @@ export default function BookNewHearseModal({
       const holdDetails = availability?.hearse || availability?.booking || availability || {};
       const deletePayload = {
         booking_id: String(bookingId),
+        booking_code: String(bookingId),
         ...(tenantId ? { tenant_id: tenantId } : {}),
         ...(tenantSlug ? { tenant_slug: tenantSlug } : {}),
         ...(deceasedIdForBooking ? { deceased_id: deceasedIdForBooking } : {}),
@@ -1236,7 +1241,7 @@ export default function BookNewHearseModal({
                           ? 'Pencil Hold' : 'Booked'}</em>}
                       {free && <em className="free">Free</em>}
                     </St>
-                    {isPencilHold && s.bookingId && (
+                    {isPencilHold && (s.bookingCode || s.bookingId) && (
                       <UnholdButton type="button" onClick={(event) => unhold(h, s, event)}>
                         Unhold
                       </UnholdButton>
