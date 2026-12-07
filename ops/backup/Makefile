@@ -32,11 +32,11 @@ check:
 	@test -x "$(CURDIR)/backup-to-r2.sh" || { echo "backup-to-r2.sh must be executable" >&2; exit 1; }
 
 install-aws:
-	@command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
-	@command -v unzip >/dev/null || { echo "unzip is required" >&2; exit 1; }
+	@command -v curl >/dev/null 2>&1 || { echo "Installing curl and unzip via apt..."; DEBIAN_FRONTEND=noninteractive apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y curl unzip; }
+	@command -v unzip >/dev/null 2>&1 || { echo "Installing unzip via apt..."; DEBIAN_FRONTEND=noninteractive apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y unzip; }
 	curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
 	unzip -o -q /tmp/awscliv2.zip -d /tmp/aws
-	sudo /tmp/aws/install
+	/tmp/aws/install
 	rm -rf /tmp/aws /tmp/awscliv2.zip
 	@echo "AWS CLI installed: $$(aws --version)"
 
