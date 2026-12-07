@@ -897,26 +897,10 @@ export default function BookNewHearseModal({
     if (!result.isConfirmed) return;
 
     try {
-      // Availability rows from older hearse-service deployments may contain
-      // the booking id but omit deceased_id. The deployed DELETE contract
-      // still requires deceased_id, so resolve the authoritative booking row
-      // before sending the delete request instead of sending an empty body.
-      if (!deceasedIdForBooking) {
-        const bookingsResponse = await fetchWithCredentials(
-          `${API_BASE_URL}/hearse-bookings?status=all`,
-          { headers: getAuthHeaders() }
-        );
-        const bookingsPayload = await bookingsResponse.json().catch(() => ({}));
-        const matchingBooking = (Array.isArray(bookingsPayload?.bookings) ? bookingsPayload.bookings : [])
-          .find((booking) => String(booking?.booking_id || booking?.id) === String(bookingId));
-        deceasedIdForBooking = matchingBooking?.deceased_id || matchingBooking?.deceasedId || '';
-      }
-
-      if (!deceasedIdForBooking) {
-        throw new Error('This hold has no deceased case attached, so it cannot be removed by the current booking service.');
-      }
-
-      const deletePayload = { deceased_id: deceasedIdForBooking };
+      // A pencil hold may be created before it is attached to a deceased
+      // case. The booking id in the URL is sufficient; deceased_id is only
+      // included when the availability response provides one.
+      const deletePayload = deceasedIdForBooking ? { deceased_id: deceasedIdForBooking } : {};
       const response = await fetchWithCredentials(`${API_BASE_URL}/hearse-bookings/${encodeURIComponent(bookingId)}`, {
         method: 'DELETE',
         headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
