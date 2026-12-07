@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import styled, { keyframes } from 'styled-components';
-import env from '../../utils/config/env';
+
 import { X, ChevronLeft, ChevronRight, Clock, Search } from '../../utils/icons/icons';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { mergeFleetAvailability } from './hearseFleetAvailability';
+import styled, { keyframes } from 'styled-components';
 import { fetchWithCredentials } from '../../api/axios';
+import env from '../../utils/config/env';
 import Swal from 'sweetalert2';
+
+
 import {
   getBranchId,
   getBranchSlug,
@@ -15,12 +18,6 @@ const API_BASE_URL = import.meta.env.PROD
   ? 'https://restpoint.co.ke/api/v1/restpoint'
   : (env.FULL_API_URL || 'http://localhost:5000/api/v1/restpoint');
 
-// Hearse statuses that are never bookable, whatever the date.
-// Module-level ON PURPOSE: this array is a dependency of the memoised
-// availability loader below. As a component-local `const` it was a brand new
-// array on every render, so the useCallback identity changed on every render and
-// the loader effect re-ran continuously — each pass firing another burst of
-// availability requests (the "too many requests" symptom).
 const EXCLUDED = ['maintenance', 'out_of_service', 'disabled', 'pending_inspection'];
 
 /* ─── the reference design's palette, verbatim ─── */
