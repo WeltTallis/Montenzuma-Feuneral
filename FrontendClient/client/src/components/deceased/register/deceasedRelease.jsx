@@ -953,6 +953,7 @@ const DeceasedReleaseForm = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [releaseId, setReleaseId] = useState('');
   const [releasedRecord, setReleasedRecord] = useState(null);
+  const [selectedNextKinKey, setSelectedNextKinKey] = useState('');
 
   const branding = useMemo(() => resolveTenantBranding(tenantData), [tenantData]);
 
@@ -1189,6 +1190,7 @@ const DeceasedReleaseForm = () => {
 
     if (name === 'admission_number') {
       setIsFound(false);
+      setSelectedNextKinKey('');
       clearDeceasedInfo();
     }
 
@@ -1203,25 +1205,54 @@ const DeceasedReleaseForm = () => {
 
   const handleNextKinChange = (e) => {
     const { value } = e.target;
-
-    // Look up the selected kin in the deceasedList to auto-fill related fields
-    const matchedRecord = deceasedList.find(
-      (d) => (d.authorized_collector_name || d.next_of_kin || '') === value
-    );
+    setSelectedNextKinKey('');
 
     setFormData(prev => ({
       ...prev,
       next_kin: value,
-      ...(matchedRecord ? {
-        relationship: matchedRecord.authorized_collector_relationship || '',
-        id_number: matchedRecord.authorized_collector_id || '',
-        tel_number: matchedRecord.authorized_collector_phone || matchedRecord.tel_number || matchedRecord.phone_number || '',
-      } : {}),
+      // Typing or scanning the kin name is manual entry. Do not copy details
+      // from a deceased record unless the user explicitly selects a saved kin.
+      relationship: '',
+      id_number: '',
+      tel_number: '',
+      contact_person: '',
     }));
 
     if (errors.next_kin) {
       setErrors(prev => ({ ...prev, next_kin: '' }));
     }
+    if (message.text) setMessage({ type: '', text: '' });
+  };
+
+  const handleSavedNextKinSelect = (e) => {
+    const selectedKey = e.target.value;
+    setSelectedNextKinKey(selectedKey);
+    if (!selectedKey) return;
+
+    const selectedRecord = deceasedList.find((deceased, index) => (
+      String(deceased.deceased_id || deceased.id || deceased.admission_number || index) === selectedKey
+    ));
+    if (!selectedRecord) return;
+
+    const kinName = selectedRecord.authorized_collector_name || selectedRecord.next_of_kin || '';
+    const kinPhone = selectedRecord.authorized_collector_phone
+      || selectedRecord.tel_number
+      || selectedRecord.phone_number
+      || '';
+    const kinRelationship = selectedRecord.authorized_collector_relationship
+      || selectedRecord.relationship
+      || '';
+    const kinId = selectedRecord.authorized_collector_id || selectedRecord.id_number || '';
+
+    setFormData(prev => ({
+      ...prev,
+      next_kin: kinName,
+      contact_person: kinName,
+      relationship: kinRelationship,
+      id_number: kinId,
+      tel_number: kinPhone,
+    }));
+    setErrors(prev => ({ ...prev, next_kin: '', id_number: '', tel_number: '' }));
     if (message.text) setMessage({ type: '', text: '' });
   };
 
@@ -1269,10 +1300,6 @@ const DeceasedReleaseForm = () => {
     releaseDateEditedRef.current = false;
     releaseTimeEditedRef.current = false;
 
-    // Extract next of kin from the deceased record (from custody/authorized collector)
-    const nextOfKin = deceased.authorized_collector_name || deceased.next_of_kin || '';
-    const relationshipValue = deceased.authorized_collector_relationship || '';
-
     setFormData(prev => ({
       ...prev,
       admission_number: prev.admission_number || foundAdmissionNumber,
@@ -1282,10 +1309,11 @@ const DeceasedReleaseForm = () => {
       date_of_death: deceased.date_of_death || '',
       cause_of_death: deceased.cause_of_death || '',
       place_of_death: deceased.place_of_death || deceased.death_location || '',
-      // Pre-fill next of kin from the database/custody record for faster release
-      next_kin: nextOfKin,
+      // Next-of-kin details must be explicitly selected below. Searching an
+      // admission number must not silently authorize or prefill a kin record.
+      next_kin: '',
       contact_person: '',
-      relationship: relationshipValue,
+      relationship: '',
       id_number: '',
       tel_number: '',
       date_admitted: deceased.date_admitted || prev.date_admitted,
@@ -1808,37 +1836,35 @@ const DeceasedReleaseForm = () => {
                 <Row>
                   <Col2>
                     <Label>Next of Kin Full Name <span style={{ color: COLORS.red }}>*</span></Label>
+                    <Select
+                      aria-label="Select a saved next of kin"
+                      value={selectedNextKinKey}
+                      onChange={handleSavedNextKinSelect}
+                      style={{ marginBottom: '0.5rem' }}
+                    >
+                      <option value="">Select saved kin to fill details (optional)</option>
+                      {deceasedList.map((deceased, index) => {
+                        const kinName = deceased.authorized_collector_name || deceased.next_of_kin || '';
+                        if (!kinName) return null;
+                        const key = String(deceased.deceased_id || deceased.id || deceased.admission_number || index);
+                        const kinPhone = deceased.authorized_collector_phone || deceased.tel_number || deceased.phone_number || '';
+                        return (
+                          <option key={`${key}-${kinName}`} value={key}>
+                            {kinName}{kinPhone ? ` · ${kinPhone}` : ''}
+                          </option>
+                        );
+                      })}
+                    </Select>
                     <InputFieldWrapper>
                       <Input
                         type="text"
                         name="next_kin"
-                        list="kin-datalist"
                         value={formData.next_kin}
                         onChange={handleNextKinChange}
-                        placeholder="Type manually or select from database..."
+                        placeholder="Type or scan kin details manually..."
                         autoComplete="new-password"
                         style={{ paddingRight: '2rem' }}
                       />
-                      <datalist id="kin-datalist">
-                        {deceasedList.map((deceased) => {
-                          const kinName = deceased.authorized_collector_name || deceased.next_of_kin || '';
-                          if (!kinName) return null;
-                          const kinPhone = deceased.authorized_collector_phone || deceased.tel_number || deceased.phone_number || '';
-                          const kinRelationship = deceased.authorized_collector_relationship || deceased.relationship || '';
-                          const kinId = deceased.authorized_collector_id || deceased.id_number || '';
-                          return (
-                            <option
-                              key={kinName}
-                              value={kinName}
-                              data-phone={kinPhone}
-                              data-relationship={kinRelationship}
-                              data-id={kinId}
-                            >
-                              {kinName} | {kinPhone} | {kinRelationship} | {kinId}
-                            </option>
-                          );
-                        })}
-                      </datalist>
                       {hasValue(formData.next_kin) && (
                         <TickIconWrapper>
                           <Check size={16} strokeWidth={2.5} />
