@@ -22,11 +22,6 @@ const SOCKET_FALLBACK = Object.freeze({
 export const useSocket = () => {
     const context = useContext(SocketContext);
     if (!context) {
-        console.warn(
-            '[Socket] useSocket used outside <SocketProvider> — returning a no-op fallback ' +
-            '(real-time events disabled for this component). If this happens on a fresh ' +
-            'page load, restart the dev server to clear stale HMR chunks.'
-        );
         return SOCKET_FALLBACK;
     }
 
@@ -132,11 +127,16 @@ export const SocketProvider = ({ children }) => {
                             timestamp: new Date().toISOString(),
                         },
                         (response) => {
+                            // The acknowledgement is optional; keep the callback
+                            // so Socket.IO does not treat it as an unexpected payload.
+                            void response;
                         }
                     );
                 } catch (e) {
+                    console.error('[Socket] Failed to join tenant room:', e);
                 }
             } else {
+                console.warn('[Socket] Cannot join tenant room: missing tenant slug or user id');
             }
         };
 
@@ -165,9 +165,11 @@ export const SocketProvider = ({ children }) => {
             if (status === 401 || status === 403 || authCode === 'AUTH_REQUIRED' || authCode === 'INVALID_TOKEN') {
                 refreshSocketAuth(socketInstance);
             } else if (status === 502 || status === 504) {
+                console.error('[Socket] Socket server or proxy returned HTTP', status);
             } else if (!status) {
-
-
+                console.error(
+                    '[Socket] No HTTP response at all: /socket.io/ is probably NOT reaching the socket ' +
+                    'server (SPA fallback serving index.html, or the upgrade is being dropped). Verify ' +
                     "with: curl -i '" + socketUrl + "/socket.io/?EIO=4&transport=polling' — it must return " +
                     "a body starting with 0{\"sid\":...}, NEVER HTML."
                 );
@@ -192,6 +194,7 @@ export const SocketProvider = ({ children }) => {
         });
 
         socketInstance.on('reconnect_error', (error) => {
+            console.error('[Socket] Reconnect failed:', error?.message || error);
         });
 
         socketInstance.on('reconnect_failed', () => {
