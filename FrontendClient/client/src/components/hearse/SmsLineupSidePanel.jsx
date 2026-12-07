@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from 'styled-components';
-import { X, Calendar, Send, Users, MessageSquare } from '../../utils/icons/icons';
+import { X, Calendar, Send, Users, MessageSquare, MessageCircle } from '../../utils/icons/icons';
 
 const COLORS = {
   ink: '#15171A',
@@ -281,6 +281,7 @@ export default function SmsLineupSidePanel({
   results,
   loading,
   onSend,
+  onWhatsApp,
 }) {
   if (!open) return null;
 
@@ -356,6 +357,7 @@ export default function SmsLineupSidePanel({
 
         <Footer>
           <FooterButton type="button" onClick={onClose} disabled={loading}>Cancel</FooterButton>
+          <FooterButton type="button" onClick={onWhatsApp} disabled={loading || bookingCount === 0 || !message.trim()}><MessageCircle size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Open WhatsApp</FooterButton>
           <FooterButton type="button" $primary onClick={onSend} disabled={loading || bookingCount === 0 || !message.trim()}><Send size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />{loading ? 'Sending…' : `Send SMS to ${assignedLabel}`}</FooterButton>
         </Footer>
       </Panel>

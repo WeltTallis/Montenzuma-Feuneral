@@ -1387,7 +1387,7 @@ const HearseBookings = () => {
       return `- Driver: ${driver}\n  Hearse: ${hearse} | Plate: ${plate}\n  Route: ${fmtRoute(b)}\n  Pickup: ${time}\n  Client: ${client} | Phone: ${phone}\n  Assistant: ${assistant}`;
     }).join('\n');
     const label = new Date(date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-    return `Rest Point Hearse Lineup — ${label}:\n\n${lines}\n\nPlease reply to confirm receipt.`;
+    return `Hearse Lineup — ${label}:\n\n${lines}`;
   }, [getLineupBookingsForDate, fmtBookingTime]);
 
   const openSmsLineup = useCallback((requestedDate) => {
@@ -1454,6 +1454,24 @@ const HearseBookings = () => {
       setSmsLineupLoading(false);
     }
   }, [smsLineupDate, smsLineupMessage, smsSelectedDriverIds, getLineupBookingsForDate, getLineupDriverRecipients]);
+
+  const openWhatsAppLineup = useCallback(() => {
+    const recipients = getLineupDriverRecipients(smsLineupDate).filter((recipient) => {
+      if (!smsSelectedDriverIds.length) return true;
+      const id = String(recipient.driver_id ?? recipient.driver_key ?? '');
+      return smsSelectedDriverIds.includes(id);
+    });
+    const phones = [...new Set(recipients.map((recipient) => String(recipient.driver_phone || '').replace(/\D/g, '')).filter(Boolean))];
+    if (!phones.length) {
+      notify.error('No assigned driver has a phone number for WhatsApp.');
+      return;
+    }
+    phones.forEach((phone, index) => {
+      const normalizedPhone = phone.startsWith('0') ? `254${phone.slice(1)}` : phone;
+      window.setTimeout(() => window.open(`https://wa.me/${normalizedPhone}?text=${encodeURIComponent(smsLineupMessage)}`, '_blank', 'noopener,noreferrer'), index * 250);
+    });
+    notify.success(`WhatsApp opened for ${phones.length} driver${phones.length === 1 ? '' : 's'}.`);
+  }, [getLineupDriverRecipients, smsLineupDate, smsSelectedDriverIds, smsLineupMessage]);
 
   const closeSmsLineup = useCallback(() => { setSmsLineupOpen(false); setSmsLineupResults(null); }, []);
   const smsLineupBookingCount = getLineupBookingsForDate(smsLineupDate).filter((booking) => (
@@ -2692,6 +2710,7 @@ const HearseBookings = () => {
         results={smsLineupResults}
         loading={smsLineupLoading}
         onSend={sendSmsLineup}
+        onWhatsApp={openWhatsAppLineup}
       />
     </Container>
   );
