@@ -748,7 +748,7 @@ export const updateDeceasedStatus = async (req: Request, res: Response): Promise
 
 export const scheduleDeceasedDispatch = async (req: Request, res: Response): Promise<Response> => {
     const id = String(req.params.id || '').trim();
-    const { dispatchDate, notes } = req.body || {};
+    const { dispatchDate, notes, scheduledBy: requestedScheduledBy } = req.body || {};
 
     if (!id) {
         return res.status(400).json({ success: false, message: 'Deceased ID is required' });
@@ -773,6 +773,13 @@ export const scheduleDeceasedDispatch = async (req: Request, res: Response): Pro
         return res.status(400).json({ success: false, message: 'Dispatch notes must be 2000 characters or fewer' });
     }
 
+    const authenticatedUser = (req as any).user || {};
+    const headerUser = req.headers['x-user-name'];
+    const scheduledBy = String(
+        authenticatedUser.full_name || authenticatedUser.name || authenticatedUser.username
+        || authenticatedUser.email || headerUser || requestedScheduledBy || ''
+    ).trim().slice(0, 255);
+
     try {
         const tenantSlug = (req as any).tenantSlug || (req as any).tenant?.slug || 'unknown';
         const dbName = (req as any).tenant?.db_name || await resolveDatabase(tenantSlug);
@@ -787,14 +794,15 @@ export const scheduleDeceasedDispatch = async (req: Request, res: Response): Pro
 
         for (const [column, definition] of [
             ['dispatch_date', 'VARCHAR(255) NULL'],
-            ['dispatch_notes', 'TEXT NULL']
+            ['dispatch_notes', 'TEXT NULL'],
+            ['dispatch_scheduled_by', 'VARCHAR(255) NULL']
         ]) {
             if (!columns.has(column)) {
                 await safeTenantExecute(dbName, `ALTER TABLE deceased ADD COLUMN IF NOT EXISTS ${column} ${definition}`, []);
                 columns = await tableColumns(dbName, 'deceased');
             }
         }
-        if (!columns.has('dispatch_date') || !columns.has('dispatch_notes')) {
+        if (!columns.has('dispatch_date') || !columns.has('dispatch_notes') || !columns.has('dispatch_scheduled_by')) {
             return res.status(500).json({ success: false, message: 'Dispatch fields could not be added to the tenant schema' });
         }
 
@@ -814,12 +822,12 @@ export const scheduleDeceasedDispatch = async (req: Request, res: Response): Pro
             return res.status(404).json({ success: false, message: 'Deceased record not found' });
         }
 
-        const assignments = ['dispatch_date = ?', 'dispatch_notes = ?'];
+        const assignments = ['dispatch_date = ?', 'dispatch_notes = ?', 'dispatch_scheduled_by = ?'];
         if (columns.has('updated_at')) assignments.push('updated_at = NOW()');
         await safeTenantExecute(
             dbName,
             `UPDATE deceased SET ${assignments.join(', ')} WHERE ${idColumn} = ?${activeFilter} LIMIT 1`,
-            [dispatchDate, dispatchNotes || null, idValue]
+            [dispatchDate, dispatchNotes || null, scheduledBy || null, idValue]
         );
 
         try {
@@ -834,7 +842,12 @@ export const scheduleDeceasedDispatch = async (req: Request, res: Response): Pro
         return res.status(200).json({
             success: true,
             message: 'Dispatch scheduled successfully',
-            data: { deceased_id: id, dispatch_date: dispatchDate, dispatch_notes: dispatchNotes || null }
+            data: {
+                deceased_id: id,
+                dispatch_date: dispatchDate,
+                dispatch_notes: dispatchNotes || null,
+                dispatch_scheduled_by: scheduledBy || null,
+            }
         });
     } catch (error: any) {
         Logger.error('scheduleDeceasedDispatch error: ' + (error as Error).message);

@@ -357,6 +357,7 @@ const fieldGroups = [
     fields: [
       { key: 'date_admitted', label: 'Admitted On' },
       { key: 'dispatch_date', label: 'Dispatch Date' },
+      { key: 'dispatch_scheduled_by', label: 'Dispatch Scheduled By' },
     ],
   },
 ];

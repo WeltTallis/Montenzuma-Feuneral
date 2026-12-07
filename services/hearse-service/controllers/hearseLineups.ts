@@ -40,7 +40,7 @@ function getTenantScope(req: Request): TenantScope | null {
     return null;
 }
 
-async function getBookingTenantFilter(connection: PoolConnection, tenantScope: TenantScope) {
+async function getBookingTenantFilter(connection: any, tenantScope: TenantScope) {
     if (tenantScope.key.startsWith('id:')) {
         const [columns]: any = await connection.query("SHOW COLUMNS FROM hearse_bookings LIKE 'tenant_id'");
         if (columns.length) {
@@ -79,7 +79,7 @@ function dateParam(value: unknown): string | null {
     return isValidDateKey(date) ? date : null;
 }
 
-const ACTIVE_BOOKING_STATUSES = ['pending', 'booked', 'confirmed', 'in_transit', 'transit', 'reserved', 'in_progress'];
+const ACTIVE_BOOKING_STATUSES = ['pending', 'booked', 'confirmed', 'in_transit', 'transit', 'reserved', 'in_progress', 'pencil_hold', 'on_hold'];
 
 async function lockDriver(connection: PoolConnection, driverId: number): Promise<void> {
     const [rows]: any = await connection.query('SELECT id FROM drivers WHERE id = ? FOR UPDATE', [driverId]);
@@ -310,6 +310,8 @@ export const sendSmsLineup = asyncHandler(async (req: Request, res: Response) =>
     if (!tenantScope) return;
     const date = dateParam(req.body.date);
     const driverMessagesRaw = req.body.driverMessages;
+    const requestedDriverIds = Array.isArray(req.body.driver_ids) ? req.body.driver_ids : [];
+    const driverRecipientsRaw = Array.isArray(req.body.driver_recipients) ? req.body.driver_recipients : [];
     const singleMessage = String(req.body.message || '').trim();
 
     if (!date) {
@@ -328,7 +330,7 @@ export const sendSmsLineup = asyncHandler(async (req: Request, res: Response) =>
         const driverMap = Object.fromEntries(driverList.map(d => [String(d.driver_id), d]));
 
         let targetDrivers: any[] = [];
-        let messagesByDriver: Map<number, string> = new Map();
+        let messagesByDriver: Map<string, string> = new Map();
 
         if (Array.isArray(driverMessagesRaw) && driverMessagesRaw.length > 0) {
             // Per-driver messages
@@ -338,15 +340,63 @@ export const sendSmsLineup = asyncHandler(async (req: Request, res: Response) =>
             for (const m of driverMessagesRaw) {
                 const driver = driverMap[String(m.driver_id)];
                 if (driver && String(driver.driver_phone || '').trim()) {
-                    messagesByDriver.set(Number(m.driver_id), String(m.message || '').trim());
+                    messagesByDriver.set(String(m.driver_id), String(m.message || '').trim());
                 }
             }
+        } else if (requestedDriverIds.length > 0 && singleMessage) {
+            // Explicit selections are respected when the sender checks drivers.
+            const requested = new Set(requestedDriverIds.map((id: any) => String(id)));
+            targetDrivers = driverList.filter((d) => requested.has(String(d.driver_id)) && String(d.driver_phone || '').trim());
+            driverRecipientsRaw.forEach((recipient: any) => {
+                const key = String(recipient?.driver_id ?? recipient?.driver_key ?? '');
+                const phone = String(recipient?.driver_phone || recipient?.phone || '').trim();
+                if (requested.has(key) && phone && !targetDrivers.some((driver: any) => String(driver.driver_id) === key)) {
+                    targetDrivers.push({ driver_id: key, driver_name: String(recipient?.driver_name || 'Driver'), driver_phone: phone });
+                }
+            });
+            for (const d of targetDrivers) {
+                messagesByDriver.set(String(d.driver_id), singleMessage);
+            }
         } else if (singleMessage) {
-            // Single message for all drivers
-            targetDrivers = driverList.filter((d) => String(d.driver_phone || '').trim());
-            for (const d of driverList) {
+            // With no explicit selection, send only to drivers assigned to a
+            // booking on this date. This keeps a lineup from going to every
+            // registered driver in the tenant.
+            const tenantFilter = await getBookingTenantFilter(pool, tenantScope);
+            const [assignedRows]: any = await pool.query(
+                `SELECT DISTINCT hb.driver_id, hb.manual_driver_name, hb.assigned_driver_name
+                   FROM hearse_bookings hb
+                  WHERE ${tenantFilter.clause}
+                    AND hb.status IN (${ACTIVE_BOOKING_STATUSES.map(() => '?').join(', ')})
+                    AND (DATE(hb.booking_date) = ? OR hb.booking_dates LIKE ?)`,
+                [...tenantFilter.params, ...ACTIVE_BOOKING_STATUSES, date, `%${date}%`]
+            );
+            const assignedIds = new Set((assignedRows || []).map((row: any) => String(row.driver_id)));
+            const assignedNames = new Set((assignedRows || [])
+                .flatMap((row: any) => [row.manual_driver_name, row.assigned_driver_name])
+                .filter(Boolean)
+                .map((name: any) => String(name).trim().toLowerCase()));
+            targetDrivers = driverList.filter((d) => (
+                (assignedIds.has(String(d.driver_id)) || assignedNames.has(String(d.driver_name || '').trim().toLowerCase()))
+                && String(d.driver_phone || '').trim()
+            ));
+            const recipientDrivers = driverRecipientsRaw
+                .map((recipient: any) => ({
+                    driver_id: recipient?.driver_id ?? recipient?.driver_key ?? recipient?.driver_name,
+                    driver_name: String(recipient?.driver_name || '').trim(),
+                    driver_phone: String(recipient?.driver_phone || recipient?.phone || '').trim(),
+                }))
+                .filter((recipient: any) => recipient.driver_name && recipient.driver_phone)
+                .filter((recipient: any) => (
+                    assignedIds.has(String(recipient.driver_id))
+                    || assignedNames.has(recipient.driver_name.toLowerCase())
+                ));
+            const existingTargetKeys = new Set(targetDrivers.map((driver: any) => String(driver.driver_id)));
+            recipientDrivers.forEach((recipient: any) => {
+                if (!existingTargetKeys.has(String(recipient.driver_id))) targetDrivers.push(recipient);
+            });
+            for (const d of targetDrivers) {
                 if (String(d.driver_phone || '').trim()) {
-                    messagesByDriver.set(Number(d.driver_id), singleMessage);
+                    messagesByDriver.set(String(d.driver_id), singleMessage);
                 }
             }
         } else {
@@ -360,7 +410,7 @@ export const sendSmsLineup = asyncHandler(async (req: Request, res: Response) =>
 
         for (const driver of targetDrivers) {
             const phone = String(driver.driver_phone || '').trim();
-            const message = messagesByDriver.get(Number(driver.driver_id)) || '';
+            const message = messagesByDriver.get(String(driver.driver_id)) || singleMessage;
             if (!phone) {
                 results.push({ driver_id: driver.driver_id, driver_name: driver.driver_name, status: 'skipped', reason: 'no phone number' });
                 continue;

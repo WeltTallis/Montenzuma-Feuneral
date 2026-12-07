@@ -375,12 +375,12 @@ const api = {
     }
     return [];
   },
-  sendSmsLineup: async ({ date, message, driverIds }) => {
+  sendSmsLineup: async ({ date, message, driverIds, driverRecipients }) => {
     const headers = { ...getAuthHeaders(), 'Content-Type': 'application/json' };
     const r = await fetchWithCredentials(`${API_BASE_URL}/hearse-lineups/send-sms`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ date, message, driver_ids: driverIds || [] }),
+      body: JSON.stringify({ date, message, driver_ids: driverIds || [], driver_recipients: driverRecipients || [] }),
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.message || 'Failed to send the SMS lineup.');
@@ -852,8 +852,11 @@ const DetailValue = styled.div`
 
 const ModalOverlay = styled.div`position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:99999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px);padding:1rem;`;
 const ModalBox = styled.div`background:${COLORS.white};border-radius:${COLORS.radius};width:460px;max-width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,0.15);animation:${fadeIn}0.15s ease-out;`;
+const SmsPanelOverlay = styled(ModalOverlay)`justify-content:flex-end;align-items:stretch;padding:0;background:rgba(15,23,42,.48);`;
+const SmsPanel = styled.div`width:min(700px,100vw);height:100%;max-height:100vh;overflow:auto;background:${COLORS.white};box-shadow:-18px 0 45px rgba(15,23,42,.22);animation:${fadeIn}.2s ease-out;`;
 const ModalHead = styled.div`padding:1rem 1.25rem;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,${COLORS.accentHover},${COLORS.accent});border-radius:${COLORS.radius} ${COLORS.radius} 0 0;`;
 const ModalBody = styled.div`padding:1.25rem;`;
+const SmsPanelBody = styled(ModalBody)`padding:1.5rem 1.75rem 1.75rem;`;
 const ModalFoot = styled.div`display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;border-top:1px solid ${COLORS.border};padding-top:1rem;`;
 const ModalInput = styled.input`width:100%;padding:0.5rem 0.75rem;border:1px solid ${COLORS.border};border-radius:${COLORS.radiusSm};font-size:0.8125rem;color:${COLORS.text};background:${COLORS.white};outline:none;box-sizing:border-box;&::placeholder{color:${COLORS.textSecondary}}&:focus{border-color:${COLORS.accent};box-shadow:0 0 0 2px rgba(61,79,71,0.1);}`;
 const ModalLabel = styled.label`display:block;font-weight:600;margin-bottom:0.35rem;font-size:0.78rem;color:${COLORS.text};`;
@@ -1353,29 +1356,64 @@ const HearseBookings = () => {
   }, [bookings]);
 
   const buildLineupMessage = useCallback((date) => {
-    const dayBookings = getLineupBookingsForDate(date);
+    const dayBookings = getLineupBookingsForDate(date).filter((booking) => (
+      booking.driver_id != null
+      || booking.assigned_driver_name
+      || booking.manual_driver_name
+      || booking.driver_name
+    ));
     if (dayBookings.length === 0) return '';
     const lines = dayBookings.map((b) => {
       const time = fmtBookingTime(b);
-      return `- ${b.client_name || 'Client'}: ${b.from_location || b.from || '—'} → ${b.to_location || b.destination || '—'}${time !== 'Not specified' ? ` @ ${time}` : ''}`;
+      const driver = b.manual_driver_name || b.assigned_driver_name || b.driver_name || 'Assigned driver';
+      const assistant = b.assistant_name || b.assistant || 'None';
+      const hearse = b.hearse_name || b.hearse?.hearse_name || b.model || 'Hearse';
+      const plate = b.plate_number || b.hearse_plate || b.number_plate || b.hearse?.plate_number || 'Plate not listed';
+      const client = b.client_name || b.client || 'Client not listed';
+      const phone = b.client_phone || b.phone || 'Phone not listed';
+      return `- Driver: ${driver}\n  Hearse: ${hearse} | Plate: ${plate}\n  Route: ${fmtRoute(b)}\n  Pickup: ${time}\n  Client: ${client} | Phone: ${phone}\n  Assistant: ${assistant}`;
     }).join('\n');
     const label = new Date(date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-    return `Rest Point Hearse Lineup — ${label}:\n${lines}\n\nPlease reply to confirm receipt.`;
+    return `Rest Point Hearse Lineup — ${label}:\n\n${lines}\n\nPlease reply to confirm receipt.`;
   }, [getLineupBookingsForDate, fmtBookingTime]);
 
-  const openSmsLineup = useCallback(() => {
-    const defaultDate = formatDateStr(new Date());
+  const openSmsLineup = useCallback((requestedDate) => {
+    const defaultDate = requestedDate || selectedDate || formatDateStr(new Date());
     setSmsLineupDate(defaultDate);
     setSmsLineupMessage(buildLineupMessage(defaultDate));
     setSmsLineupResults(null);
     setSmsSelectedDriverIds([]);
     setSmsLineupOpen(true);
-  }, [buildLineupMessage]);
+  }, [buildLineupMessage, selectedDate]);
+
+  const getLineupDriverRecipients = useCallback((date) => {
+    const assigned = getLineupBookingsForDate(date).filter((booking) => (
+      booking.driver_id != null || booking.assigned_driver_name || booking.manual_driver_name || booking.driver_name
+    ));
+    const normalize = (value) => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const recipients = new Map();
+    assigned.forEach((booking) => {
+      const driverId = booking.driver_id ?? booking.driverId;
+      const driverName = booking.manual_driver_name || booking.assigned_driver_name || booking.driver_name || '';
+      const match = drivers.find((driver) => (
+        (driverId != null && String(driver.driver_id ?? driver.id ?? driver.driver_key ?? '') === String(driverId))
+        || (driverName && normalize(driver.driver_name || driver.full_name || driver.name) === normalize(driverName))
+      ));
+      const phone = match?.driver_phone || match?.phone || '';
+      if (phone) {
+        const key = String(match.driver_id ?? match.id ?? match.driver_key ?? driverName);
+        recipients.set(key, { driver_id: match.driver_id ?? match.id ?? null, driver_key: match.driver_key || null, driver_name: match.driver_name || match.full_name || match.name || driverName, driver_phone: phone });
+      }
+    });
+    return [...recipients.values()];
+  }, [drivers, getLineupBookingsForDate]);
 
   const sendSmsLineup = useCallback(async () => {
-    if (getLineupBookingsForDate(smsLineupDate).length === 0) {
+    if (getLineupBookingsForDate(smsLineupDate).filter((booking) => (
+      booking.driver_id != null || booking.assigned_driver_name || booking.manual_driver_name || booking.driver_name
+    )).length === 0) {
       setSmsLineupMessage('');
-      notify.error('No bookings are scheduled for this date. No SMS was sent.');
+      notify.error('No driver-assigned bookings are scheduled for this date. No SMS was sent.');
       return;
     }
     setSmsLineupLoading(true);
@@ -1385,6 +1423,7 @@ const HearseBookings = () => {
         date: smsLineupDate,
         message: smsLineupMessage,
         driverIds: smsSelectedDriverIds,
+        driverRecipients: getLineupDriverRecipients(smsLineupDate),
       });
       setSmsLineupResults(data);
       notify.success(`SMS lineup sent to ${data.sent || 0} of ${data.total || 0} driver(s).`);
@@ -1393,10 +1432,12 @@ const HearseBookings = () => {
     } finally {
       setSmsLineupLoading(false);
     }
-  }, [smsLineupDate, smsLineupMessage, smsSelectedDriverIds, getLineupBookingsForDate]);
+  }, [smsLineupDate, smsLineupMessage, smsSelectedDriverIds, getLineupBookingsForDate, getLineupDriverRecipients]);
 
   const closeSmsLineup = useCallback(() => { setSmsLineupOpen(false); setSmsLineupResults(null); }, []);
-  const smsLineupBookingCount = getLineupBookingsForDate(smsLineupDate).length;
+  const smsLineupBookingCount = getLineupBookingsForDate(smsLineupDate).filter((booking) => (
+    booking.driver_id != null || booking.assigned_driver_name || booking.manual_driver_name || booking.driver_name
+  )).length;
   const smsTodayDate = formatDateStr(new Date());
   const smsTomorrowDateObject = new Date();
   smsTomorrowDateObject.setDate(smsTomorrowDateObject.getDate() + 1);
@@ -2525,11 +2566,11 @@ const HearseBookings = () => {
       )}
       {/* ─── Send SMS Line Up Modal ─── */}
       {smsLineupOpen && (
-        <ModalOverlay onClick={closeSmsLineup}>
-          <ModalBox onClick={(e) => e.stopPropagation()}>
+        <SmsPanelOverlay onClick={closeSmsLineup}>
+          <SmsPanel onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Send SMS hearse lineup">
             <ModalHead>
               <div>
-                <div style={{ fontSize: '1rem', fontWeight: 700, color: '#fff' }}>Send SMS Line Up</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fff' }}>Send SMS Line Up</div>
                 <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.75)' }}>
                   Drivers for {new Date(smsLineupDate + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
                 </div>
@@ -2539,7 +2580,7 @@ const HearseBookings = () => {
                 onClick={closeSmsLineup}
               ><X size={14} /></button>
             </ModalHead>
-            <ModalBody>
+            <SmsPanelBody>
               <div>
                 <ModalLabel htmlFor="sms-lineup-date">Date</ModalLabel>
                 <ModalInput
@@ -2581,30 +2622,30 @@ const HearseBookings = () => {
                   id="sms-lineup-message"
                   value={smsLineupMessage}
                   disabled={smsLineupBookingCount === 0}
-                  placeholder={smsLineupBookingCount === 0 ? 'No bookings for this date.' : ''}
+                  placeholder={smsLineupBookingCount === 0 ? 'No driver-assigned bookings for this date.' : ''}
                   onChange={(event) => setSmsLineupMessage(event.target.value)}
-                  rows="5"
+                  rows="8"
                   style={{
-                    width: '100%', padding: '0.5rem 0.75rem', border: '1px solid ' + COLORS.border,
-                    borderRadius: COLORS.radiusSm, fontSize: '0.8125rem', color: COLORS.text,
-                    background: COLORS.white, outline: 'none', resize: 'vertical', fontFamily: 'inherit',
+                    minHeight: '260px', width: '100%', padding: '1rem', border: '1px solid ' + COLORS.border,
+                    borderRadius: '10px', fontSize: '0.9rem', lineHeight: 1.55, color: COLORS.text,
+                    background: '#fbfcfd', outline: 'none', resize: 'vertical', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                     opacity: smsLineupBookingCount === 0 ? 0.65 : 1,
                   }}
                 />
                 {smsLineupBookingCount === 0 && (
                   <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: COLORS.muted }}>
-                    A lineup message is generated only for dates with bookings.
+                    A lineup message is generated only for dates with assigned drivers.
                   </div>
                 )}
               </div>
               <div style={{ marginTop: '0.75rem' }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: COLORS.ink, marginBottom: '0.4rem' }}>Select drivers</div>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: COLORS.ink, marginBottom: '0.4rem' }}>Select drivers (optional)</div>
                 <div style={{
                   maxHeight: '220px', overflowY: 'auto', border: '1px solid ' + COLORS.border,
                   borderRadius: COLORS.radiusSm, background: COLORS.white, padding: '0.5rem',
                 }}>
                   {drivers.map((driver) => {
-                    const id = String(driver.driver_id ?? driver.id ?? '');
+                    const id = String(driver.driver_id ?? driver.id ?? driver.driver_key ?? '');
                     const phone = driver.driver_phone || driver.phone || '';
                     const checked = smsSelectedDriverIds.includes(id);
                     return (
@@ -2627,7 +2668,7 @@ const HearseBookings = () => {
                   {!drivers.length && <div style={{ fontSize: '0.8rem', color: COLORS.textSecondary, padding: '0.5rem' }}>No drivers found.</div>}
                 </div>
                 <div style={{ fontSize: '0.7rem', color: COLORS.textSecondary, marginTop: '0.3rem' }}>
-                  Leave all unchecked to send to every driver with a phone number.
+                  Leave all unchecked to send to every driver assigned to this date with a phone number.
                 </div>
               </div>
               {smsLineupResults && (
@@ -2640,7 +2681,7 @@ const HearseBookings = () => {
                   {smsLineupResults.sent} of {smsLineupResults.total} driver(s) sent.
                 </div>
               )}
-            </ModalBody>
+            </SmsPanelBody>
             <ModalFoot>
               <SecondaryButton type="button" onClick={closeSmsLineup} disabled={smsLineupLoading}>Cancel</SecondaryButton>
               <PrimaryButton
@@ -2652,8 +2693,8 @@ const HearseBookings = () => {
                 {smsLineupLoading ? 'Sending…' : 'Send SMS Lineup'}
               </PrimaryButton>
             </ModalFoot>
-          </ModalBox>
-        </ModalOverlay>
+          </SmsPanel>
+        </SmsPanelOverlay>
       )}
     </Container>
   );

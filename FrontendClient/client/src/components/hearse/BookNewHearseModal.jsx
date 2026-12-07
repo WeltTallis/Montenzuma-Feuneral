@@ -310,7 +310,7 @@ const SelTxt = styled.span`font-size:.72rem;font-weight:600;color:${C.muted2};${
 const ClearBtn = styled.button`background:none;border:none;font-size:.7rem;font-weight:700;color:${C.bad};cursor:pointer;padding:2px 4px;flex-shrink:0`;
 
 /* ── fleet: clean rows, dot status, no pills ── */
-const HRow = styled.button`
+const HRow = styled.div`
   display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;padding:.55rem .65rem;
   border:1.5px solid ${p => p.$status === 'pencil_hold' ? '#f5d98b' : p.$status === 'booked' ? '#fecaca' : C.line};
   border-radius:11px;
@@ -321,6 +321,18 @@ const HRow = styled.button`
   ${p => (p.$off ? 'opacity:.55;cursor:not-allowed;' : '')}
   ${p => (p.$dim ? 'pointer-events:none;' : '')}
   ${p => (!p.$off && !p.$sel ? `&:hover{border-color:${C.primary};}` : '')}
+`;
+const UnholdButton = styled.button`
+  flex-shrink: 0;
+  border: 1px solid #d97706;
+  border-radius: 7px;
+  padding: .32rem .5rem;
+  background: #fff7ed;
+  color: #b45309;
+  font: 700 .64rem/1 inherit;
+  cursor: pointer;
+  &:hover { background: #ffedd5; }
+  &:focus-visible { outline: 2px solid ${C.primary}; outline-offset: 2px; }
 `;
 const Ava = styled.span`
   width:34px;height:34px;border-radius:9px;background:${C.primarySoft};color:${C.primary};
@@ -810,6 +822,42 @@ export default function BookNewHearseModal({
     if (showToast) showToast(`${h.hearse_name || 'This hearse'} is not available on the selected date(s)${when ? ` — booked: ${when}` : ''}.`, 'error');
   };
 
+  const unhold = async (h, availability, event) => {
+    event.stopPropagation();
+    const bookingId = availability?.bookingId || availability?.hearse?.booking_id;
+    const deceasedIdForBooking = availability?.deceasedId || availability?.hearse?.deceased_id;
+    if (!bookingId || !deceasedIdForBooking) {
+      if (showToast) showToast('This hold cannot be removed because its booking details are unavailable.', 'error');
+      return;
+    }
+
+    const result = await Swal.fire({
+      icon: 'warning',
+      title: 'Remove pencil hold?',
+      text: `${h.hearse_name || 'This hearse'} will become available immediately.`,
+      showCancelButton: true,
+      confirmButtonText: 'Unhold and delete booking',
+      cancelButtonText: 'Keep hold',
+      confirmButtonColor: '#b45309',
+    });
+    if (!result.isConfirmed) return;
+
+    try {
+      const response = await fetchWithCredentials(`${API_BASE_URL}/hearse-bookings/${encodeURIComponent(bookingId)}`, {
+        method: 'DELETE',
+        headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deceased_id: deceasedIdForBooking }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || `HTTP ${response.status}`);
+      if (String(form.hearse_id) === String(h.id)) setForm((current) => ({ ...current, hearse_id: '' }));
+      if (showToast) showToast('Pencil hold removed and booking deleted.', 'success');
+      await checkFleet(dates);
+    } catch (error) {
+      if (showToast) showToast(error.message || 'Could not remove pencil hold.', 'error');
+    }
+  };
+
   const hasD = dates.length > 0;
   const hasHearses = (hearses || []).length > 0;
   const fleetVals = Object.values(fleet);
@@ -1078,11 +1126,18 @@ export default function BookNewHearseModal({
                   h.capacity ? h.capacity + ' seats' : '',
                 ].filter(Boolean).join(' · ');
                 return (
-                  <HRow key={h.id} type="button"
+                  <HRow key={h.id}
+                    role="button" tabIndex={off ? -1 : 0}
+                    aria-disabled={off}
                     $sel={sel} $off={off} $dim={checking}
                     $status={free ? 'available' : isPencilHold ? 'pencil_hold' : 'booked'}
                     title={off ? 'Not available on your dates' : undefined}
-                    onClick={() => { if (off) pickBlocked(h); else pick(h); }}>
+                    onClick={() => { if (off) pickBlocked(h); else pick(h); }}
+                    onKeyDown={(event) => {
+                      if (!off && (event.key === 'Enter' || event.key === ' ')) {
+                        event.preventDefault(); pick(h);
+                      }
+                    }}>
                     <Ava>{(String(h.hearse_name || h.plate_number || 'H').trim().charAt(0) || 'H').toUpperCase()}</Ava>
                     <HInfo>
                       <b>{h.hearse_name || 'Unnamed Hearse'}</b>
@@ -1096,6 +1151,11 @@ export default function BookNewHearseModal({
                           ? 'Pencil Hold' : 'Booked'}</em>}
                       {free && <em className="free">Free</em>}
                     </St>
+                    {isPencilHold && s.bookingId && (
+                      <UnholdButton type="button" onClick={(event) => unhold(h, s, event)}>
+                        Unhold
+                      </UnholdButton>
+                    )}
                     {!off && <Radio $on={sel} />}
                   </HRow>
                 );

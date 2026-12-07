@@ -227,6 +227,7 @@ const buildDayBucket = (day: string, allHearses: any[], dayBookings: any[]): Hea
                 booking_status: b.status ?? null,
                 status: b.status ?? null,
                 client_name: b.client_name ?? null,
+                deceased_id: b.deceased_id ?? null,
                 booking_dates: normalizeBookingDates(b.booking_dates),
             };
         });

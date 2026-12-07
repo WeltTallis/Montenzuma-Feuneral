@@ -455,10 +455,10 @@ const DailyFleetCount = styled.span`
   align-items: center;
   gap: 5px;
   padding: 4px 7px;
-  border: 1px solid ${p => p.$tone === 'booked' ? '#ffe4e6' : p.$tone === 'service' ? '#fef3c7' : '#dcfce7'};
+  border: 1px solid ${p => p.$tone === 'booked' ? '#ffe4e6' : p.$tone === 'hold' ? '#fed7aa' : p.$tone === 'service' ? '#fef3c7' : '#dcfce7'};
   border-radius: 6px;
-  background: ${p => p.$tone === 'booked' ? '#fff1f2' : p.$tone === 'service' ? '#fffbeb' : '#f0fdf4'};
-  color: ${p => p.$tone === 'booked' ? '#be123c' : p.$tone === 'service' ? '#b45309' : '#15803d'};
+  background: ${p => p.$tone === 'booked' ? '#fff1f2' : p.$tone === 'hold' ? '#fff7ed' : p.$tone === 'service' ? '#fffbeb' : '#f0fdf4'};
+  color: ${p => p.$tone === 'booked' ? '#be123c' : p.$tone === 'hold' ? '#c2410c' : p.$tone === 'service' ? '#b45309' : '#15803d'};
   font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
@@ -497,8 +497,8 @@ const DailyFleetDot = styled.span`
   height: 10px;
   flex: 0 0 10px;
   border-radius: 50%;
-  background: ${p => p.$tone === 'booked' ? '#f43f5e' : p.$tone === 'service' ? '#fbbf24' : '#10b981'};
-  box-shadow: 0 0 0 4px ${p => p.$tone === 'booked' ? '#fff1f2' : p.$tone === 'service' ? '#fffbeb' : '#ecfdf5'};
+  background: ${p => p.$tone === 'booked' ? '#f43f5e' : p.$tone === 'hold' ? '#f97316' : p.$tone === 'service' ? '#fbbf24' : '#10b981'};
+  box-shadow: 0 0 0 4px ${p => p.$tone === 'booked' ? '#fff1f2' : p.$tone === 'hold' ? '#fff7ed' : p.$tone === 'service' ? '#fffbeb' : '#ecfdf5'};
 `;
 
 const DailyFleetVehicle = styled.div`
@@ -563,7 +563,7 @@ const DailyFleetState = styled.div`
   text-align: right;
   strong {
     display: block;
-    color: ${p => p.$tone === 'booked' ? '#e11d48' : p.$tone === 'service' ? '#d97706' : '#059669'};
+    color: ${p => p.$tone === 'booked' ? '#e11d48' : p.$tone === 'hold' ? '#ea580c' : p.$tone === 'service' ? '#d97706' : '#059669'};
     font-size: 11px;
     font-weight: 800;
   }
@@ -1744,7 +1744,7 @@ const HearseCalendar = ({
       });
   }, [bookings, dayViewDate]);
   const dayFleet = useMemo(() => {
-    if (!dayViewDate) return { free: [], busy: [], unavailable: [] };
+    if (!dayViewDate) return { free: [], busy: [], hold: [], unavailable: [] };
     const activeStatuses = ACTIVE_BOOKING_STATUSES;
     const unavailableStatuses = new Set(['maintenance', 'out_of_service', 'disabled', 'inactive']);
     const bookedHearses = new Map();
@@ -1762,10 +1762,12 @@ const HearseCalendar = ({
       const booking = bookedHearses.get(id);
       const status = String(hearse.status || '').toLowerCase();
       if (unavailableStatuses.has(status)) result.unavailable.push(hearse);
-      else if (booking) result.busy.push({ hearse, booking });
+      else if (booking && ['pencil_hold', 'on_hold'].includes(String(booking.status || '').toLowerCase())) {
+        result.hold.push({ hearse, booking });
+      } else if (booking) result.busy.push({ hearse, booking });
       else result.free.push(hearse);
       return result;
-    }, { free: [], busy: [], unavailable: [] });
+    }, { free: [], busy: [], hold: [], unavailable: [] });
   }, [allBookings, dayViewDate, hearses]);
   const weekDates = useMemo(() => {
     if (!dayViewDate) return [];
@@ -2074,7 +2076,7 @@ const HearseCalendar = ({
                 >
                   {availableDrivers.length === 0 ? 'No available drivers' : `Available drivers (${availableDrivers.length})`}
                 </TodayButton>
-                <SmsLineupButton type="button" onClick={() => onSendSmsLineup?.()}>
+                <SmsLineupButton type="button" onClick={() => onSendSmsLineup?.(dayViewDate)}>
                   <MessageSquare size={14} />
                   Send SMS lineup
                 </SmsLineupButton>
@@ -2224,6 +2226,9 @@ const HearseCalendar = ({
                 <DailyFleetCounts>
                   <DailyFleetCount><span aria-hidden="true">●</span>{dayFleet.free.length} Free</DailyFleetCount>
                   <DailyFleetCount $tone="booked"><span aria-hidden="true">●</span>{dayFleet.busy.length} Booked</DailyFleetCount>
+                  {!!dayFleet.hold.length && (
+                    <DailyFleetCount $tone="hold"><span aria-hidden="true">●</span>{dayFleet.hold.length} On Hold</DailyFleetCount>
+                  )}
                   {!!dayFleet.unavailable.length && (
                     <DailyFleetCount $tone="service"><span aria-hidden="true">●</span>{dayFleet.unavailable.length} Service</DailyFleetCount>
                   )}
@@ -2245,7 +2250,7 @@ const HearseCalendar = ({
                     <DailyFleetState><strong>Free</strong></DailyFleetState>
                   </DailyFleetItem>
                 ))}
-                {!dayFleet.free.length && !dayFleet.busy.length && !dayFleet.unavailable.length && (
+                {!dayFleet.free.length && !dayFleet.busy.length && !dayFleet.hold.length && !dayFleet.unavailable.length && (
                   <EmptyDay>No hearses are registered in the fleet.</EmptyDay>
                 )}
                 {dayFleet.busy.length > 0 && (
@@ -2270,6 +2275,28 @@ const HearseCalendar = ({
                     </DailyFleetState>
                   </DailyFleetItem>
                 ))}
+                {dayFleet.hold.length > 0 && (
+                  <FleetSectionLabel>Currently on hold</FleetSectionLabel>
+                )}
+                {dayFleet.hold.map(({ hearse, booking }) => (
+                  <DailyFleetItem key={hearse.id || hearse.hearse_id} $booked>
+                    <DailyFleetDot $tone="hold" />
+                    <DailyFleetVehicle>
+                      <DailyFleetTopLine>
+                        {(hearse.plate_number || hearse.number_plate || hearse.registration_number) && (
+                          <DailyFleetPlate>{hearse.plate_number || hearse.number_plate || hearse.registration_number}</DailyFleetPlate>
+                        )}
+                        {hearse.capacity && <DailyFleetCapacity>{hearse.capacity} Seater</DailyFleetCapacity>}
+                      </DailyFleetTopLine>
+                      <DailyFleetName $booked>{hearse.model || hearse.hearse_name || hearse.name || 'Hearse'}</DailyFleetName>
+                      <DailyFleetBooking>Pencil hold: {booking.client_name || booking.client || 'Client not listed'}</DailyFleetBooking>
+                    </DailyFleetVehicle>
+                    <DailyFleetState $tone="hold">
+                      <strong>Pencil hold</strong>
+                      <span>{getTimeInfo(booking).fs}</span>
+                    </DailyFleetState>
+                  </DailyFleetItem>
+                ))}
                 {dayFleet.unavailable.length > 0 && (
                   <FleetSectionLabel>Out of service</FleetSectionLabel>
                 )}
@@ -2288,7 +2315,7 @@ const HearseCalendar = ({
                     <DailyFleetState $tone="service"><strong>Service</strong></DailyFleetState>
                   </DailyFleetItem>
                 ))}
-                {!dayFleet.free.length && (dayFleet.busy.length > 0 || dayFleet.unavailable.length > 0) && (
+                {!dayFleet.free.length && (dayFleet.busy.length > 0 || dayFleet.hold.length > 0 || dayFleet.unavailable.length > 0) && (
                   <EmptyDay>There are no free hearses on this day.</EmptyDay>
                 )}
               </DailyFleetList>

@@ -609,14 +609,20 @@ const DeceasedDetailPage = () => {
       return false;
     }
     try {
+      let scheduledBy = '';
+      try {
+        const user = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
+        scheduledBy = user?.full_name || user?.name || user?.username || user?.email || '';
+      } catch { /* The server will resolve the authenticated user. */ }
       const response = await axios.post(
         `${env.FULL_API_URL}/deceased/${deceasedId}/schedule-dispatch`,
-        { dispatchDate, notes },
+        { dispatchDate, notes, scheduledBy },
         {
           headers: {
             'Authorization': `Bearer ${getAuthToken()}`,
             'x-tenant-slug': localStorage.getItem('tenantSlug') || sessionStorage.getItem('tenantSlug'),
             'x-branch-slug': localStorage.getItem('branchSlug') || sessionStorage.getItem('branchSlug'),
+            'x-user-name': scheduledBy,
           },
         }
       );

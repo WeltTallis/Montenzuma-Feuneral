@@ -78,6 +78,7 @@ export interface HearseDayAvailabilityDto {
         booking_id: number | null;
         booking_code: string | null;
         client_name: string | null;
+        deceased_id?: string | number | null;
         booking_dates: string[];
     })[];
     total_available: number;

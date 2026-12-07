@@ -283,6 +283,14 @@ const Select = styled.select`
   ${dashedField}
 `;
 
+// Styled option for the kin select
+const Option = styled.option`
+  font-family: 'Saira', sans-serif;
+  font-size: 0.95rem;
+  color: ${COLORS.ink};
+  padding: 0.5rem 1rem;
+`;
+
 const TickIconWrapper = styled.div`
   position: absolute;
   right: 0.25rem;
@@ -1236,6 +1244,10 @@ const DeceasedReleaseForm = () => {
     releaseDateEditedRef.current = false;
     releaseTimeEditedRef.current = false;
 
+    // Extract next of kin from the deceased record (from custody/authorized collector)
+    const nextOfKin = deceased.authorized_collector_name || deceased.next_of_kin || '';
+    const relationshipValue = deceased.authorized_collector_relationship || '';
+
     setFormData(prev => ({
       ...prev,
       admission_number: prev.admission_number || foundAdmissionNumber,
@@ -1245,11 +1257,10 @@ const DeceasedReleaseForm = () => {
       date_of_death: deceased.date_of_death || '',
       cause_of_death: deceased.cause_of_death || '',
       place_of_death: deceased.place_of_death || deceased.death_location || '',
-      // The collecting next of kin is entered fresh for each release and must
-      // not carry over from the searched record or a previous release lookup.
-      next_kin: '',
+      // Pre-fill next of kin from the database/custody record for faster release
+      next_kin: nextOfKin,
       contact_person: '',
-      relationship: '',
+      relationship: relationshipValue,
       id_number: '',
       tel_number: '',
       date_admitted: deceased.date_admitted || prev.date_admitted,
@@ -1773,14 +1784,23 @@ const DeceasedReleaseForm = () => {
                   <Col2>
                     <Label>Next of Kin Full Name <span style={{ color: COLORS.red }}>*</span></Label>
                     <InputFieldWrapper>
-                      <Input
-                        type="text"
+                      <Select
                         name="next_kin"
                         value={formData.next_kin}
                         onChange={handleChange}
-                        placeholder="Full name of authorizing party"
-                        autoComplete="new-password"
-                      />
+                        style={{ appearance: 'none', WebkitAppearance: 'none', backgroundImage: 'url(/arrow-down.svg)', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', paddingRight: 2rem }}
+                      >
+                        <Option value="">Select from database...</Option>
+                        {deceasedList.map((deceased) => {
+                          const kinName = deceased.authorized_collector_name || deceased.next_of_kin || '';
+                          if (!kinName) return null;
+                          return (
+                            <Option key={kinName} value={kinName}>
+                              {kinName}
+                            </Option>
+                          );
+                        })}
+                      </Select>
                       {hasValue(formData.next_kin) && (
                         <TickIconWrapper>
                           <Check size={16} strokeWidth={2.5} />

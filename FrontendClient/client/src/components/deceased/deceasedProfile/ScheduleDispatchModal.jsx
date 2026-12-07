@@ -60,7 +60,7 @@ const EditScheduleButton = styled.button`
   &:hover { background: #dcfce7; }
 `;
 
-const ScheduleDispatchModal = ({ deceasedId, initialDate = '', onClose, onSchedule }) => {
+const ScheduleDispatchModal = ({ deceasedId, initialDate = '', initialScheduledBy = '', onClose, onSchedule }) => {
   const normalizedInitialDate = String(initialDate || '').slice(0, 10);
   const [selectedDate, setSelectedDate] = useState(normalizedInitialDate);
   const [notes, setNotes] = useState('');
@@ -74,6 +74,7 @@ const ScheduleDispatchModal = ({ deceasedId, initialDate = '', onClose, onSchedu
   const formattedInitialDate = normalizedInitialDate
     ? new Date(`${normalizedInitialDate}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     : '';
+  const scheduledBy = String(initialScheduledBy || '').trim();
 
   useEffect(() => {
     setSelectedDate(String(initialDate || '').slice(0, 10));
@@ -106,7 +107,7 @@ const ScheduleDispatchModal = ({ deceasedId, initialDate = '', onClose, onSchedu
           <ScheduledBanner>
             <ScheduledBannerText>
               <span style={{ fontSize: 18, lineHeight: 1 }}>✓</span>
-              <div><strong>Dispatch scheduled</strong><span>{formattedInitialDate}</span></div>
+              <div><strong>Dispatch scheduled</strong><span>{formattedInitialDate}</span>{scheduledBy && <span>Scheduled by: {scheduledBy}</span>}</div>
             </ScheduledBannerText>
             <EditScheduleButton type="button" onClick={() => document.getElementById('dispatch-date')?.focus()}>Edit</EditScheduleButton>
           </ScheduledBanner>

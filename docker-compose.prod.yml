@@ -468,27 +468,6 @@ services:
   # Amani Cover insurance: policies, group members and claims.
   # Own database (INSURANCE_DATABASE) because these rows carry national ID
   # numbers - see services/insurance-service/knexfile.js.
-  mpesa-postgres:
-    image: postgres:16-alpine
-    restart: always
-    environment:
-      POSTGRES_DB: ${MPESA_DB_NAME:-mpesa}
-      # The existing production database volume was initialized with the
-      # `mpesa` role. Keep the app and the database bootstrap defaults aligned.
-      POSTGRES_USER: ${MPESA_DB_USER:-mpesa}
-      # Reuse the configured DB_PASSWORD only when the dedicated M-Pesa secret
-      # is absent. Both containers resolve this exact same value.
-      POSTGRES_PASSWORD: ${MPESA_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD or MPESA_DB_PASSWORD in .env.production}}
-    volumes:
-      - mpesa_postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${MPESA_DB_USER:-mpesa} -d ${MPESA_DB_NAME:-mpesa}']
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - restpoint_network
-
   mpesa-service:
     build:
       context: ./services/mpesa-service
@@ -502,12 +481,11 @@ services:
       APP_PORT: ':4040'
       APP_ENV: production
       GIN_MODE: release
-      DB_HOST: mpesa-postgres
-      DB_PORT: 5432
-      DB_USER: ${MPESA_DB_USER:-mpesa}
-      DB_PASSWORD: ${MPESA_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD or MPESA_DB_PASSWORD in .env.production}}
-      DB_NAME: ${MPESA_DB_NAME:-mpesa}
-      DB_SSL_MODE: ${MPESA_DB_SSL_MODE:-disable}
+      DB_HOST: restpoint_mariadb
+      DB_PORT: 3306
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
       MPESA_URL: ${MPESA_URL:-https://api.safaricom.co.ke/mpesa/stkpush/v1/processrequest}
       MPESA_OAUTH_URL: ${MPESA_OAUTH_URL:-https://api.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials}
       MPESA_TILL_NUMBER: ${MPESA_TILL_NUMBER:-}
@@ -517,7 +495,7 @@ services:
       DECEASED_PAYMENT_CALLBACK_URL: http://restpoint_invoice_service:5000/api/v1/restpoint/invoices/payment-callback
       DECEASED_PAYMENT_CALLBACK_SECRET: ${JWT_SECRET}
     depends_on:
-      mpesa-postgres:
+      mariadb:
         condition: service_healthy
     networks:
       - restpoint_network
@@ -938,8 +916,6 @@ networks:
 
 # VOLUMES
 volumes:
-  mpesa_postgres_data:
-    driver: local
   insurance_postgres_data:
     driver: local
   mariadb_data:
