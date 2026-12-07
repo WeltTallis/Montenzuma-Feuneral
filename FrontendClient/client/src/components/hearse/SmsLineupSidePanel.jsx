@@ -43,7 +43,7 @@ const Header = styled.header`
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.5rem 2.25rem;
+  padding: .9rem 1.5rem;
   color: ${COLORS.white};
   background: linear-gradient(135deg, #263a33, ${COLORS.accent});
 `;
@@ -51,15 +51,15 @@ const Header = styled.header`
 const HeaderTitle = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: .65rem;
   min-width: 0;
-  h2 { margin: 0; font-size: 1.25rem; font-weight: 800; }
-  p { margin: 0.25rem 0 0; color: rgba(255,255,255,.76); font-size: .85rem; }
+  h2 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+  p { margin: .15rem 0 0; color: rgba(255,255,255,.76); font-size: .76rem; }
 `;
 
 const HeaderIcon = styled.div`
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -68,8 +68,8 @@ const HeaderIcon = styled.div`
 `;
 
 const CloseButton = styled.button`
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   border: 1px solid rgba(255,255,255,.22);
@@ -84,21 +84,21 @@ const CloseButton = styled.button`
 const Body = styled.main`
   flex: 1;
   overflow: auto;
-  padding: 2rem 2.25rem;
+  padding: 1.25rem 1.5rem;
   background: #f7f8f7;
 `;
 
 const Summary = styled.div`
   display: grid;
   grid-template-columns: minmax(260px, .9fr) minmax(220px, .65fr) minmax(220px, 1fr);
-  gap: 1rem;
-  margin-bottom: 1.25rem;
+  gap: .75rem;
+  margin-bottom: .85rem;
   @media (max-width: 880px) { grid-template-columns: 1fr; }
 `;
 
 const Card = styled.section`
   min-width: 0;
-  padding: 1.25rem;
+  padding: .85rem 1rem;
   border: 1px solid ${COLORS.border};
   border-radius: 16px;
   background: ${COLORS.white};
@@ -152,14 +152,14 @@ const Stat = styled.div`
   display: flex;
   align-items: center;
   gap: .75rem;
-  min-height: 72px;
-  strong { display: block; color: ${COLORS.ink}; font-size: 1.65rem; line-height: 1; }
-  span { display: block; margin-top: .35rem; color: ${COLORS.textSecondary}; font-size: .82rem; }
+  min-height: 48px;
+  strong { display: block; color: ${COLORS.ink}; font-size: 1.25rem; line-height: 1; }
+  span { display: block; margin-top: .25rem; color: ${COLORS.textSecondary}; font-size: .75rem; }
 `;
 
 const StatIcon = styled.div`
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -250,15 +250,19 @@ const Footer = styled.footer`
 const FooterButton = styled.button`
   min-height: 44px;
   padding: .7rem 1.1rem;
-  border: 1px solid ${props => props.$primary ? COLORS.accent : COLORS.border};
+  border: 1px solid ${props => props.$whatsapp ? '#25D366' : props.$primary ? COLORS.accent : COLORS.border};
   border-radius: 10px;
-  color: ${props => props.$primary ? COLORS.white : COLORS.textSecondary};
-  background: ${props => props.$primary ? COLORS.accent : COLORS.white};
+  color: ${props => props.$whatsapp || props.$primary ? COLORS.white : COLORS.textSecondary};
+  background: ${props => props.$whatsapp ? '#25D366' : props.$primary ? COLORS.accent : COLORS.white};
   font: inherit;
   font-weight: 800;
   cursor: ${props => props.disabled ? 'not-allowed' : 'pointer'};
   opacity: ${props => props.disabled ? .6 : 1};
-  &:hover:not(:disabled) { filter: brightness(.94); }
+  box-shadow: ${props => props.$whatsapp ? '0 5px 14px rgba(37,211,102,.24)' : 'none'};
+  &:hover:not(:disabled) {
+    background: ${props => props.$whatsapp ? '#1ebe5d' : props.$primary ? '#2f4039' : '#f7f8f7'};
+    border-color: ${props => props.$whatsapp ? '#1ebe5d' : props.$primary ? '#2f4039' : COLORS.border};
+  }
 `;
 
 const formatDate = (date) => date
@@ -357,7 +361,7 @@ export default function SmsLineupSidePanel({
 
         <Footer>
           <FooterButton type="button" onClick={onClose} disabled={loading}>Cancel</FooterButton>
-          <FooterButton type="button" onClick={onWhatsApp} disabled={loading || bookingCount === 0 || !message.trim()}><MessageCircle size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Open WhatsApp</FooterButton>
+          <FooterButton type="button" $whatsapp onClick={onWhatsApp} disabled={loading || bookingCount === 0 || !message.trim()}><MessageCircle size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Open WhatsApp</FooterButton>
           <FooterButton type="button" $primary onClick={onSend} disabled={loading || bookingCount === 0 || !message.trim()}><Send size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />{loading ? 'Sending…' : `Send SMS to ${assignedLabel}`}</FooterButton>
         </Footer>
       </Panel>
