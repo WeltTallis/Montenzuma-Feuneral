@@ -17,6 +17,7 @@ type EnvCofig struct {
 	DBUser         string `env:"DB_USER,required"`
 	DBPassword     string `env:"DB_PASSWORD,required"`
 	DBName         string `env:"DB_NAME,required"`
+	DBSSLMode      string `env:"DB_SSL_MODE,required"`
 	ConsumerKey    string `env:"MPESA_CONSUMER_KEY,required"`
 	ConsumerSecret string `env:"MPESA_CONSUMER_SECRET,required"`
 	PassKey        string `env:"MPESA_PASSKEY,required"`

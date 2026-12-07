@@ -440,6 +440,23 @@ services:
 
   # Amani Cover insurance: policies, group members and claims.
 
+  mpesa-postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: ${MPESA_DB_NAME:-mpesa}
+      POSTGRES_USER: ${MPESA_DB_USER:-mpesa}
+      POSTGRES_PASSWORD: ${MPESA_DB_PASSWORD:-mpesa-local}
+    volumes:
+      - mpesa_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${MPESA_DB_USER:-mpesa} -d ${MPESA_DB_NAME:-mpesa}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - restpoint_network
+
   mpesa-service:
     build:
       context: ./services/mpesa-service
@@ -455,11 +472,12 @@ services:
       APP_PORT: ':4040'
       APP_ENV: ${APP_ENV:-production}
       GIN_MODE: release
-      DB_HOST: restpoint_mariadb
-      DB_PORT: 3306
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_NAME: ${DB_NAME}
+      DB_HOST: mpesa-postgres
+      DB_PORT: 5432
+      DB_USER: ${MPESA_DB_USER:-mpesa}
+      DB_PASSWORD: ${MPESA_DB_PASSWORD:-mpesa-local}
+      DB_NAME: ${MPESA_DB_NAME:-mpesa}
+      DB_SSL_MODE: ${MPESA_DB_SSL_MODE:-disable}
       MPESA_URL: ${MPESA_URL:-https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest}
       MPESA_OAUTH_URL: ${MPESA_OAUTH_URL:-https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials}
       MPESA_TILL_NUMBER: ${MPESA_TILL_NUMBER:-}
@@ -467,7 +485,7 @@ services:
       INSURANCE_CALLBACK_URL: http://restpoint_insurance_service:5050/insurance/payments/callback
       INSURANCE_CALLBACK_SECRET: ${INSURANCE_CALLBACK_SECRET:-}
     depends_on:
-      mariadb:
+      mpesa-postgres:
         condition: service_healthy
     networks:
       - restpoint_network
@@ -908,6 +926,8 @@ networks:
 
 # VOLUMES
 volumes:
+  mpesa_postgres_data:
+    driver: local
   insurance_postgres_data:
     driver: local
   mariadb_data:
