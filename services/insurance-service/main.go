@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 )
@@ -19,17 +20,29 @@ type app struct {
 
 func main() {
 	ctx := context.Background()
+
+	// Resolve database connection parameters
+	dbHost := env("PGHOST", "localhost")
+	dbPort := env("PGPORT", "5432")
+	dbUser := env("PGUSER", "insurance")
+	dbPass := env("PGPASSWORD", "40045355insurace")
+	dbName := env("PGDATABASE", "insurance")
+	dbSSL := env("PGSSLMODE", "disable")
+
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		dsn = fmt.Sprintf(
 			"postgres://%s:%s@%s:%s/%s?sslmode=%s",
-			env("PGUSER", "insurance"),
-			env("PGPASSWORD", "40045355insurace"),
-			env("PGHOST", "localhost"),
-			env("PGPORT", "5432"),
-			env("PGDATABASE", "insurance"),
-			env("PGSSLMODE", "disable"),
+			dbUser, dbPass, dbHost, dbPort, dbName, dbSSL,
 		)
+	}
+
+	// Ensure the target database exists before connecting to it.
+	// The insurance-postgres container only auto-creates POSTGRES_DB on
+	// initial volume initialization; if the volume already existed, the
+	// database may be missing, causing the service to crash-loop.
+	if err := ensureDatabaseExists(ctx, dbHost, dbPort, dbUser, dbPass, dbName, dbSSL); err != nil {
+		log.Fatalf("failed to ensure database %q exists: %v", dbName, err)
 	}
 
 	poolConfig, err := pgxpool.ParseConfig(dsn)
@@ -120,4 +133,55 @@ func env(key, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+// ensureDatabaseExists connects to the default "postgres" database and creates
+// the target database if it does not already exist. This makes the insurance
+// service self-provisioning: it works whether or not the postgres container
+// auto-created the database during initial volume initialization.
+func ensureDatabaseExists(ctx context.Context, host, port, user, password, dbName, sslMode string) error {
+	adminDSN := fmt.Sprintf("postgres://%s:%s@%s:%s/postgres?sslmode=%s", user, password, host, port, sslMode)
+	adminConfig, err := pgxpool.ParseConfig(adminDSN)
+	if err != nil {
+		return fmt.Errorf("parse admin DSN: %w", err)
+	}
+	adminConfig.ConnConfig.RuntimeParams["timezone"] = "UTC"
+
+	adminPool, err := pgxpool.NewWithConfig(ctx, adminConfig)
+	if err != nil {
+		return fmt.Errorf("create admin pool: %w", err)
+	}
+	defer adminPool.Close()
+
+	// Wait for the postgres server to be ready
+	for i := 0; i < 30; i++ {
+		if err := adminPool.Ping(ctx); err == nil {
+			break
+		}
+		time.Sleep(time.Second)
+	}
+	if err := adminPool.Ping(ctx); err != nil {
+		return fmt.Errorf("ping admin database: %w", err)
+	}
+
+	// Check if the target database exists
+	var exists bool
+	err = adminPool.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname = $1)", dbName).Scan(&exists)
+	if err != nil {
+		return fmt.Errorf("check database existence: %w", err)
+	}
+
+	if exists {
+		log.Printf("database %q already exists", dbName)
+		return nil
+	}
+
+	// CREATE DATABASE cannot run inside a transaction; pgxpool Exec autocommit
+	// each statement, so this is safe.
+	_, err = adminPool.Exec(ctx, fmt.Sprintf("CREATE DATABASE %s", pgx.Identifier{dbName}.Sanitize()))
+	if err != nil {
+		return fmt.Errorf("create database: %w", err)
+	}
+	log.Printf("database %q created successfully", dbName)
+	return nil
 }
