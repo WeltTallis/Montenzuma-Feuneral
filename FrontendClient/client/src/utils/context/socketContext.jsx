@@ -41,7 +41,6 @@ export const useSocket = () => {
 const getSocketUrl = () => {
     // Priority: env config > environment detection > default
     if (env.SOCKET_URL) {
-        console.log('[Socket] Using configured SOCKET_URL:', env.SOCKET_URL);
         return env.SOCKET_URL;
     }
 
@@ -51,13 +50,11 @@ const getSocketUrl = () => {
     // in this deployment and would cause a DNS failure / connection timeout.
     if (import.meta.env.PROD) {
         const url = 'wss://restpoint.co.ke';
-        console.log('[Socket] Production URL:', url);
         return url;
     }
 
     // Development: always use socketio-service on port 5018
     const url = 'http://localhost:5018';
-    console.log('[Socket] Development URL:', url);
     return url;
 };
 
@@ -69,8 +66,6 @@ export const SocketProvider = ({ children }) => {
 
     useEffect(() => {
         const socketUrl = getSocketUrl();
-
-        console.log('[Socket] Connecting to:', socketUrl);
 
         // Connect to Socket.IO server (central socketio-service)
         // The socket authenticates with the HttpOnly access cookie.
@@ -125,15 +120,6 @@ export const SocketProvider = ({ children }) => {
                 null;
             const currentTenantSlug = userBranchSlug || parentTenantSlug || 'default';
 
-            console.log('[Socket] Connection details:', {
-                socketId: socketInstance.id,
-                tenantSlug: currentTenantSlug,
-                userId,
-                userRole,
-                parentTenantSlug,
-                hasUser: !!userStr,
-            });
-
             if (currentTenantSlug && userId) {
                 try {
                     socketInstance.emit(
@@ -146,32 +132,15 @@ export const SocketProvider = ({ children }) => {
                             timestamp: new Date().toISOString(),
                         },
                         (response) => {
-                            console.log('[Socket] Join tenant response:', response);
                         }
                     );
-                    console.log('[Socket] Emitted join-tenant:', {
-                        tenantSlug: currentTenantSlug,
-                        userId,
-                        userRole,
-                        parentTenantSlug,
-                    });
                 } catch (e) {
-                    console.warn('[Socket] Failed to emit join-tenant:', e);
                 }
             } else {
-                console.warn(
-                    '[Socket] Cannot join tenant room - missing tenantSlug or userId:',
-                    {
-                        tenantSlug: currentTenantSlug,
-                        userId,
-                        hasUser: !!userStr,
-                    }
-                );
             }
         };
 
         socketInstance.on('connect', () => {
-            console.log('✅ Socket connected:', socketInstance.id);
             setConnected(true);
             setReconnecting(false);
             setConnectionError(null);
@@ -179,7 +148,6 @@ export const SocketProvider = ({ children }) => {
         });
 
         socketInstance.on('disconnect', (reason) => {
-            console.log('❌ Socket disconnected:', reason);
             setConnected(false);
             if (reason === 'io server disconnect' || reason === 'transport close') {
                 setReconnecting(true);
@@ -193,35 +161,13 @@ export const SocketProvider = ({ children }) => {
             const status = error?.context?.status ?? error?.description?.status;
             const transportName = socketInstance?.io?.engine?.transport?.name;
             const authCode = error?.code || error?.description?.code;
-            console.error('[Socket] Connection error:', {
-                message: error?.message,
-                description: error?.description,
-                type: error?.type,
-                code: authCode,
-                httpStatus: status,
-                transport: transportName,
-                url: socketUrl,
-                path: env.SOCKET_PATH || '/socket.io/',
-                authPresent: !!getSocketAuth()?.token,
-                authTokenLength: getSocketAuth()?.token?.length,
-            });
             // Actionable hints for the three failure modes we actually hit.
             if (status === 401 || status === 403 || authCode === 'AUTH_REQUIRED' || authCode === 'INVALID_TOKEN') {
-                console.error(
-                    `[Socket] Handshake rejected by the server (auth). Code: ${authCode}, Status: ${status}. ` +
-                    'Refreshing token and retrying on next attempt.'
-                );
                 refreshSocketAuth(socketInstance);
             } else if (status === 502 || status === 504) {
-                console.error(
-                    '[Socket] 502/504 from the proxy: nginx cannot reach the socketio-service. ' +
-                    'Check the upstream port — PROD publishes it on host port 5013 (container 5000); ' +
-                    '5018 is the DEV port.'
-                );
             } else if (!status) {
-                console.error(
-                    '[Socket] No HTTP response at all: /socket.io/ is probably NOT reaching the socket ' +
-                    'server (SPA fallback serving index.html, or the upgrade is being dropped). Verify ' +
+
+
                     "with: curl -i '" + socketUrl + "/socket.io/?EIO=4&transport=polling' — it must return " +
                     "a body starting with 0{\"sid\":...}, NEVER HTML."
                 );
@@ -231,7 +177,6 @@ export const SocketProvider = ({ children }) => {
         });
 
         socketInstance.on('reconnect', (attemptNumber) => {
-            console.log('🔄 Socket reconnected after', attemptNumber, 'attempts');
             setConnected(true);
             setReconnecting(false);
             emitJoinTenant();
@@ -243,16 +188,13 @@ export const SocketProvider = ({ children }) => {
             // replays the (possibly empty) token captured at mount and the
             // server keeps rejecting with 401 "Authentication required".
             refreshSocketAuth(socketInstance);
-            console.log('[Socket] Reconnect attempt', attemptNumber, '(auth refreshed)');
             setReconnecting(true);
         });
 
         socketInstance.on('reconnect_error', (error) => {
-            console.error('[Socket] Reconnection error:', error.message);
         });
 
         socketInstance.on('reconnect_failed', () => {
-            console.error('❌ Socket reconnection failed after all attempts');
             setConnected(false);
             setReconnecting(false);
         });

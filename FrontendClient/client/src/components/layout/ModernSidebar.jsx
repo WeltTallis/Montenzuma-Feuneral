@@ -548,7 +548,6 @@ const ModernSidebar = ({
       const user = JSON.parse(localStorage.getItem('user') || '{}');
       const branchSlug = user?.branchSlug || user?.branch_slug || '';
       if (branchSlug && branchSlug !== 'undefined' && branchSlug !== 'null') {
-        console.log('[ModernSidebar] Using user complete branch slug:', branchSlug);
         return branchSlug;
       }
     } catch (e) {
@@ -557,20 +556,17 @@ const ModernSidebar = ({
 
     // Priority 2: Prop from DashboardLayout (most reliable for parent org)
     if (propTenantSlug && propTenantSlug !== 'undefined' && propTenantSlug !== 'null') {
-      console.log('[ModernSidebar] Using tenant slug from props:', propTenantSlug);
       return propTenantSlug;
     }
 
     // Priority 3: URL param from useParams()
     if (urlSlug && urlSlug !== 'undefined' && urlSlug !== 'null') {
-      console.log('[ModernSidebar] Using tenant slug from URL params:', urlSlug);
       return urlSlug;
     }
 
     // Priority 4: localStorage
     const stored = localStorage.getItem('tenantSlug');
     if (stored && stored !== 'undefined' && stored !== 'null') {
-      console.log('[ModernSidebar] Using tenant slug from localStorage:', stored);
       return stored;
     }
 
@@ -579,7 +575,6 @@ const ModernSidebar = ({
       const user = JSON.parse(localStorage.getItem('user') || '{}');
       const userSlug = user?.tenantSlug || user?.tenant_slug || user?.parentTenantSlug || user?.branchDbName || '';
       if (userSlug) {
-        console.log('[ModernSidebar] Using tenant slug from user object:', userSlug);
         return userSlug;
       }
     } catch (e) {
@@ -838,14 +833,12 @@ const ModernSidebar = ({
   };
 
   const handleNavClick = (path) => {
-    console.log('[ModernSidebar] Navigating to:', path);
     navigate(path);
     if (isMobile) setIsOpen(false);
   };
 
   const handleSwitchToTab = () => {
     const slug = getTenantSlug();
-    console.log('[ModernSidebar] Switching to tab with slug:', slug);
     navigate(`/${slug}/receptionist`, { replace: true });
   };
 

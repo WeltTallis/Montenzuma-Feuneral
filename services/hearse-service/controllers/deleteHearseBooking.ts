@@ -8,15 +8,15 @@ const headerValue = (req: Request, name: string): string | null => {
     return Array.isArray(value) ? String(value[0]) : value == null ? null : String(value);
 };
 
-/** Delete one hearse booking, scoped to the current tenant and deceased case. */
+/** Delete one hearse booking, scoped to the current tenant. */
 export const deleteHearseBooking = asyncHandler(async (req: Request, res: Response) => {
     const bookingId = Number(req.params.booking_id);
     const deceasedId = String(req.body?.deceased_id || req.query?.deceased_id || '').trim();
     const tenantId = headerValue(req, 'x-tenant-id') || (req as any).tenant?.id || (req as any).tenant?.tenant_id;
     const tenantSlug = headerValue(req, 'x-tenant-slug') || (req as any).tenantSlug || (req as any).tenant?.tenant_slug;
 
-    if (!Number.isInteger(bookingId) || bookingId < 1 || !deceasedId || (!tenantId && !tenantSlug)) {
-        res.status(400).json({ status: 'error', message: 'A valid booking, deceased case and tenant are required.' });
+    if (!Number.isInteger(bookingId) || bookingId < 1 || (!tenantId && !tenantSlug)) {
+        res.status(400).json({ status: 'error', message: 'A valid booking and tenant are required.' });
         return;
     }
 
@@ -24,14 +24,15 @@ export const deleteHearseBooking = asyncHandler(async (req: Request, res: Respon
         ? '(tenant_id = ? OR (tenant_id IS NULL AND tenant_db_name = ?))'
         : 'tenant_db_name = ?';
     const tenantParams = tenantId ? [tenantId, tenantSlug || ''] : [tenantSlug];
+    const deceasedClause = deceasedId ? ' AND deceased_id = ?' : '';
     const [result]: any = await safeQuery(
         `DELETE FROM hearse_bookings
-         WHERE id = ? AND deceased_id = ? AND ${tenantClause}`,
-        [bookingId, deceasedId, ...tenantParams]
+         WHERE id = ?${deceasedClause} AND ${tenantClause}`,
+        [bookingId, ...(deceasedId ? [deceasedId] : []), ...tenantParams]
     );
 
     if (!result?.affectedRows) {
-        res.status(404).json({ status: 'error', message: 'Booking not found for this deceased case.' });
+        res.status(404).json({ status: 'error', message: 'Booking not found for this tenant.' });
         return;
     }
 

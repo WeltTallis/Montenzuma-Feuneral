@@ -776,8 +776,9 @@ export const scheduleDeceasedDispatch = async (req: Request, res: Response): Pro
     const authenticatedUser = (req as any).user || {};
     const headerUser = req.headers['x-user-name'];
     const scheduledBy = String(
-        authenticatedUser.full_name || authenticatedUser.name || authenticatedUser.username
-        || authenticatedUser.email || headerUser || requestedScheduledBy || ''
+        authenticatedUser.full_name || authenticatedUser.fullName || authenticatedUser.name
+        || authenticatedUser.username || authenticatedUser.userName || authenticatedUser.displayName
+        || headerUser || requestedScheduledBy || authenticatedUser.email || ''
     ).trim().slice(0, 255);
 
     try {

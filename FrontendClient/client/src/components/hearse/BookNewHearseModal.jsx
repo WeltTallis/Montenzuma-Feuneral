@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import styled, { keyframes } from 'styled-components';
 import env from '../../utils/config/env';
-import { X, ChevronLeft, ChevronRight, Clock } from '../../utils/icons/icons';
+import { X, ChevronLeft, ChevronRight, Clock, Search } from '../../utils/icons/icons';
 import { mergeFleetAvailability } from './hearseFleetAvailability';
 import { fetchWithCredentials } from '../../api/axios';
 import Swal from 'sweetalert2';
@@ -418,12 +418,24 @@ const SearchInp = styled.input`
 `;
 const SearchIcon = styled.span`
   position:absolute;left:.65rem;top:50%;transform:translateY(-50%);
-  color:${C.muted2};font-size:.75rem;pointer-events:none;
+  color:${C.muted2};display:flex;align-items:center;pointer-events:none;
+  svg{width:15px;height:15px;stroke-width:2.25}
 `;
 const ClearSearch = styled.button`
   position:absolute;right:.45rem;top:50%;transform:translateY(-50%);
   border:none;background:none;color:${C.muted2};cursor:pointer;font-size:.7rem;
   &:hover{color:${C.bad}}
+`;
+const HearseSuggestionList = styled.div`
+  position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;
+  padding:4px;background:#fff;border:1px solid ${C.line};border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.14);
+`;
+const HearseSuggestion = styled.button`
+  width:100%;display:flex;align-items:center;gap:.6rem;padding:.55rem .65rem;border:0;border-radius:7px;background:#fff;
+  color:${C.text};font:inherit;text-align:left;cursor:pointer;
+  &:hover,&:focus-visible{background:${C.primarySoft};outline:none;}
+  strong{display:block;font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  small{display:block;margin-top:2px;color:${C.muted2};font-size:.65rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 `;
 /* location suggestions — chips, not a dropdown */
 const SuggWrap = styled.div`
@@ -931,6 +943,23 @@ export default function BookNewHearseModal({
     return list;
   }, [hearses, hasD, hearseSearch]);
 
+  const hearseSuggestions = useMemo(() => {
+    const query = hearseSearch.trim().toLowerCase();
+    if (!query) return [];
+    return (hearses || [])
+      .map((hearse) => {
+        const name = hearse.hearse_name || 'Unnamed Hearse';
+        const plate = hearse.plate_number || hearse.number_plate || '';
+        const model = hearse.model || '';
+        const haystack = [name, plate, model].join(' ').toLowerCase();
+        const startsWith = [name, plate, model].some((value) => String(value).toLowerCase().startsWith(query));
+        return { hearse, name, plate, model, haystack, startsWith };
+      })
+      .filter((item) => item.haystack.includes(query))
+      .sort((a, b) => Number(b.startsWith) - Number(a.startsWith) || a.name.localeCompare(b.name))
+      .slice(0, 6);
+  }, [hearses, hearseSearch]);
+
   const selHearse = (hearses || []).find(x => String(x.id) === String(form.hearse_id)) || {};
   const selBlocked = (() => {
     const s = fleet[String(form.hearse_id)];
@@ -1139,17 +1168,37 @@ export default function BookNewHearseModal({
               <small>{fleetHint}</small>
             </SecT>
             <SearchWrap>
-              <SearchIcon>🔍</SearchIcon>
+              <SearchIcon aria-hidden="true"><Search /></SearchIcon>
               <SearchInp
                 type="text"
                 placeholder="Search hearse by name, plate or model…"
                 value={hearseSearch}
                 onChange={(e) => setHearseSearch(e.target.value)}
+                aria-label="Search hearses"
+                aria-autocomplete="list"
               />
               {hearseSearch && (
                 <ClearSearch type="button" onClick={() => setHearseSearch('')} aria-label="Clear search">
-                  ✕
+                  <X size={12} />
                 </ClearSearch>
+              )}
+              {hearseSuggestions.length > 0 && (
+                <HearseSuggestionList role="listbox" aria-label="Hearse suggestions">
+                  {hearseSuggestions.map(({ hearse, name, plate, model }) => (
+                    <HearseSuggestion
+                      key={hearse.id}
+                      type="button"
+                      role="option"
+                      onClick={() => setHearseSearch(plate || name)}
+                    >
+                      <Search size={14} color={C.primary} />
+                      <span style={{ minWidth: 0 }}>
+                        <strong>{name}</strong>
+                        <small>{[plate, model].filter(Boolean).join(' · ') || 'No plate or model listed'}</small>
+                      </span>
+                    </HearseSuggestion>
+                  ))}
+                </HearseSuggestionList>
               )}
             </SearchWrap>
 
