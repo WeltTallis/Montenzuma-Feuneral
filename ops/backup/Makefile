@@ -9,7 +9,7 @@ CONFIRM_RESTORE ?=
 BACKUP_SOURCE ?= r2
 RESTORE_UPLOADS ?= YES
 
-.PHONY: help check backup verify restore restore-local install-systemd status logs
+.PHONY: help check install-aws backup verify restore restore-local install-systemd status logs
 
 help:
 	@echo "Restpoint backup commands"
@@ -19,6 +19,7 @@ help:
 	@echo "                                                  Restore databases and uploads"
 	@echo "  make restore-local BACKUP_STAMP=... CONFIRM_RESTORE=YES"
 	@echo "                                                  Restore from local snapshot"
+	@echo "  make install-aws                                Install AWS CLI v2 (Docker host)"
 	@echo "  make install-systemd                            Install and enable hourly timer"
 	@echo "  make status                                     Show timer status"
 	@echo "  make logs                                       Show latest backup logs"
@@ -26,9 +27,18 @@ help:
 check:
 	@test -f "$(BACKUP_ENV)" || { echo "Missing backup environment: $(BACKUP_ENV)" >&2; exit 1; }
 	@test -f "$(COMPOSE_FILE)" || { echo "Missing compose file: $(COMPOSE_FILE)" >&2; exit 1; }
-	@command -v aws >/dev/null || { echo "aws CLI is required" >&2; exit 1; }
+	@command -v aws >/dev/null || { echo "aws CLI is required. Run: make install-aws" >&2; exit 1; }
 	@command -v docker >/dev/null || { echo "docker is required" >&2; exit 1; }
 	@test -x "$(CURDIR)/backup-to-r2.sh" || { echo "backup-to-r2.sh must be executable" >&2; exit 1; }
+
+install-aws:
+	@command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
+	@command -v unzip >/dev/null || { echo "unzip is required" >&2; exit 1; }
+	curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
+	unzip -o -q /tmp/awscliv2.zip -d /tmp/aws
+	sudo /tmp/aws/install
+	rm -rf /tmp/aws /tmp/awscliv2.zip
+	@echo "AWS CLI installed: $$(aws --version)"
 
 backup: check
 	@set -a; source "$(BACKUP_ENV)"; set +a; export COMPOSE_FILE="$(COMPOSE_FILE)" BACKUP_DIR="$(BACKUP_DIR)"; \
