@@ -295,7 +295,7 @@ const NavBtn = styled.button`
 const CalGrid = styled.div`display:grid;grid-template-columns:repeat(7,1fr);gap:2px`;
 const Wd = styled.span`text-align:center;font-size:.55rem;font-weight:600;color:${C.muted2};text-transform:uppercase;padding:.18rem 0;letter-spacing:.02em`;
 const Day = styled.button`
-  aspect-ratio:1;display:grid;place-items:center;font-size:.72rem;font-weight:600;border:none;border-radius:10px;
+  position:relative;aspect-ratio:1;display:grid;place-items:center;font-size:.72rem;font-weight:600;border:none;border-radius:10px;
   background:transparent;color:${C.text};cursor:pointer;transition:.12s;padding:0;font-family:inherit;
   ${p => p.$sel
     ? `background:${C.primary};color:#fff;font-weight:800;box-shadow:0 2px 6px rgba(26,95,122,.18);`
@@ -304,6 +304,11 @@ const Day = styled.button`
       : p.$today
         ? `color:${C.ok};border:1.5px solid ${C.ok};`
         : `&:hover{background:#f4f7f9;}`}
+`;
+const DayBookingCount = styled.span`
+  position:absolute;right:4px;bottom:3px;min-width:14px;height:14px;padding:0 3px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;background:#dc2626;color:#fff;font-size:.55rem;font-weight:800;line-height:1;
+  box-shadow:0 1px 3px rgba(127,29,29,.28);
 `;
 const SelLine = styled.div`display:flex;align-items:center;justify-content:space-between;margin-top:.65rem;min-height:1rem;gap:.5rem`;
 const SelTxt = styled.span`font-size:.72rem;font-weight:600;color:${C.muted2};${p => (p.$has ? `color:${C.primary};` : '')}`;
@@ -528,6 +533,7 @@ export default function BookNewHearseModal({
   const [anchor, setAnchor] = useState(null);      // in-progress range start (START → END picking)
   const [pkM, setPkM] = useState(() => new Date().getMonth());
   const [pkY, setPkY] = useState(() => new Date().getFullYear());
+  const [calendarBookingCounts, setCalendarBookingCounts] = useState({});
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(false);
   const [fleet, setFleet] = useState({});
@@ -799,6 +805,45 @@ export default function BookNewHearseModal({
     for (let d = 1; d <= last; d++) out.push(d);
     return out;
   }, [pkY, pkM]);
+
+  // Load the whole visible month so booking counts are visible before a day
+  // is selected. This is separate from the selected-date fleet check because
+  // the latter intentionally merges availability for the dates being booked.
+  useEffect(() => {
+    if (!open) return undefined;
+    let cancelled = false;
+    const last = new Date(pkY, pkM + 1, 0).getDate();
+    const monthDates = Array.from({ length: last }, (_, index) => `${pkY}-${pad(pkM + 1)}-${pad(index + 1)}`);
+
+    const loadCalendarCounts = async () => {
+      try {
+        const response = await fetchWithCredentials(`${API_BASE_URL}/availability/check-by-dates`, {
+          method: 'POST',
+          headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dates: monthDates }),
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload) throw new Error('Unable to load calendar booking counts');
+        const rows = Array.isArray(payload.days)
+          ? payload.days
+          : payload.date ? [payload] : [];
+        const next = {};
+        rows.forEach((row) => {
+          const date = normalizeBookingDate(row?.date);
+          const booked = row?.booked_hearses || row?.booked || row?.bookings || [];
+          const count = Array.isArray(booked) ? booked.length : Number(booked) || 0;
+          if (date && count > 0) next[date] = count;
+        });
+        if (!cancelled) setCalendarBookingCounts(next);
+      } catch {
+        if (!cancelled) setCalendarBookingCounts({});
+      }
+    };
+
+    loadCalendarCounts();
+    return () => { cancelled = true; };
+  }, [open, pkY, pkM]);
+
   const todayK = formatDateStr(new Date());
 
   const pick = (h) => {
@@ -824,9 +869,14 @@ export default function BookNewHearseModal({
 
   const unhold = async (h, availability, event) => {
     event.stopPropagation();
-    const bookingId = availability?.bookingId || availability?.hearse?.booking_id;
-    const deceasedIdForBooking = availability?.deceasedId || availability?.hearse?.deceased_id;
-    if (!bookingId || !deceasedIdForBooking) {
+    const bookingId = availability?.bookingId
+      || availability?.booking_id
+      || availability?.hearse?.booking_id
+      || availability?.hearse?.bookingId;
+    const deceasedIdForBooking = availability?.deceasedId
+      || availability?.deceased_id
+      || availability?.hearse?.deceased_id;
+    if (!bookingId) {
       if (showToast) showToast('This hold cannot be removed because its booking details are unavailable.', 'error');
       return;
     }
@@ -846,7 +896,7 @@ export default function BookNewHearseModal({
       const response = await fetchWithCredentials(`${API_BASE_URL}/hearse-bookings/${encodeURIComponent(bookingId)}`, {
         method: 'DELETE',
         headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deceased_id: deceasedIdForBooking }),
+        body: JSON.stringify(deceasedIdForBooking ? { deceased_id: deceasedIdForBooking } : {}),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || `HTTP ${response.status}`);
@@ -1064,7 +1114,12 @@ export default function BookNewHearseModal({
                     $sel={dates.includes(ds)} $past={past} $today={ds === todayK}
                     disabled={past}
                     onClick={() => { if (!past) togDate(ds); }}>
-                    {day}
+                    <span>{day}</span>
+                    {calendarBookingCounts[ds] > 0 && (
+                      <DayBookingCount title={`${calendarBookingCounts[ds]} booking${calendarBookingCounts[ds] === 1 ? '' : 's'}`}>
+                        {calendarBookingCounts[ds]}
+                      </DayBookingCount>
+                    )}
                   </Day>
                 );
               })}

@@ -980,8 +980,9 @@ const DeceasedReleaseForm = () => {
   const getLoggedInUserName = () => {
     try {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
-      // Prefer full_name, fall back to name, then email as last resort
-      return user.full_name || user.name || user.userName || user.email || '';
+      // Prefer the user's display name/username; email is only a last resort.
+      const joinedName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
+      return joinedName || user.fullName || user.full_name || user.name || user.username || user.userName || user.displayName || user.email || '';
     } catch {
       return '';
     }
@@ -1196,6 +1197,30 @@ const DeceasedReleaseForm = () => {
     }
     if (name === 'mode_of_transport' && value === 'outsourced' && errors.plate_number) {
       setErrors(prev => ({ ...prev, plate_number: '' }));
+    }
+    if (message.text) setMessage({ type: '', text: '' });
+  };
+
+  const handleNextKinChange = (e) => {
+    const { value } = e.target;
+
+    // Look up the selected kin in the deceasedList to auto-fill related fields
+    const matchedRecord = deceasedList.find(
+      (d) => (d.authorized_collector_name || d.next_of_kin || '') === value
+    );
+
+    setFormData(prev => ({
+      ...prev,
+      next_kin: value,
+      ...(matchedRecord ? {
+        relationship: matchedRecord.authorized_collector_relationship || '',
+        id_number: matchedRecord.authorized_collector_id || '',
+        tel_number: matchedRecord.authorized_collector_phone || matchedRecord.tel_number || matchedRecord.phone_number || '',
+      } : {}),
+    }));
+
+    if (errors.next_kin) {
+      setErrors(prev => ({ ...prev, next_kin: '' }));
     }
     if (message.text) setMessage({ type: '', text: '' });
   };
@@ -1784,23 +1809,36 @@ const DeceasedReleaseForm = () => {
                   <Col2>
                     <Label>Next of Kin Full Name <span style={{ color: COLORS.red }}>*</span></Label>
                     <InputFieldWrapper>
-                      <Select
+                      <Input
+                        type="text"
                         name="next_kin"
+                        list="kin-datalist"
                         value={formData.next_kin}
-                        onChange={handleChange}
-                        style={{ appearance: 'none', WebkitAppearance: 'none', backgroundImage: 'url(/arrow-down.svg)', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', paddingRight: '2rem' }}
-                      >
-                        <Option value="">Select from database...</Option>
+                        onChange={handleNextKinChange}
+                        placeholder="Type manually or select from database..."
+                        autoComplete="new-password"
+                        style={{ paddingRight: '2rem' }}
+                      />
+                      <datalist id="kin-datalist">
                         {deceasedList.map((deceased) => {
                           const kinName = deceased.authorized_collector_name || deceased.next_of_kin || '';
                           if (!kinName) return null;
+                          const kinPhone = deceased.authorized_collector_phone || deceased.tel_number || deceased.phone_number || '';
+                          const kinRelationship = deceased.authorized_collector_relationship || deceased.relationship || '';
+                          const kinId = deceased.authorized_collector_id || deceased.id_number || '';
                           return (
-                            <Option key={kinName} value={kinName}>
-                              {kinName}
-                            </Option>
+                            <option
+                              key={kinName}
+                              value={kinName}
+                              data-phone={kinPhone}
+                              data-relationship={kinRelationship}
+                              data-id={kinId}
+                            >
+                              {kinName} | {kinPhone} | {kinRelationship} | {kinId}
+                            </option>
                           );
                         })}
-                      </Select>
+                      </datalist>
                       {hasValue(formData.next_kin) && (
                         <TickIconWrapper>
                           <Check size={16} strokeWidth={2.5} />

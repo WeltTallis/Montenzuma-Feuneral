@@ -612,7 +612,16 @@ const DeceasedDetailPage = () => {
       let scheduledBy = '';
       try {
         const user = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
-        scheduledBy = user?.full_name || user?.name || user?.username || user?.email || '';
+        const joinedName = [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim();
+        scheduledBy = joinedName
+          || user?.fullName
+          || user?.full_name
+          || user?.name
+          || user?.username
+          || user?.userName
+          || user?.displayName
+          || user?.email
+          || '';
       } catch { /* The server will resolve the authenticated user. */ }
       const response = await axios.post(
         `${env.FULL_API_URL}/deceased/${deceasedId}/schedule-dispatch`,
