@@ -436,3 +436,73 @@ export const sendSmsLineup = asyncHandler(async (req: Request, res: Response) =>
         sendError(res, error, 'Unable to send the SMS lineup.');
     }
 });
+
+/**
+ * POST /hearse-lineups/send-whatsapp
+ * Send the prepared lineup through the WhatsApp Cloud API. The access token
+ * remains server-side; the browser only submits the assigned recipients.
+ */
+export const sendWhatsAppLineup = asyncHandler(async (req: Request, res: Response) => {
+    const tenantScope = requireTenant(req, res);
+    if (!tenantScope) return;
+
+    const date = dateParam(req.body.date);
+    const message = String(req.body.message || '').trim();
+    const recipients = Array.isArray(req.body.driver_recipients) ? req.body.driver_recipients : [];
+    const token = process.env.WHATSAPP_CLOUD_API_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN;
+    const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+    const apiVersion = process.env.WHATSAPP_CLOUD_API_VERSION || process.env.WHATSAPP_API_VERSION || 'v21.0';
+
+    if (!date || !message) {
+        res.status(400).json({ success: false, message: 'Provide a valid lineup date and message.' });
+        return;
+    }
+    if (!token || !phoneNumberId) {
+        res.status(503).json({ success: false, message: 'WhatsApp Cloud API is not configured on the hearse service.' });
+        return;
+    }
+
+    const normalizePhone = (value: unknown): string => {
+        const digits = String(value || '').replace(/\D/g, '');
+        if (digits.startsWith('00')) return digits.slice(2);
+        if (digits.startsWith('0')) return `254${digits.slice(1)}`;
+        return digits;
+    };
+    const targetRecipients = recipients
+        .map((recipient: any) => ({
+            driver_id: recipient?.driver_id ?? recipient?.driver_key ?? null,
+            driver_name: String(recipient?.driver_name || 'Driver').trim(),
+            phone: normalizePhone(recipient?.driver_phone || recipient?.phone),
+        }))
+        .filter((recipient: any) => recipient.phone.length >= 10);
+
+    if (!targetRecipients.length) {
+        res.status(400).json({ success: false, message: 'No assigned driver with a valid phone number was provided.' });
+        return;
+    }
+
+    const graphUrl = `https://graph.facebook.com/${apiVersion}/${encodeURIComponent(phoneNumberId)}/messages`;
+    const results: any[] = [];
+    for (const recipient of targetRecipients) {
+        try {
+            const response = await axios.post(graphUrl, {
+                messaging_product: 'whatsapp',
+                recipient_type: 'individual',
+                to: recipient.phone,
+                type: 'text',
+                text: { preview_url: false, body: message },
+            }, {
+                headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+                timeout: 15000,
+            });
+            results.push({ driver_id: recipient.driver_id, driver_name: recipient.driver_name, phone: recipient.phone, status: 'sent', message_id: response.data?.messages?.[0]?.id || null });
+        } catch (error: any) {
+            const apiMessage = error?.response?.data?.error?.message || error?.message || 'WhatsApp send failed';
+            results.push({ driver_id: recipient.driver_id, driver_name: recipient.driver_name, phone: recipient.phone, status: 'error', error: apiMessage });
+        }
+    }
+
+    const sent = results.filter((result) => result.status === 'sent').length;
+    await emitHearseDataChanged(req, 'hearse_whatsapp_lineup_sent', { date, sent, total: results.length });
+    res.json({ success: true, date, total: results.length, sent, results });
+});

@@ -361,7 +361,7 @@ export default function SmsLineupSidePanel({
 
         <Footer>
           <FooterButton type="button" onClick={onClose} disabled={loading}>Cancel</FooterButton>
-          <FooterButton type="button" $whatsapp onClick={onWhatsApp} disabled={loading || bookingCount === 0 || !message.trim()}><MessageCircle size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Open WhatsApp</FooterButton>
+          <FooterButton type="button" $whatsapp onClick={onWhatsApp} disabled={loading || bookingCount === 0 || !message.trim()}><MessageCircle size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Send via WhatsApp</FooterButton>
           <FooterButton type="button" $primary onClick={onSend} disabled={loading || bookingCount === 0 || !message.trim()}><Send size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />{loading ? 'Sending…' : `Send SMS to ${assignedLabel}`}</FooterButton>
         </Footer>
       </Panel>

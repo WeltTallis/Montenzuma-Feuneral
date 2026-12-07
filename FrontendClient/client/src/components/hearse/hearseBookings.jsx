@@ -399,6 +399,17 @@ const api = {
     if (!r.ok) throw new Error(data.message || 'Failed to send the SMS lineup.');
     return data;
   },
+  sendWhatsAppLineup: async ({ date, message, driverRecipients }) => {
+    const headers = { ...getAuthHeaders(), 'Content-Type': 'application/json' };
+    const r = await fetchWithCredentials(`${API_BASE_URL}/hearse-lineups/send-whatsapp`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ date, message, driver_recipients: driverRecipients || [] }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.message || 'Failed to send the WhatsApp lineup.');
+    return data;
+  },
   assignBookingLineup: async (bookingId, lineup) => {
     const headers = { ...getAuthHeaders(), 'Content-Type': 'application/json' };
     const r = await fetchWithCredentials(`${API_BASE_URL}/hearse-bookings/${encodeURIComponent(bookingId)}/lineup`, {
@@ -1455,22 +1466,32 @@ const HearseBookings = () => {
     }
   }, [smsLineupDate, smsLineupMessage, smsSelectedDriverIds, getLineupBookingsForDate, getLineupDriverRecipients]);
 
-  const openWhatsAppLineup = useCallback(() => {
+  const sendWhatsAppLineup = useCallback(async () => {
     const recipients = getLineupDriverRecipients(smsLineupDate).filter((recipient) => {
       if (!smsSelectedDriverIds.length) return true;
       const id = String(recipient.driver_id ?? recipient.driver_key ?? '');
       return smsSelectedDriverIds.includes(id);
     });
-    const phones = [...new Set(recipients.map((recipient) => String(recipient.driver_phone || '').replace(/\D/g, '')).filter(Boolean))];
-    if (!phones.length) {
+    if (!recipients.length) {
       notify.error('No assigned driver has a phone number for WhatsApp.');
       return;
     }
-    phones.forEach((phone, index) => {
-      const normalizedPhone = phone.startsWith('0') ? `254${phone.slice(1)}` : phone;
-      window.setTimeout(() => window.open(`https://wa.me/${normalizedPhone}?text=${encodeURIComponent(smsLineupMessage)}`, '_blank', 'noopener,noreferrer'), index * 250);
-    });
-    notify.success(`WhatsApp opened for ${phones.length} driver${phones.length === 1 ? '' : 's'}.`);
+    setSmsLineupLoading(true);
+    setSmsLineupResults(null);
+    try {
+      const data = await api.sendWhatsAppLineup({
+        date: smsLineupDate,
+        message: smsLineupMessage,
+        driverRecipients: recipients,
+      });
+      setSmsLineupResults(data);
+      if (data.sent === data.total) notify.success(`WhatsApp lineup sent to ${data.sent} driver${data.sent === 1 ? '' : 's'}.`);
+      else notify.error(`WhatsApp lineup sent to ${data.sent} of ${data.total} driver(s).`);
+    } catch (error) {
+      notify.error(error.message || 'Failed to send the WhatsApp lineup.');
+    } finally {
+      setSmsLineupLoading(false);
+    }
   }, [getLineupDriverRecipients, smsLineupDate, smsSelectedDriverIds, smsLineupMessage]);
 
   const closeSmsLineup = useCallback(() => { setSmsLineupOpen(false); setSmsLineupResults(null); }, []);
@@ -2710,7 +2731,7 @@ const HearseBookings = () => {
         results={smsLineupResults}
         loading={smsLineupLoading}
         onSend={sendSmsLineup}
-        onWhatsApp={openWhatsAppLineup}
+        onWhatsApp={sendWhatsAppLineup}
       />
     </Container>
   );
