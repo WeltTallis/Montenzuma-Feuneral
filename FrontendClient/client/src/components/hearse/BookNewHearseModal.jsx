@@ -898,9 +898,29 @@ export default function BookNewHearseModal({
 
     try {
       // A pencil hold may be created before it is attached to a deceased
-      // case. The booking id in the URL is sufficient; deceased_id is only
-      // included when the availability response provides one.
-      const deletePayload = deceasedIdForBooking ? { deceased_id: deceasedIdForBooking } : {};
+      // case. Always send an explicit booking/tenant payload; deceased_id is
+      // optional and is only included when the availability response has it.
+      const tenantId = resolveTenantId();
+      const tenantSlug = getTenantSlug();
+      const holdDetails = availability?.hearse || availability?.booking || availability || {};
+      const deletePayload = {
+        booking_id: String(bookingId),
+        ...(tenantId ? { tenant_id: tenantId } : {}),
+        ...(tenantSlug ? { tenant_slug: tenantSlug } : {}),
+        ...(deceasedIdForBooking ? { deceased_id: deceasedIdForBooking } : {}),
+        hearse_id: h.id,
+        hearse_name: h.hearse_name || holdDetails.hearse_name || '',
+        plate_number: h.plate_number || holdDetails.plate_number || '',
+        model: h.model || holdDetails.model || '',
+        booking_status: holdDetails.booking_status || holdDetails.status || availability?.bookingStatus || 'pencil_hold',
+        booking_date: holdDetails.booking_date || dates[0] || '',
+        booking_dates: holdDetails.booking_dates || dates,
+        client_name: holdDetails.client_name || holdDetails.client || '',
+        client_phone: holdDetails.client_phone || '',
+        from_location: holdDetails.from_location || '',
+        to_location: holdDetails.to_location || holdDetails.destination || '',
+        destination: holdDetails.destination || holdDetails.to_location || '',
+      };
       const response = await fetchWithCredentials(`${API_BASE_URL}/hearse-bookings/${encodeURIComponent(bookingId)}`, {
         method: 'DELETE',
         headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
