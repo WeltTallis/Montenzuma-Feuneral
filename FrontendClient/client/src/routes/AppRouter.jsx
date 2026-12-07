@@ -990,15 +990,13 @@ const DashboardRedirect = () => {
   );
 };
 
-// Root entry point: signed-in users go straight into the app (the deceased
-// register), everyone else gets the real HOME page instead of a login wall —
-// the landing page (and its Scanner download link at /scanner) used to be
-// unreachable because `/` always redirected to /login.
+// Root entry point: signed-in users go straight into the app; visitors are
+// sent directly to the login screen.
 const RootRedirect = () => {
   if (hasSession()) {
     return <Navigate to="/dashboard" replace />;
   }
-  return <LandingPage />;
+  return <Navigate to="/login" replace />;
 };
 
 const FleetRouteRedirect = () => {

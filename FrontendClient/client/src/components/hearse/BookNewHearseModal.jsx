@@ -426,17 +426,6 @@ const ClearSearch = styled.button`
   border:none;background:none;color:${C.muted2};cursor:pointer;font-size:.7rem;
   &:hover{color:${C.bad}}
 `;
-const HearseSuggestionList = styled.div`
-  position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;
-  padding:4px;background:#fff;border:1px solid ${C.line};border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.14);
-`;
-const HearseSuggestion = styled.button`
-  width:100%;display:flex;align-items:center;gap:.6rem;padding:.55rem .65rem;border:0;border-radius:7px;background:#fff;
-  color:${C.text};font:inherit;text-align:left;cursor:pointer;
-  &:hover,&:focus-visible{background:${C.primarySoft};outline:none;}
-  strong{display:block;font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  small{display:block;margin-top:2px;color:${C.muted2};font-size:.65rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-`;
 /* location suggestions — chips, not a dropdown */
 const SuggWrap = styled.div`
   display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.35rem;
@@ -883,10 +872,13 @@ export default function BookNewHearseModal({
     event.stopPropagation();
     const bookingId = availability?.bookingId
       || availability?.booking_id
+      || availability?.booking?.id
+      || availability?.booking?.booking_id
       || availability?.hearse?.booking_id
       || availability?.hearse?.bookingId;
-    const deceasedIdForBooking = availability?.deceasedId
+    let deceasedIdForBooking = availability?.deceasedId
       || availability?.deceased_id
+      || availability?.booking?.deceased_id
       || availability?.hearse?.deceased_id;
     if (!bookingId) {
       if (showToast) showToast('This hold cannot be removed because its booking details are unavailable.', 'error');
@@ -905,10 +897,30 @@ export default function BookNewHearseModal({
     if (!result.isConfirmed) return;
 
     try {
+      // Availability rows from older hearse-service deployments may contain
+      // the booking id but omit deceased_id. The deployed DELETE contract
+      // still requires deceased_id, so resolve the authoritative booking row
+      // before sending the delete request instead of sending an empty body.
+      if (!deceasedIdForBooking) {
+        const bookingsResponse = await fetchWithCredentials(
+          `${API_BASE_URL}/hearse-bookings?status=all`,
+          { headers: getAuthHeaders() }
+        );
+        const bookingsPayload = await bookingsResponse.json().catch(() => ({}));
+        const matchingBooking = (Array.isArray(bookingsPayload?.bookings) ? bookingsPayload.bookings : [])
+          .find((booking) => String(booking?.booking_id || booking?.id) === String(bookingId));
+        deceasedIdForBooking = matchingBooking?.deceased_id || matchingBooking?.deceasedId || '';
+      }
+
+      if (!deceasedIdForBooking) {
+        throw new Error('This hold has no deceased case attached, so it cannot be removed by the current booking service.');
+      }
+
+      const deletePayload = { deceased_id: deceasedIdForBooking };
       const response = await fetchWithCredentials(`${API_BASE_URL}/hearse-bookings/${encodeURIComponent(bookingId)}`, {
         method: 'DELETE',
         headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify(deceasedIdForBooking ? { deceased_id: deceasedIdForBooking } : {}),
+        body: JSON.stringify(deletePayload),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || `HTTP ${response.status}`);
@@ -942,23 +954,6 @@ export default function BookNewHearseModal({
       .sort(sortByName);
     return list;
   }, [hearses, hasD, hearseSearch]);
-
-  const hearseSuggestions = useMemo(() => {
-    const query = hearseSearch.trim().toLowerCase();
-    if (!query) return [];
-    return (hearses || [])
-      .map((hearse) => {
-        const name = hearse.hearse_name || 'Unnamed Hearse';
-        const plate = hearse.plate_number || hearse.number_plate || '';
-        const model = hearse.model || '';
-        const haystack = [name, plate, model].join(' ').toLowerCase();
-        const startsWith = [name, plate, model].some((value) => String(value).toLowerCase().startsWith(query));
-        return { hearse, name, plate, model, haystack, startsWith };
-      })
-      .filter((item) => item.haystack.includes(query))
-      .sort((a, b) => Number(b.startsWith) - Number(a.startsWith) || a.name.localeCompare(b.name))
-      .slice(0, 6);
-  }, [hearses, hearseSearch]);
 
   const selHearse = (hearses || []).find(x => String(x.id) === String(form.hearse_id)) || {};
   const selBlocked = (() => {
@@ -1175,30 +1170,12 @@ export default function BookNewHearseModal({
                 value={hearseSearch}
                 onChange={(e) => setHearseSearch(e.target.value)}
                 aria-label="Search hearses"
-                aria-autocomplete="list"
+                aria-autocomplete="none"
               />
               {hearseSearch && (
                 <ClearSearch type="button" onClick={() => setHearseSearch('')} aria-label="Clear search">
                   <X size={12} />
                 </ClearSearch>
-              )}
-              {hearseSuggestions.length > 0 && (
-                <HearseSuggestionList role="listbox" aria-label="Hearse suggestions">
-                  {hearseSuggestions.map(({ hearse, name, plate, model }) => (
-                    <HearseSuggestion
-                      key={hearse.id}
-                      type="button"
-                      role="option"
-                      onClick={() => setHearseSearch(plate || name)}
-                    >
-                      <Search size={14} color={C.primary} />
-                      <span style={{ minWidth: 0 }}>
-                        <strong>{name}</strong>
-                        <small>{[plate, model].filter(Boolean).join(' · ') || 'No plate or model listed'}</small>
-                      </span>
-                    </HearseSuggestion>
-                  ))}
-                </HearseSuggestionList>
               )}
             </SearchWrap>
 
