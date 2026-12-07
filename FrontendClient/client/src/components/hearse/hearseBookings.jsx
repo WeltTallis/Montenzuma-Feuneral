@@ -879,14 +879,14 @@ const DetailValue = styled.div`
 const ModalOverlay = styled.div`position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:99999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px);padding:1rem;`;
 const ModalBox = styled.div`background:${COLORS.white};border-radius:${COLORS.radius};width:460px;max-width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,0.15);animation:${fadeIn}0.15s ease-out;`;
 const SmsPanelOverlay = styled(ModalOverlay)`justify-content:flex-end;align-items:stretch;padding:0;background:rgba(15,23,42,.48);`;
-const SmsPanel = styled.div`width:min(900px,100vw);height:100%;max-height:100vh;overflow:auto;background:${COLORS.white};box-shadow:-18px 0 45px rgba(15,23,42,.22);animation:${fadeIn}.2s ease-out;display:flex;flex-direction:column;`;
+const SmsPanel = styled.div`width:min(1180px,100vw);height:100%;max-height:100vh;overflow:auto;background:${COLORS.white};box-shadow:-18px 0 45px rgba(15,23,42,.22);animation:${fadeIn}.2s ease-out;display:flex;flex-direction:column;`;
 const ModalHead = styled.div`padding:1.35rem 1.75rem;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,${COLORS.accentHover},${COLORS.accent});border-radius:${COLORS.radius} ${COLORS.radius} 0 0;`;
 const ModalBody = styled.div`padding:1.25rem;`;
-const SmsPanelBody = styled(ModalBody)`padding:1.5rem 1.75rem 1.75rem;display:flex;flex-direction:column;gap:1rem;flex:1;`;
-const SmsPanelGrid = styled.div`display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,.75fr);gap:1rem;align-items:start;@media (max-width:760px){grid-template-columns:1fr;}`;
-const SmsPanelCard = styled.section`border:1px solid ${COLORS.border};border-radius:14px;background:${COLORS.white};padding:1rem;box-shadow:0 8px 24px rgba(15,23,42,.05);`;
-const SmsMessageEditor = styled.textarea`width:100%;min-height:390px;padding:1.1rem;border:1px solid ${COLORS.border};border-radius:12px;font-size:.95rem;line-height:1.6;color:${COLORS.text};background:#fbfcfd;outline:none;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;box-sizing:border-box;&:focus{border-color:${COLORS.accent};box-shadow:0 0 0 3px rgba(61,79,71,.12);}&:disabled{cursor:not-allowed;}`;
-const SmsDriverList = styled.div`max-height:390px;overflow-y:auto;border:1px solid ${COLORS.border};border-radius:12px;background:#fbfcfd;padding:.65rem;`;
+const SmsPanelBody = styled(ModalBody)`padding:2rem 2.25rem 2.25rem;display:flex;flex-direction:column;gap:1.25rem;flex:1;`;
+const SmsPanelGrid = styled.div`display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,.9fr);gap:1.25rem;align-items:start;@media (max-width:760px){grid-template-columns:1fr;}`;
+const SmsPanelCard = styled.section`border:1px solid ${COLORS.border};border-radius:14px;background:${COLORS.white};padding:1.25rem;box-shadow:0 8px 24px rgba(15,23,42,.05);`;
+const SmsMessageEditor = styled.textarea`width:100%;min-height:520px;padding:1.25rem;border:1px solid ${COLORS.border};border-radius:12px;font-size:1rem;line-height:1.65;color:${COLORS.text};background:#fbfcfd;outline:none;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;box-sizing:border-box;&:focus{border-color:${COLORS.accent};box-shadow:0 0 0 3px rgba(61,79,71,.12);}&:disabled{cursor:not-allowed;}`;
+const SmsDriverList = styled.div`max-height:520px;overflow-y:auto;border:1px solid ${COLORS.border};border-radius:12px;background:#fbfcfd;padding:.65rem;`;
 const SmsDriverOption = styled.label`display:flex;align-items:flex-start;gap:.65rem;padding:.75rem .55rem;border-bottom:1px solid ${COLORS.border};cursor:pointer;font-size:.85rem;&:last-child{border-bottom:0;}&:hover{background:${COLORS.white};border-radius:8px;}input{width:18px;height:18px;margin-top:2px;accent-color:${COLORS.accent};}`;
 const ModalFoot = styled.div`display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;border-top:1px solid ${COLORS.border};padding-top:1rem;`;
 const ModalInput = styled.input`width:100%;padding:0.5rem 0.75rem;border:1px solid ${COLORS.border};border-radius:${COLORS.radiusSm};font-size:0.8125rem;color:${COLORS.text};background:${COLORS.white};outline:none;box-sizing:border-box;&::placeholder{color:${COLORS.textSecondary}}&:focus{border-color:${COLORS.accent};box-shadow:0 0 0 2px rgba(61,79,71,0.1);}`;
@@ -1379,12 +1379,19 @@ const HearseBookings = () => {
       } catch {
         dates = [];
       }
-      if (dates.length === 0) {
-        dates = [b.booking_date, b.estimated_departure_time, b.from_timestamp, b.start_time, b.date].filter(Boolean);
-      }
+      // Keep the legacy single-date fields as fallbacks even when a booking
+      // has a malformed or incomplete booking_dates value.
+      dates = [
+        ...dates,
+        b.booking_date,
+        b.estimated_departure_time,
+        b.from_timestamp,
+        b.start_time,
+        b.date,
+      ].filter(Boolean);
       return dates.some((d) => normalizeBookingDate(d) === normalizeBookingDate(date));
     });
-    return dayBookings;
+    return dayBookings.filter((booking) => !['cancelled', 'completed'].includes(String(booking.status || '').toLowerCase()));
   }, [bookings]);
 
   const buildLineupMessage = useCallback((date) => {
@@ -1417,6 +1424,13 @@ const HearseBookings = () => {
     setSmsSelectedDriverIds([]);
     setSmsLineupOpen(true);
   }, [buildLineupMessage, selectedDate]);
+
+  // Refresh the generated preview after booking/driver data is reloaded. This
+  // is important when a driver is assigned from the booking drawer while the
+  // SMS panel is already open.
+  useEffect(() => {
+    if (smsLineupOpen) setSmsLineupMessage(buildLineupMessage(smsLineupDate));
+  }, [smsLineupOpen, smsLineupDate, bookings, buildLineupMessage]);
 
   const getLineupDriverRecipients = useCallback((date) => {
     const assigned = getLineupBookingsForDate(date).filter((booking) => (
