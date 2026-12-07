@@ -1,5 +1,26 @@
 # Restpoint R2 backups
 
+## Make commands
+
+From the repository root:
+
+```sh
+make -C ops/backup backup
+make -C ops/backup verify
+make -C ops/backup install-systemd
+make -C ops/backup status
+make -C ops/backup logs
+```
+
+Restore all databases and uploads only with an explicit confirmation:
+
+```sh
+make -C ops/backup restore BACKUP_STAMP=20261117T020000Z CONFIRM_RESTORE=YES
+```
+
+Use `restore-local` instead of `restore` for a snapshot already stored under
+`/opt/backups/restpoint`.
+
 The scripts back up the complete `/opt/storage/uploads` tree, MariaDB, and the
 `mpesa-postgres` and `insurance-postgres` databases to Cloudflare R2 through
 its S3-compatible endpoint. Cloudflare Tunnel is not required for the R2 API.

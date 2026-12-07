@@ -5,6 +5,8 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
-WorkingDirectory=/opt/restpoint
+WorkingDirectory=/opt/Montenzuma-Feuneral
 EnvironmentFile=/etc/restpoint/backup.env
-ExecStart=/opt/restpoint/ops/backup/backup-to-r2.sh
+Environment=COMPOSE_FILE=/opt/Montenzuma-Feuneral/docker-compose.prod.yml
+Environment=BACKUP_DIR=/opt/backups/restpoint
+ExecStart=/opt/Montenzuma-Feuneral/ops/backup/backup-to-r2.sh
