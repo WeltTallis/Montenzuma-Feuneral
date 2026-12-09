@@ -11,7 +11,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chart, registerables } from 'chart.js';
 import api from '../api/client';
 import env from '../utils/config/env';
-import { useNavigate } from 'react-router-dom';
 import './monitor.css';
 
 Chart.register(...registerables);
@@ -136,7 +135,6 @@ export default function RestPointOsMonitor() {
   const [maintenance, setMaintenance] = useState({
     enabled: false, reason: '', updatedAt: '', updatedBy: '',
   });
-  const navigate = useNavigate();
   const [activeSessions, setActiveSessions] = useState(null);
   const [activeSessionsLoading, setActiveSessionsLoading] = useState(true);
   const [activeSessionsError, setActiveSessionsError] = useState(null);
@@ -611,90 +609,18 @@ export default function RestPointOsMonitor() {
         </div>
       </header>
 
-      {/* ── Maintenance mode: show the under-maintenance page instead of the dashboard ── */}
-      {maintenance.enabled && (
-        <div className="rpm-maintenance rpm-span-4">
-          <div className="rpm-maint-body">
-            <div className="rpm-maint-icon" aria-hidden="true">
-              <svg viewBox="0 0 132 132" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="66" cy="66" r="62" fill="none" stroke="#1F2326" strokeWidth="2" />
-                <g className="rpm-gear-outer">
-                  <g fill="#ff3b3b">
-                    <rect x="63" y="6" width="6" height="14" rx="1.5" />
-                    <rect x="63" y="112" width="6" height="14" rx="1.5" />
-                    <rect x="6" y="63" width="14" height="6" rx="1.5" />
-                    <rect x="112" y="63" width="14" height="6" rx="1.5" />
-                    <g transform="rotate(45 66 66)">
-                      <rect x="63" y="6" width="6" height="14" rx="1.5" />
-                      <rect x="63" y="112" width="6" height="14" rx="1.5" />
-                      <rect x="6" y="63" width="14" height="6" rx="1.5" />
-                      <rect x="112" y="63" width="14" height="6" rx="1.5" />
-                    </g>
-                  </g>
-                  <circle cx="66" cy="66" r="40" fill="none" stroke="#ff3b3b" strokeWidth="3" />
-                </g>
-                <g className="rpm-gear-inner">
-                  <g fill="#FAF8F4">
-                    <rect x="64" y="38" width="4" height="10" rx="1" />
-                    <rect x="64" y="84" width="4" height="10" rx="1" />
-                    <rect x="38" y="64" width="10" height="4" rx="1" />
-                    <rect x="84" y="64" width="10" height="4" rx="1" />
-                    <g transform="rotate(45 66 66)">
-                      <rect x="64" y="38" width="4" height="10" rx="1" />
-                      <rect x="64" y="84" width="4" height="10" rx="1" />
-                      <rect x="38" y="64" width="10" height="4" rx="1" />
-                      <rect x="84" y="64" width="10" height="4" rx="1" />
-                    </g>
-                  </g>
-                  <circle cx="66" cy="66" r="22" fill="none" stroke="#FAF8F4" strokeWidth="2.5" />
-                </g>
-                <circle cx="66" cy="66" r="5" fill="#ff3b3b" />
-              </svg>
-            </div>
-            <p className="rpm-maint-eyebrow">Scheduled Maintenance</p>
-            <h1 className="rpm-maint-heading">We're currently performing maintenance.</h1>
-            <div className="rpm-maint-subtitle">
-              <p>
-                We're sorry for the interruption — <strong>your account and data are safe and sound.</strong>
-                Thank you for your patience while we sort things out.
-              </p>
-              {maintenance.reason && (
-                <p>Reason: {maintenance.reason}</p>
-              )}
-              <p>
-                Regular API traffic is paused while maintenance mode is on. Only this monitor and health
-                checks remain reachable.
-              </p>
-            </div>
-            <div className="rpm-maint-updated">
-              Maintenance enabled <strong>{maintenance.updatedBy || '—'}</strong>{' '}
-              {maintenance.updatedAt ? `at ${new Date(maintenance.updatedAt).toLocaleString()}` : ''}
-            </div>
-            <div className="rpm-maint-actions">
-              <button
-                className="rpm-maint-btn rpm-maint-btn-disable"
-                onClick={() => toggleMaintenance(false)}
-                disabled={refreshing}
-              >
-                {refreshing ? 'Disabling…' : 'Disable maintenance mode'}
-              </button>
-              <button
-                className="rpm-maint-btn rpm-maint-btn-refresh"
-                onClick={() => load(true)}
-              >
-                Refresh
-              </button>
-            </div>
+      <div className="rpm-grid">
+        {error && (
+          <div className="rpm-banner rpm-span-4" style={{ margin: 0 }}>{error}</div>
+        )}
+        {maintenance.enabled && (
+          <div className="rpm-banner rpm-span-4" style={{ margin: 0 }}>
+            MAINTENANCE MODE IS ON{maintenance.reason ? ` — ${maintenance.reason}` : ''}.
+            Regular API traffic is paused; only this monitor and health checks remain reachable.
           </div>
-        </div>
-      )}
-      {!maintenance.enabled && (
-        <div className="rpm-grid">
-          {error && (
-            <div className="rpm-banner rpm-span-4" style={{ margin: 0 }}>{error}</div>
-          )}
+        )}
 
-          <div className="rpm-card rpm-span-4">
+        <div className="rpm-card rpm-span-4">
           <div className="rpm-card-head">
             <h2>Currently Signed In</h2>
             <span className="label">
