@@ -45,6 +45,33 @@ func (c *HostPinnacleClient) SendSMS(ctx context.Context, recipient, message str
 	if recipient == "" { return nil, fmt.Errorf("recipient phone number is required") }
 	if strings.TrimSpace(message) == "" { return nil, fmt.Errorf("message is required") }
 
+	return c.sendHostPinnacle(ctx, recipient, message)
+}
+
+// SendSMSBatch sends SMS to multiple comma-separated mobile numbers in a single HostPinnacle API call.
+// recipients can contain one or more phone numbers (comma-separated or as a slice).
+func (c *HostPinnacleClient) SendSMSBatch(ctx context.Context, recipients []string, message string) (*HostPinnacleResponse, error) {
+	if c == nil { return nil, fmt.Errorf("HostPinnacle client is not configured") }
+	if c.SenderID == "" { return nil, fmt.Errorf("HOSTPINNACLE_SENDER_ID is required") }
+	if len(recipients) == 0 { return nil, fmt.Errorf("at least one recipient phone number is required") }
+	if strings.TrimSpace(message) == "" { return nil, fmt.Errorf("message is required") }
+
+	// Normalize each recipient and join with commas for HostPinnacle batch API
+	normalized := make([]string, 0, len(recipients))
+	for _, r := range recipients {
+		n := normalizePhoneNumber(r)
+		if n != "" {
+			normalized = append(normalized, n)
+		}
+	}
+	if len(normalized) == 0 { return nil, fmt.Errorf("no valid recipient phone numbers provided") }
+
+	recipient := strings.Join(normalized, ",")
+	return c.sendHostPinnacle(ctx, recipient, message)
+}
+
+// sendHostPinnacle performs the actual HTTP request to HostPinnacle API.
+func (c *HostPinnacleClient) sendHostPinnacle(ctx context.Context, recipient, message string) (*HostPinnacleResponse, error) {
 	form := url.Values{"sendMethod": {"quick"}, "mobile": {recipient}, "msg": {message}, "senderid": {c.SenderID}, "msgType": {"text"}, "duplicatecheck": {"true"}, "output": {"json"}}
 	if c.APIKey == "" {
 		if c.UserID == "" || c.Password == "" { return nil, fmt.Errorf("configure HOSTPINNACLE_API_KEY or HOSTPINNACLE_USER_ID and HOSTPINNACLE_PASSWORD") }
@@ -73,6 +100,7 @@ func (c *HostPinnacleClient) SendSMS(ctx context.Context, recipient, message str
 func normalizePhoneNumber(phone string) string {
 	phone = strings.TrimSpace(phone)
 	phone = strings.ReplaceAll(phone, " ", "")
+	phone = strings.ReplaceAll(phone, "-", "")
 	phone = strings.TrimPrefix(phone, "+")
 	if strings.HasPrefix(phone, "07") && len(phone) == 10 { phone = "254" + phone[1:] }
 	return phone

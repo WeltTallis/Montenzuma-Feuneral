@@ -19,6 +19,7 @@ import FinancialsTab from './FinancialsTab';
 import DocumentsTab from './DocumentsTab';
 import OverviewTab from './OverviewTab';
 import BookingsTab from './BookingsTab';
+import EmbalmingConsentTab from './EmbalmingConsentTab';
 import ReleaseTab from './ReleaseTab';
 import axios from 'axios';
 
@@ -240,6 +241,7 @@ const TABS = [
   { key: 'financials', label: 'Financials' },
   { key: 'docs', label: 'Documents' },
   { key: 'bookings', label: 'Bookings' },
+  { key: 'embalming_consent', label: 'Embalming Consent' },
 ];
 
 const DeceasedDetailPage = () => {
@@ -717,6 +719,10 @@ const DeceasedDetailPage = () => {
 
               <TabPane $active={activeTab === 'bookings'}>
                 <BookingsTab deceased={{ ...deceased, deceased_id: documentDeceasedId }} nextOfKin={nextOfKin} />
+              </TabPane>
+
+              <TabPane $active={activeTab === 'embalming_consent'}>
+                <EmbalmingConsentTab deceased={deceased} deceasedId={deceasedId} branchSlug={profileBranchSlug} />
               </TabPane>
             </TabContent>
           </MainContent>

@@ -54,6 +54,7 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"status": "ok", "service": "sms-service", "provider": "hostpinnacle"})
 	})
 	r.POST("/send-sms", handler.sendSMS)
+	r.POST("/send-sms-batch", handler.sendSMSBatch)
 	r.POST("/send-monthly-reminders", handler.sendMonthlyReminders)
 
 	port := os.Getenv("PORT")
@@ -103,6 +104,52 @@ func (h *Handler) sendSMS(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, resp)
+}
+
+type SMSBatchRequestBody struct {
+	Recipients []string `json:"recipients" binding:"required"`
+	Message    string   `json:"message" binding:"required"`
+}
+
+func (h *Handler) sendSMSBatch(c *gin.Context) {
+	var reqBody SMSBatchRequestBody
+	if err := c.ShouldBindJSON(&reqBody); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid request body", "details": err.Error(),
+		})
+		return
+	}
+	if len(reqBody.Recipients) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "at least one recipient is required"})
+		return
+	}
+	if strings.TrimSpace(reqBody.Message) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "message is required"})
+		return
+	}
+
+	if h.Client == nil {
+		log.Printf("[MOCK SMS BATCH] To: %v | Message: %s", reqBody.Recipients, reqBody.Message)
+		c.JSON(http.StatusOK, gin.H{"status": "simulated", "numbers": reqBody.Recipients, "count": len(reqBody.Recipients)})
+		return
+	}
+
+	resp, err := h.Client.SendSMSBatch(c.Request.Context(), reqBody.Recipients, reqBody.Message)
+	if err != nil {
+		log.Printf("[SMS BATCH ERROR] Failed to send to %v: %v", reqBody.Recipients, err)
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":   "Failed to send batch SMS",
+			"details": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":   "sent",
+		"count":    len(reqBody.Recipients),
+		"recipients": reqBody.Recipients,
+		"data":     resp,
+	})
 }
 
 type ReminderItem struct {
