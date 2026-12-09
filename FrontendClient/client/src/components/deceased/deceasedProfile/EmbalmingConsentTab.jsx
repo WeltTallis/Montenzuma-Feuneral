@@ -120,24 +120,23 @@ const EmbalmingConsentTab = ({ deceased, deceasedId, refreshVersion = 0, branchS
   const admissionNumber = d.admission_number || d.admission_no || deceasedId;
   const deceasedName = d.full_name || d.name_of_deceased || d.name || d.fullname || '';
   const [consentData, setConsentData] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     const fetchConsentDetails = async () => {
       if (!deceasedId) return;
-      setIsLoading(true);
       const headers = { ...getTenantHeaders(branchSlug) };
 
       try {
         const response = await api.get(`/embalming/by-deceased/${encodeURIComponent(deceasedId)}`, { headers });
         if (response.data?.success && response.data?.data) {
           if (!cancelled) setConsentData(response.data.data);
-          setIsLoading(false);
           return;
         }
-      } catch { }
+      } catch (_err) {
+        // Fall through to checking deceased record embalmed status
+      }
 
       if (!cancelled) {
         const embalmed = isEnabledFlag(d.admission_status === 'embalmed') || isEnabledFlag(d.embalmed);
@@ -154,7 +153,6 @@ const EmbalmingConsentTab = ({ deceased, deceasedId, refreshVersion = 0, branchS
           place_of_death: d.place_of_death || '',
           is_embalmed: true,
         } : null);
-        setIsLoading(false);
       }
     };
 
@@ -168,31 +166,40 @@ const EmbalmingConsentTab = ({ deceased, deceasedId, refreshVersion = 0, branchS
     <>
       {isEmbalmed ? (
         <div style={{
-          display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
-          padding: '12px 16px', marginBottom: 24, borderRadius: 8,
-          background: C.successBg || '#ecfdf5', border: `1px solid ${C.success || '#059669'}44`,
+          display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
+          padding: '16px 20px', marginBottom: 24, borderRadius: 10,
+          background: C.successBg || '#ecfdf5', border: `2px solid ${C.success || '#059669'}`,
+          boxShadow: `0 2px 8px ${(C.success || '#059669')}22`,
         }}>
-          <i className="fas fa-flask" style={{ color: C.success || '#059669', fontSize: 18 }}></i>
+          <div style={{ fontSize: 34, lineHeight: 1 }}>✓</div>
           <div style={{ flex: 1, minWidth: 200 }}>
-            <div style={{ fontWeight: 700, color: C.success || '#059669', fontSize: 14 }}>
-              EMBALMING CONSENT RECORDED{consentData?.id ? ` — ${consentData.id}` : ''}
+            <div style={{ fontWeight: 800, color: C.success || '#059669', fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.05em }}>
+              EMBALMING CONSENT RECORDED
             </div>
-            <div style={{ fontSize: 12, color: C.gray }}>
+            <div style={{ fontSize: 13, color: C.gray, marginTop: 4 }}>
               {consentData?.consent_date
                 ? `Body embalmed on ${formatDate(calendarDateValue(consentData.consent_date))}`
                 : 'Embalming consent has been recorded for this deceased.'}
+            </div>
+            <div style={{ marginTop: 8, fontSize: 12, color: C.gray }}>
+              Admission: {admissionNumber || '—'} &bull; Deceased: {deceasedName || '—'}
             </div>
           </div>
         </div>
       ) : (
         <div style={{
-          display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
-          padding: '12px 16px', marginBottom: 24, borderRadius: 8,
-          background: C.bgField || '#f7f7f5', border: `1px solid ${C.borderLight || '#e0e0e0'}`,
+          display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
+          padding: '16px 20px', marginBottom: 24, borderRadius: 10,
+          background: '#fbfbfb', border: `2px dashed ${C.borderLight || '#e0e0e0'}`,
         }}>
-          <i className="fas fa-flask" style={{ color: C.gray, fontSize: 16 }}></i>
-          <div style={{ flex: 1, minWidth: 200, fontSize: 13, color: C.gray }}>
-            No embalming consent has been recorded for this deceased yet.
+          <div style={{ fontSize: 30, lineHeight: 1, opacity: 0.5 }}>○</div>
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <div style={{ fontWeight: 700, color: '#1a1a1a', fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.05em }}>
+              NO EMBALMING CONSENT RECORDED
+            </div>
+            <div style={{ fontSize: 13, color: C.gray, marginTop: 4 }}>
+              This deceased has not been embalmed yet. Use the button below to open the consent form.
+            </div>
           </div>
         </div>
       )}
@@ -287,15 +294,18 @@ const EmbalmingConsentTab = ({ deceased, deceasedId, refreshVersion = 0, branchS
       </DetailGrid>
 
       {!isEmbalmed && (
-        <div style={{ marginTop: 24, padding: 16, borderRadius: 8, border: `1px dashed ${C.borderLight || '#e0e0e0'}`, background: C.bgField || '#f7f7f5' }}>
-          <SectionHead $mt0><span>04</span> Record Embalming Consent</SectionHead>
-          <p style={{ fontSize: 13, color: C.gray, marginBottom: 12 }}>
-            To record embalming consent for this deceased, use the Embalming Consent form
-            from the reception portal or create a new embalming record.
+        <div style={{ marginTop: 24, padding: 16, borderRadius: 8, border: `2px solid ${C.borderLight || '#e0e0e0'}`, background: C.bgField || '#f7f7f5' }}>
+          <SectionHead $mt0 style={{ color: '#1a1a1a' }}><span>04</span> Record Embalming Consent</SectionHead>
+          <p style={{ fontSize: 13, color: C.gray, marginBottom: 16 }}>
+            No embalming consent has been recorded for this deceased yet. Open the Embalming Consent form to authorize and record embalming.
           </p>
           <Btn $primary onClick={() => {
-            window.open('/embalming-consent', '_blank');
-          }}>
+            const tenantSlug = localStorage.getItem('tenantSlug') || sessionStorage.getItem('tenantSlug') || '';
+            const url = tenantSlug
+              ? `/${tenantSlug}/embalming-consent?adm=${encodeURIComponent(admissionNumber || deceasedId || '')}`
+              : `/embalming-consent?adm=${encodeURIComponent(admissionNumber || deceasedId || '')}`;
+            window.open(url, '_blank');
+          }} style={{ width: '100%' }}>
             <i className="fas fa-flask" style={{ fontSize: 12, marginRight: 6 }}></i>
             Open Embalming Consent Form
           </Btn>
