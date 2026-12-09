@@ -173,7 +173,7 @@ const EmbalmingConsentTab = ({ deceased, deceasedId, refreshVersion = 0, branchS
         }}>
           <div style={{ fontSize: 34, lineHeight: 1 }}>✓</div>
           <div style={{ flex: 1, minWidth: 200 }}>
-            <div style={{ fontWeight: 800, color: C.success || '#059669', fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.05em }}>
+            <div style={{ fontWeight: 800, color: C.success || '#059669', fontSize: 15, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               EMBALMING CONSENT RECORDED
             </div>
             <div style={{ fontSize: 13, color: C.gray, marginTop: 4 }}>
@@ -194,7 +194,7 @@ const EmbalmingConsentTab = ({ deceased, deceasedId, refreshVersion = 0, branchS
         }}>
           <div style={{ fontSize: 30, lineHeight: 1, opacity: 0.5 }}>○</div>
           <div style={{ flex: 1, minWidth: 200 }}>
-            <div style={{ fontWeight: 700, color: '#1a1a1a', fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.05em }}>
+            <div style={{ fontWeight: 700, color: '#1a1a1a', fontSize: 15, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               NO EMBALMING CONSENT RECORDED
             </div>
             <div style={{ fontSize: 13, color: C.gray, marginTop: 4 }}>
