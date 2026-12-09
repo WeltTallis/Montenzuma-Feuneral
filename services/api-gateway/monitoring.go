@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -222,6 +223,10 @@ func (g *Gateway) monitoringReport() map[string]any {
 			"queues":    []any{},
 			"totals":    map[string]uint64{},
 		},
+		// Current maintenance-mode state. The frontend toggles this through
+		// POST /monitoring/maintenance; while it is on the gateway blocks
+		// every request except /health and /monitoring*.
+		"maintenanceMode": g.maintenanceStatusLocked(),
 		"logsStore": map[string]any{
 			"lokiConfigured": false,
 			"lokiUrl":        nil,
@@ -415,6 +420,59 @@ func summarizeSlowRequests(logs []monitorLogEntry) map[string]any {
 		"byService":   byService,
 		"slowest":     slowest,
 	}
+}
+
+// maintenanceStatus returns the current maintenance-mode snapshot.
+func (g *Gateway) maintenanceStatus() map[string]any {
+	g.monitorMu.RLock()
+	defer g.monitorMu.RUnlock()
+	return g.maintenanceStatusLocked()
+}
+
+// maintenanceStatusLocked returns the current maintenance-mode snapshot.
+// The caller must hold g.monitorMu.
+func (g *Gateway) maintenanceStatusLocked() map[string]any {
+	return map[string]any{
+		"enabled":    g.maintenanceMode,
+		"reason":     g.maintenanceReason,
+		"updatedAt":  g.maintenanceAt.UTC().Format(time.RFC3339Nano),
+		"updatedBy":  g.maintenanceBy,
+	}
+}
+
+// handleMaintenanceToggle enables or disables maintenance mode. Only
+// administrators may call it. The body is {"enabled": bool, "reason?": string}.
+func (g *Gateway) handleMaintenanceToggle(recorder *statusRecorder, r *http.Request) {
+	id := g.verifyIdentity(r)
+
+	var req struct {
+		Enabled bool   `json:"enabled"`
+		Reason  string `json:"reason"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(recorder, http.StatusBadRequest, map[string]any{
+			"success":  false,
+			"message":  "Invalid request body",
+			"requestId": r.Header.Get("X-Request-ID"),
+		})
+		return
+	}
+
+	g.monitorMu.Lock()
+	g.maintenanceMode = req.Enabled
+	if req.Enabled {
+		g.maintenanceReason = strings.TrimSpace(req.Reason)
+	} else {
+		g.maintenanceReason = ""
+	}
+	g.maintenanceAt = time.Now().UTC()
+	g.maintenanceBy = id.UserID
+	g.monitorMu.Unlock()
+
+	writeJSON(recorder, http.StatusOK, map[string]any{
+		"success": true,
+		"data":    g.maintenanceStatus(),
+	})
 }
 
 func cloneRequestCounts(source map[string]uint64) map[string]uint64 {

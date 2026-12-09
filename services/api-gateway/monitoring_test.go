@@ -145,3 +145,145 @@ func TestMonitoringRequiresAdministrator(t *testing.T) {
 		t.Fatalf("staff status = %d, want 403", forbidden.Code)
 	}
 }
+
+func TestMaintenanceModeCanBeToggled(t *testing.T) {
+	const secret = "maintenance-toggle-test-secret"
+	gateway := &Gateway{
+		config: Config{JWTSecret: []byte(secret)},
+		logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		identity: newIdentityCache(),
+	}
+	adminToken := testToken(t, map[string]any{"userId": "admin-1", "role": "admin"}, []byte(secret))
+
+	post := func(enabled bool, reason string) *httptest.ResponseRecorder {
+		body := fmt.Sprintf(`{"enabled":%v,"reason":%q}`, enabled, reason)
+		req := httptest.NewRequest(http.MethodPost, "/monitoring/maintenance", strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+adminToken)
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		gateway.ServeHTTP(rec, req)
+		return rec
+	}
+
+	enabled := post(true, "scheduled database maintenance")
+	if enabled.Code != http.StatusOK {
+		t.Fatalf("enable maintenance status = %d, want 200: %s", enabled.Code, enabled.Body.String())
+	}
+	var on struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Enabled bool   `json:"enabled"`
+			Reason  string `json:"reason"`
+			UpdatedBy string `json:"updatedBy"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(enabled.Body.Bytes(), &on); err != nil {
+		t.Fatal(err)
+	}
+	if !on.Success || !on.Data.Enabled || on.Data.Reason != "scheduled database maintenance" || on.Data.UpdatedBy != "admin-1" {
+		t.Fatalf("maintenance on = %+v, want enabled with reason and admin-1", on.Data)
+	}
+
+	// The monitoring report must reflect maintenance mode.
+	reportReq := httptest.NewRequest(http.MethodGet, "/monitoring", nil)
+	reportReq.Header.Set("Authorization", "Bearer "+adminToken)
+	reportRec := httptest.NewRecorder()
+	gateway.ServeHTTP(reportRec, reportReq)
+	if reportRec.Code != http.StatusOK {
+		t.Fatalf("monitoring report status = %d, want 200", reportRec.Code)
+	}
+	var report struct {
+		Data struct {
+			MaintenanceMode struct {
+				Enabled bool `json:"enabled"`
+			} `json:"maintenanceMode"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(reportRec.Body.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	if !report.Data.MaintenanceMode.Enabled {
+		t.Fatalf("monitoring report maintenanceMode.enabled = %v, want true", report.Data.MaintenanceMode.Enabled)
+	}
+
+	off := post(false, "")
+	if off.Code != http.StatusOK {
+		t.Fatalf("disable maintenance status = %d, want 200: %s", off.Code, off.Body.String())
+	}
+	var offState struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Enabled bool `json:"enabled"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(off.Body.Bytes(), &offState); err != nil {
+		t.Fatal(err)
+	}
+	if offState.Data.Enabled {
+		t.Fatalf("maintenance off = %+v, want disabled", offState.Data)
+	}
+}
+
+func TestMaintenanceModeRequiresAdministrator(t *testing.T) {
+	const secret = "maintenance-admin-test-secret"
+	gateway := &Gateway{
+		config: Config{JWTSecret: []byte(secret)},
+		logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		identity: newIdentityCache(),
+	}
+	body := strings.NewReader(`{"enabled":true}`)
+
+	unauthenticated := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/monitoring/maintenance", body)
+	req.Header.Set("Content-Type", "application/json")
+	gateway.ServeHTTP(unauthenticated, req)
+	if unauthenticated.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated status = %d, want 401", unauthenticated.Code)
+	}
+
+	staffToken := testToken(t, map[string]any{"userId": "staff-1", "role": "staff"}, []byte(secret))
+	staffReq := httptest.NewRequest(http.MethodPost, "/monitoring/maintenance", body)
+	staffReq.Header.Set("Authorization", "Bearer "+staffToken)
+	staffReq.Header.Set("Content-Type", "application/json")
+	staffRec := httptest.NewRecorder()
+	gateway.ServeHTTP(staffRec, staffReq)
+	if staffRec.Code != http.StatusForbidden {
+		t.Fatalf("staff status = %d, want 403", staffRec.Code)
+	}
+}
+
+func TestMaintenanceModeBlocksNonMonitoringRequests(t *testing.T) {
+	const secret = "maintenance-block-test-secret"
+	gateway := &Gateway{
+		config: Config{JWTSecret: []byte(secret)},
+		logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		identity: newIdentityCache(),
+		maintenanceMode: true,
+	}
+
+	// Health probes still work during maintenance.
+	health := httptest.NewRequest(http.MethodGet, "/health", nil)
+	healthRec := httptest.NewRecorder()
+	gateway.ServeHTTP(healthRec, health)
+	if healthRec.Code != http.StatusOK {
+		t.Fatalf("health status = %d, want 200", healthRec.Code)
+	}
+
+	// The monitor itself still works during maintenance (GET /monitoring).
+	adminToken := testToken(t, map[string]any{"userId": "admin-1", "role": "admin"}, []byte(secret))
+	monitor := httptest.NewRequest(http.MethodGet, "/monitoring", nil)
+	monitor.Header.Set("Authorization", "Bearer "+adminToken)
+	monitorRec := httptest.NewRecorder()
+	gateway.ServeHTTP(monitorRec, monitor)
+	if monitorRec.Code != http.StatusOK {
+		t.Fatalf("monitoring status = %d, want 200", monitorRec.Code)
+	}
+
+	// Regular API traffic is rejected with 503.
+	api := httptest.NewRequest(http.MethodPost, "/api/v1/restpoint/deceased/records", nil)
+	apiRec := httptest.NewRecorder()
+	gateway.ServeHTTP(apiRec, api)
+	if apiRec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("api status = %d, want 503", apiRec.Code)
+	}
+}

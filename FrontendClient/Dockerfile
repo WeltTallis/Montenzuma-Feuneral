@@ -123,6 +123,26 @@ server {
         proxy_read_timeout    30s;
     }
 
+    # /monitoring/* — maintenance-mode toggle and any future monitor
+    # endpoints. Must come before the SPA fallback, otherwise they are
+    # answered with index.html.
+    location ^~ /monitoring/ {
+        set $restpoint_gateway "restpoint_api_gateway:5000";
+        proxy_pass http://$restpoint_gateway;
+        proxy_http_version 1.1;
+        proxy_buffering off;
+        proxy_request_buffering off;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_connect_timeout 10s;
+        proxy_send_timeout    30s;
+        proxy_read_timeout    30s;
+    }
+
     # API traffic must NEVER fall through to the SPA fallback. A POST to a
     # non-existent path lands on `try_files ... /index.html`, and nginx cannot
 

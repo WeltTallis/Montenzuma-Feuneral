@@ -78,6 +78,14 @@ type Gateway struct {
 	healthProbeMu   sync.Mutex
 	healthCheckedAt time.Time
 	serviceHealth   []monitorServiceStatus
+	// Maintenance mode. When enabled, the gateway rejects every request
+	// except /health and anything under /monitoring, so an administrator
+	// can still open the monitor and switch the mode back off. Guarded by
+	// monitorMu.
+	maintenanceMode   bool
+	maintenanceReason string
+	maintenanceAt     time.Time
+	maintenanceBy     string
 }
 
 func main() {
@@ -279,6 +287,18 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Maintenance mode: only /health and the monitor (/monitoring*) stay
+	// reachable, so an administrator can still open the monitor and switch
+	// maintenance mode back off.
+	if g.maintenanceEnabled() && r.URL.Path != "/health" && !strings.HasPrefix(r.URL.Path, "/monitoring") {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]any{
+			"success":  false,
+			"message":  "The platform is temporarily under maintenance. Please try again later.",
+			"requestId": requestID,
+		})
+		return
+	}
+
 	started := time.Now()
 	recorder := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 	defer func() {
@@ -329,6 +349,27 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"data":    g.searchRequestLogs(r),
 		})
 		return
+	}
+	if r.URL.Path == "/monitoring/maintenance" {
+		if !g.authorizeMonitoring(recorder, r) {
+			return
+		}
+		switch r.Method {
+		case http.MethodGet:
+			writeJSON(recorder, http.StatusOK, map[string]any{
+				"success": true,
+				"data":    g.maintenanceStatus(),
+			})
+			return
+		case http.MethodPost:
+			g.handleMaintenanceToggle(recorder, r)
+			return
+		default:
+			writeJSON(recorder, http.StatusMethodNotAllowed, map[string]any{
+				"success": false, "message": "Method not allowed", "requestId": requestID,
+			})
+			return
+		}
 	}
 	if strings.HasPrefix(r.URL.Path, "/bridge/") {
 		g.serveBridge(recorder, r)
@@ -431,6 +472,13 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	r = r.WithContext(ctx)
 	r.Header.Set("X-Request-ID", requestID)
 	proxy.ServeHTTP(recorder, r)
+}
+
+// maintenanceEnabled reports whether maintenance mode is currently on.
+func (g *Gateway) maintenanceEnabled() bool {
+	g.monitorMu.RLock()
+	defer g.monitorMu.RUnlock()
+	return g.maintenanceMode
 }
 
 func (g *Gateway) setSecurityHeaders(w http.ResponseWriter) {

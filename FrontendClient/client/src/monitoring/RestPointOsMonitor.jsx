@@ -132,6 +132,9 @@ export default function RestPointOsMonitor() {
   const [refreshing, setRefreshing] = useState(false);
   const [range, setRange] = useState(15);
   const [auto, setAuto] = useState(true);
+  const [maintenance, setMaintenance] = useState({
+    enabled: false, reason: '', updatedAt: '', updatedBy: '',
+  });
   const [activeSessions, setActiveSessions] = useState(null);
   const [activeSessionsLoading, setActiveSessionsLoading] = useState(true);
   const [activeSessionsError, setActiveSessionsError] = useState(null);
@@ -224,10 +227,47 @@ export default function RestPointOsMonitor() {
         );
       }
 
-      if (json?.success && json.data) { setData(json.data); setError(null); }
+      if (json?.success && json.data) {
+        setData(json.data);
+        setError(null);
+        setMaintenance(json.data.maintenanceMode ?? { enabled: false });
+      }
       else setError(json?.message || 'Gateway returned no report');
     } catch (e) {
       setError(`Cannot reach ${MONITOR_URL} — ${e.message}`);
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  /** Switch maintenance mode on/off through the gateway. Admin only. */
+  const toggleMaintenance = useCallback(async (enable) => {
+    let reason = '';
+    if (enable) {
+      const input = window.prompt('Reason for enabling maintenance mode (optional):');
+      if (input === null) return;
+      reason = input.trim();
+    }
+    try {
+      const res = await fetch(`${MONITOR_URL}/maintenance`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ enabled: enable, reason }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const body = await res.text();
+      if (!res.ok) throw new Error(`gateway responded ${res.status} ${res.statusText || ''}`.trim());
+      let json;
+      try { json = JSON.parse(body); } catch { throw new Error('maintenance toggle returned non-JSON'); }
+      if (json?.success && json.data) {
+        setMaintenance(json.data);
+        setError(null);
+      } else {
+        setError(json?.message || 'Unable to change maintenance mode');
+      }
+    } catch (e) {
+      setError(`Maintenance mode toggle failed — ${e.message}`);
     } finally {
       setRefreshing(false);
     }
@@ -556,12 +596,28 @@ export default function RestPointOsMonitor() {
             <span>UPTIME: {data ? uptime(s.uptimeSeconds) : '—'}</span>
             <button onClick={() => setAuto((a) => !a)} type="button">{auto ? 'PAUSE' : 'LIVE'}</button>
           </div>
+          <div className="rpm-pill">
+            <div className={`rpm-dot ${maintenance.enabled ? 'bad' : ''}`} />
+            <span>
+              MAINTENANCE MODE {maintenance.enabled ? 'ON' : 'OFF'}
+              {maintenance.enabled && maintenance.reason ? ` — ${maintenance.reason}` : ''}
+            </span>
+            <button onClick={() => toggleMaintenance(!maintenance.enabled)} type="button">
+              {maintenance.enabled ? 'DISABLE' : 'ENABLE'}
+            </button>
+          </div>
         </div>
       </header>
 
       <div className="rpm-grid">
         {error && (
           <div className="rpm-banner rpm-span-4" style={{ margin: 0 }}>{error}</div>
+        )}
+        {maintenance.enabled && (
+          <div className="rpm-banner rpm-span-4" style={{ margin: 0 }}>
+            MAINTENANCE MODE IS ON{maintenance.reason ? ` — ${maintenance.reason}` : ''}.
+            Regular API traffic is paused; only this monitor and health checks remain reachable.
+          </div>
         )}
 
         <div className="rpm-card rpm-span-4">
