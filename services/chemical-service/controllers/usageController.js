@@ -1,5 +1,22 @@
 const { getTenantDB, safeTenantQuery } = require('../../../shared/dbConfig');
 
+const emitChemicalUsageSocket = async (event, tenantSlug, data) => {
+  try {
+    if (typeof fetch !== 'function') return;
+    await fetch(
+      `${process.env.SOCKETIO_SERVICE_URL || 'http://localhost:5018'}/emit/${event}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tenantSlug, data }),
+        signal: AbortSignal.timeout(3000),
+      }
+    );
+  } catch (error) {
+    console.warn(`[CHEMICAL SOCKET] ${event} emit failed:`, error.message);
+  }
+};
+
 // RECORD CHEMICAL USAGE
 
 exports.recordUsage = async (req, res) => {
@@ -22,7 +39,7 @@ exports.recordUsage = async (req, res) => {
 
     // Check chemical exists and has stock (scoped by tenant_slug)
     const chem = await safeTenantQuery(tenantDb,
-      'SELECT id, current_stock, unit, name, branch_id FROM chemicals WHERE id=? AND is_active=1 AND tenant_slug=?',
+      'SELECT id, current_stock, unit, name, branch_id, min_stock_level FROM chemicals WHERE id=? AND is_active=1 AND tenant_slug=?',
       [chemical_id, tenantSlug]
     );
     if (!chem.length) return res.status(404).json({ success: false, message: 'Chemical not found' });
@@ -127,6 +144,23 @@ exports.recordUsage = async (req, res) => {
       throw error;
     } finally {
       connection.release();
+    }
+
+    await emitChemicalUsageSocket('chemical-stock-used', tenantSlug, {
+      chemicalId: chemical_id,
+      chemicalName: chem[0].name,
+      quantityUsed: qty,
+      previousStock,
+      remainingStock: newStock,
+      branchSlug,
+    });
+    if (newStock <= Number(chem[0].min_stock_level || 0)) {
+      await emitChemicalUsageSocket('chemical-low-stock', tenantSlug, {
+        chemicalId: chemical_id,
+        chemicalName: chem[0].name,
+        quantity: newStock,
+        branchSlug,
+      });
     }
 
     res.status(201).json({

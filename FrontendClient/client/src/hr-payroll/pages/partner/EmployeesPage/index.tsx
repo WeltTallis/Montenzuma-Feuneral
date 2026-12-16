@@ -48,8 +48,8 @@ const SCHEDULE_STYLES: Record<string, string> = {
 };
 
 const SCHEDULE_LABELS: Record<string, string> = {
-  weekly: "lương tuần",
-  monthly: "lương tháng",
+  weekly: "Weekly pay",
+  monthly: "Monthly pay",
   flexible: "linh động",
 };
 
@@ -161,7 +161,7 @@ const EmployeesPage = () => {
                   {accessible ? (
                     <span className="inline-flex items-center gap-1 shrink-0 text-xs font-semibold text-success bg-success/10 border border-success/30 rounded-full px-2 py-0.5">
                       <CheckCircle className="h-3 w-3" aria-hidden="true" />
-                      Đang quản lý
+                      Managed
                     </span>
                   ) : (
                     <button
@@ -173,7 +173,7 @@ const EmployeesPage = () => {
                       className="inline-flex items-center gap-1.5 shrink-0 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground outline-brand transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-50"
                     >
                       <UserPlus01 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Yêu cầu quản lý
+                      Request management
                     </button>
                   )}
                 </div>
@@ -223,7 +223,7 @@ const EmployeesPage = () => {
                           </button>
                         </TooltipTrigger>
                         <TooltipContent side="top" className="text-xs">
-                          {pendingCount} bảng công chờ duyệt
+                          {pendingCount} timesheets awaiting approval
                         </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
@@ -237,7 +237,7 @@ const EmployeesPage = () => {
                           </span>
                         </TooltipTrigger>
                         <TooltipContent side="top" className="text-xs">
-                          Thiếu thông tin ngân hàng
+                          Bank details incomplete
                         </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
@@ -277,7 +277,7 @@ const EmployeesPage = () => {
           if (projectCount === 0) {
             return (
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground px-2 py-1 rounded-lg bg-muted/45">
-                Chưa phân công
+                Unassigned
               </span>
             );
           }
@@ -377,7 +377,7 @@ const EmployeesPage = () => {
           render: (row: Employee) => {
             const projects = getEmployeeProjects(row);
             const count = getEmployeeProjectCount(row);
-            if (count === 0) return <span className="text-muted-foreground">Chưa phân công</span>;
+            if (count === 0) return <span className="text-muted-foreground">Unassigned</span>;
             const p = projects[0];
             return (
               <div className="space-y-0.5">
@@ -471,12 +471,12 @@ const EmployeesPage = () => {
 
         <div className="rounded-xl border border-input bg-card p-5 shadow-xs motion-safe:animate-fade-in-up [animation-delay:50ms] [animation-fill-mode:both] md:p-6">
           <PageHeader
-            title="Employee dự án"
-            description="List nhân viên trong các dự án được phân quyền"
+            title="Project employees"
+            description="Employees across projects assigned to you"
             icon={Users}
             actions={[
               {
-                label: isExporting ? 'Đang xuất...' : 'Export Excel',
+                label: isExporting ? 'Exporting...' : 'Export Excel',
                 onClick: () => setExportModalOpen(true),
                 icon: Download,
                 variant: 'outline' as const,
@@ -502,42 +502,42 @@ const EmployeesPage = () => {
               employeesSummary
                 ? [
                     {
-                      label: "Tổng",
+                      label: "Total",
                       value: employeesSummary.total_employees,
                       onClick: () => { updateStatusFilter(undefined); updateMonth(undefined); },
                     },
                     {
-                      label: "Chưa phân công",
+                      label: "Unassigned",
                       value: employeesSummary.total_employees - employeesSummary.total_working_employees,
                       highlight: (employeesSummary.total_employees - employeesSummary.total_working_employees) > 0,
                       onClick: () => { updateStatusFilter(statusFilter === "unassigned" ? undefined : "unassigned"); updateMonth(undefined); },
                     },
                     {
-                      label: "Đang làm việc",
+                      label: "Working",
                       value: employeesSummary.total_working_employees,
                       onClick: () => { updateStatusFilter(statusFilter === "working" ? undefined : "working"); updateMonth(undefined); },
                     },
                     {
-                      label: "Add tháng này",
+                      label: "Added this month",
                       value: employeesSummary.employees_hired_this_month,
                       onClick: () => { updateStatusFilter(undefined); updateMonth(month ? undefined : new Date().toISOString().slice(0, 7)); },
                     },
                   ]
                 : [
-                    { label: "Tổng", value: employees.length, onClick: () => { updateStatusFilter(undefined); updateMonth(undefined); } },
+                    { label: "Total", value: employees.length, onClick: () => { updateStatusFilter(undefined); updateMonth(undefined); } },
                     {
-                      label: "Chưa phân công",
+                      label: "Unassigned",
                       value: employees.length - activeEmployees,
                       highlight: (employees.length - activeEmployees) > 0,
                       onClick: () => { updateStatusFilter(statusFilter === "unassigned" ? undefined : "unassigned"); updateMonth(undefined); },
                     },
                     {
-                      label: "Đang làm việc",
+                      label: "Working",
                       value: activeEmployees,
                       onClick: () => { updateStatusFilter(statusFilter === "working" ? undefined : "working"); updateMonth(undefined); },
                     },
                     {
-                      label: "Add tháng này",
+                      label: "Added this month",
                       value: 0,
                       onClick: () => { updateStatusFilter(undefined); updateMonth(month ? undefined : new Date().toISOString().slice(0, 7)); },
                     },
@@ -559,7 +559,7 @@ const EmployeesPage = () => {
                 )}
               >
                 <UserCheck01 className="h-3.5 w-3.5" aria-hidden="true" />
-                Employee của tôi
+                My employees
               </button>
               <button
                 onClick={() => setPoolView("global")}
@@ -571,14 +571,14 @@ const EmployeesPage = () => {
                 )}
               >
                 <Globe01 className="h-3.5 w-3.5" aria-hidden="true" />
-                All NV
+                All staff
               </button>
             </div>
 
             <SearchBar
               searchTerm={searchTerm}
               onSearchChange={searchEmployees}
-              placeholder="Tìm tên, CCCD hoặc số điện thoại..."
+              placeholder="Search name or phone..."
               className="w-full min-w-[240px] sm:w-72"
             />
 
@@ -598,15 +598,15 @@ const EmployeesPage = () => {
               onChange={(v) => updateStatusFilter(v === "all" ? undefined : (v as "working" | "unassigned"))}
               placeholder="Status"
               options={[
-                { value: "working", label: "Đang làm việc" },
-                { value: "unassigned", label: "Chưa phân công" },
+                { value: "working", label: "Working" },
+                { value: "unassigned", label: "Unassigned" },
               ]}
             />
 
             <FilterPill
               value={month ?? "all"}
               onChange={(v) => updateMonth(v === "all" ? undefined : v)}
-              placeholder="Tháng"
+              placeholder="Month"
               options={monthOptions}
             />
 
@@ -616,7 +616,7 @@ const EmployeesPage = () => {
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground outline-brand transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
               >
                 <XClose className="h-3 w-3" aria-hidden="true" />
-                Delete lọc
+                Clear filters
               </button>
             )}
           </div>
@@ -626,7 +626,7 @@ const EmployeesPage = () => {
           <div className="flex items-center gap-2.5 rounded-xl border border-info/25 bg-info/5 px-4 py-3">
             <Globe01 className="h-4 w-4 shrink-0 text-info" aria-hidden="true" />
             <p className="typography-body-medium text-foreground/80">
-              Toàn bộ nhân viên trong hệ thống. Nhấn <strong>Yêu cầu quản lý</strong> để thêm nhân viên vào danh sách của bạn thay vì tạo mới trùng lặp.
+              This is the full staff pool. Use <strong>Request management</strong> to add staff to your list instead of creating duplicate records.
             </p>
           </div>
         )}
@@ -638,11 +638,11 @@ const EmployeesPage = () => {
             <div className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-success/10 text-success"><UserCheck01 className="h-3.5 w-3.5" aria-hidden="true" /></span>
               <div>
-                <p className="text-[12px] font-bold text-foreground">List nhân sự</p>
-                <p className="text-xs text-muted-foreground">Chọn một nhân viên để xem hồ sơ chi tiết</p>
+                <p className="text-[12px] font-bold text-foreground">Staff list</p>
+                <p className="text-xs text-muted-foreground">Select a staff member to view their profile</p>
               </div>
             </div>
-            <span className="rounded-full bg-muted px-2 py-1 text-xs font-bold tabular-nums text-muted-foreground">{pagination?.totalRecords ?? employees.length} người</span>
+            <span className="rounded-full bg-muted px-2 py-1 text-xs font-bold tabular-nums text-muted-foreground">{pagination?.totalRecords ?? employees.length} people</span>
           </div>
           <ResponsiveTable
             data={employees}
@@ -659,8 +659,8 @@ const EmployeesPage = () => {
             onSortingChange={onSortingChange}
             emptyState={
               <EmptyState
-                title="Không có nhân viên nào"
-                description="Chưa có nhân viên nào trong các dự án được phân quyền."
+                title="No staff found"
+                description="No staff members are available in your assigned projects."
                 size="sm"
               />
             }

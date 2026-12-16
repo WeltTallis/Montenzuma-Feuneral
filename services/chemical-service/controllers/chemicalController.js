@@ -1,5 +1,22 @@
 const { getTenantDB, safeTenantQuery, safeTenantExecute } = require('../../../shared/dbConfig');
 
+const SOCKETIO_SERVICE_URL =
+  process.env.SOCKETIO_SERVICE_URL || 'http://localhost:5018';
+
+const emitChemicalSocket = async (event, tenantSlug, data) => {
+  try {
+    if (typeof fetch !== 'function') return;
+    await fetch(`${SOCKETIO_SERVICE_URL}/emit/${event}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenantSlug, data }),
+      signal: AbortSignal.timeout(3000),
+    });
+  } catch (error) {
+    console.warn(`[CHEMICAL SOCKET] ${event} emit failed:`, error.message);
+  }
+};
+
 const isMainWarehouse = (req) => !req.mainBranchSlug || req.branchSlug === req.mainBranchSlug;
 
 const withTenantTransaction = async (tenantDb, callback) => {
@@ -226,6 +243,14 @@ exports.receiveStock = async (req, res) => {
       [tenantSlug, req.params.id, req.numericBranchId || 1, req.mainBranchSlug || tenantSlug, qty, chem[0].unit, previousStock, newStock, performedByName, notes || 'Stock received']
     );
 
+    await emitChemicalSocket('chemical-stock-received', tenantSlug, {
+      chemicalId: req.params.id,
+      quantity: qty,
+      previousStock,
+      newStock,
+      branchSlug: req.mainBranchSlug || tenantSlug,
+    });
+
     res.json({ success: true, message: 'Stock received successfully', previous_stock: previousStock, new_stock: newStock });
   } catch (error) {
 
@@ -273,6 +298,13 @@ exports.restockChemical = async (req, res) => {
        VALUES (?, ?, ?, ?, 'received', ?, ?, ?, ?, ?, ?, NOW())`,
       [tenantSlug, chem[0].id, req.numericBranchId || 1, req.mainBranchSlug || tenantSlug, qty, chem[0].unit, previousStock, newStock, performedByName, notes || 'Stock restocked']
     );
+    await emitChemicalSocket('chemical-stock-received', tenantSlug, {
+      chemicalId: chem[0].id,
+      quantity: qty,
+      previousStock,
+      newStock,
+      branchSlug: req.mainBranchSlug || tenantSlug,
+    });
 
     res.json({ success: true, message: 'Restock recorded successfully', chemical_id: chem[0].id, previous_stock: previousStock, new_stock: newStock });
   } catch (error) {
@@ -581,6 +613,14 @@ exports.createPPERequest = async (req, res) => {
        VALUES (?, ?, ?, ?, ?)`,
       [tenantSlug, item_name, parseInt(quantity_requested), requested_by || 'Staff', ppeBranchId]
     );
+    await emitChemicalSocket('chemical-request-created', tenantSlug, {
+      requestId: result.insertId,
+      itemName: item_name,
+      quantityRequested: parseInt(quantity_requested),
+      requestedBy: requested_by || 'Staff',
+      branchId: ppeBranchId,
+      status: 'pending',
+    });
 
     res.status(201).json({ success: true, message: 'PPE request submitted successfully', id: result.insertId });
   } catch (error) {
@@ -618,6 +658,11 @@ exports.updatePPERequest = async (req, res) => {
        notes=COALESCE(?,notes) WHERE id=? AND tenant_slug=?`,
       [status, quantity_approved, notes, req.params.id, tenantSlug]
     );
+    await emitChemicalSocket('chemical-request-updated', tenantSlug, {
+      requestId: Number(req.params.id),
+      status: status || 'updated',
+      quantityApproved: quantity_approved || null,
+    });
 
     res.json({ success: true, message: 'PPE request updated successfully' });
   } catch (error) {
@@ -707,6 +752,14 @@ exports.createTransfer = async (req, res) => {
         [tenantSlug, chemical_id, req.numericBranchId || 1, destinationSlug, qty, chemical.unit, destinationBefore, destinationAfter, req.user?.name || req.user?.email || null, `Received from ${req.mainBranchSlug}`]
       );
       return { id: transfer.insertId, previous_stock: before, new_stock: after };
+    });
+    await emitChemicalSocket('chemical-stock-transferred', tenantSlug, {
+      transferId: result.id,
+      chemicalId: chemical_id,
+      destinationSlug,
+      quantity: qty,
+      previousStock: result.previous_stock,
+      newStock: result.new_stock,
     });
     res.status(201).json({ success: true, message: 'Stock distributed to branch successfully', ...result });
   } catch (error) {

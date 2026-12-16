@@ -1,6 +1,6 @@
 // Common formatting utilities used across all pages
 
-const DEFAULT_CURRENCY_CODE = 'VND';
+const DEFAULT_CURRENCY_CODE = 'KES';
 const KENYA_LOCALE = 'en-KE';
 
 export interface CurrencyDisplayParts {
@@ -10,31 +10,31 @@ export interface CurrencyDisplayParts {
 }
 
 /**
- * Splits a trailing VND symbol from an already localized display string so
+ * Splits a trailing currency symbol from an already localized display string so
  * money KPIs can render the number and its currency unit with distinct type.
  */
 export const splitCurrencyDisplay = (value: string, explicitUnit?: string): CurrencyDisplayParts => {
   if (explicitUnit) {
     const normalizedUnit = explicitUnit.trim();
-    const isCurrencyUnit = /^(đ|₫|VNĐ)$/u.test(normalizedUnit);
+    const isCurrencyUnit = /^(KES|KSh|₨)$/u.test(normalizedUnit);
     return {
       amount: value,
-      unit: isCurrencyUnit ? '₫' : normalizedUnit,
+      unit: isCurrencyUnit ? 'KES' : normalizedUnit,
       isCurrencyUnit,
     };
   }
 
-  const match = value.match(/^(.*?)[\s\u00A0]*(đ|₫|VNĐ)$/u);
+  const match = value.match(/^(.*?)[\s\u00A0]*(KES|KSh)$/u);
   if (!match) {
     return { amount: value, isCurrencyUnit: false };
   }
 
-  return { amount: match[1].trimEnd(), unit: '₫', isCurrencyUnit: true };
+  return { amount: match[1].trimEnd(), unit: 'KES', isCurrencyUnit: true };
 };
 
 /**
  * Normalize currency codes so that UI helpers never pass invalid codes
- * to Intl.NumberFormat. Currently we only support VND, but we gracefully
+ * to Intl.NumberFormat. Currently we support KES, but we gracefully
  * map common Kenyan currency symbols to the ISO code.
  */
 export const normalizeCurrencyCode = (currency?: string | null | number): string => {
@@ -44,7 +44,7 @@ export const normalizeCurrencyCode = (currency?: string | null | number): string
   if (!trimmed) return DEFAULT_CURRENCY_CODE;
 
   const upperCased = trimmed.toUpperCase();
-  if (trimmed === 'đ' || trimmed === '₫' || upperCased === 'VNĐ') {
+  if (trimmed === 'KSh' || trimmed === 'KES' || upperCased === 'KSH') {
     return DEFAULT_CURRENCY_CODE;
   }
 
@@ -53,7 +53,7 @@ export const normalizeCurrencyCode = (currency?: string | null | number): string
 
 export const formatCurrency = (amount: number | null | undefined, currency: string = DEFAULT_CURRENCY_CODE) => {
   if (amount === null || amount === undefined || isNaN(amount)) {
-    return '- ₫';
+    return '- KES';
   }
   const normalizedCurrency = normalizeCurrencyCode(currency);
   return new Intl.NumberFormat(KENYA_LOCALE, {
@@ -158,7 +158,7 @@ export const truncateText = (text: string, maxLength: number) => {
  * Parses the string to a number and delegates to formatCurrency.
  */
 export const formatCurrencyFromString = (amountStr?: string | null, currency?: string): string => {
-  if (!amountStr) return '- ₫';
+  if (!amountStr) return '- KES';
   const num = Number(amountStr.replace(/,/g, ''));
   return formatCurrency(num, currency);
 };
@@ -183,5 +183,5 @@ export const formatFullCurrency = (
     maximumFractionDigits: 0,
   }).format(value);
 
-  return `${formattedValue}${showSymbol ? ' ₫' : ''}`;
+  return `${formattedValue}${showSymbol ? ' KES' : ''}`;
 };

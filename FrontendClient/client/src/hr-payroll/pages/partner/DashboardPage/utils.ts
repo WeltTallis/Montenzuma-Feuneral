@@ -7,8 +7,8 @@ export const monthOptions = [
   { value: ALL_VALUE, label: 'All' },
   ...generateMonthOptions(12).map((o) => ({
     value: o.value,
-    label: `T${o.value.split('-')[1]}/${o.value.split('-')[0]}`,
+    label: o.label,
   })),
 ];
 
-export const formatVND = formatCurrency;
+export const formatKES = formatCurrency;

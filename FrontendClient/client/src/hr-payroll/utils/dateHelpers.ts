@@ -60,17 +60,17 @@ export function getDayType(date: string | Date): DayType {
   
   // Check if it's a public holiday first
   if (isKenyanPublicHoliday(date)) {
-    return 'ngày lễ';
+    return 'holiday';
   }
   
-  // Sunday is always "ngày nghỉ"
+  // Sunday is always a rest day
   if (dayOfWeek === 0) {
-    return 'ngày nghỉ';
+    return 'rest_day';
   }
   
-  // Monday to Friday are "ngày thường"
+  // Monday to Friday are normal workdays
   if (dayOfWeek >= 1 && dayOfWeek <= 5) {
-    return 'ngày thường';
+    return 'regular';
   }
   
   // Saturday requires user input - we return null to indicate this

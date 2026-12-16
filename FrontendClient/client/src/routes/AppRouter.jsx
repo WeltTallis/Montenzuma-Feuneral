@@ -654,6 +654,12 @@ const TenantDashboardRoutes = ({ tenantData, tenantSlug: propTenantSlug }) => {
           <Layout tenantData={tenantData} tenantSlug={slug}><ChemicalManagementDashboard /></Layout>
         } />
 
+        <Route path="chemicals/staff" element={
+          <Layout tenantData={tenantData} tenantSlug={slug}>
+            <ChemicalManagementDashboard initialRole="staff" />
+          </Layout>
+        } />
+
         <Route path="chemicals/analytics" element={
           <Layout tenantData={tenantData} tenantSlug={slug}><ChemicalManagementDashboard /></Layout>
         } />

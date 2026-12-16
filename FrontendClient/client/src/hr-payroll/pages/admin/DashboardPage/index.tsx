@@ -43,7 +43,7 @@ import { useTimesheets } from '@hr/hooks/api/useTimesheets';
 import { useBankUsageAllProjects, useEmployeeActivityStats } from '@hr/hooks/api/useDashboard';
 import { useDashboardNavigation } from '@hr/hooks/useDashboardNavigation';
 import { CheckInRosterReminderBanner } from '@hr/components/admin-dashboard/CheckInRosterReminderBanner';
-import { formatFullCurrency as formatVND } from '@hr/utils/formatters';
+import { formatFullCurrency as formatKES } from '@hr/utils/formatters';
 
 const AdminDashboard = () => {
   const [selectedMonth, setSelectedMonth] = useState<string>(format(startOfMonth(new Date()), 'yyyy-MM'));
@@ -145,15 +145,15 @@ const AdminDashboard = () => {
     return [
       {
         label: 'Paid this period',
-        value: formatVND(data.dashboardSummary.paid_salary_this_month),
-        context: `Total paid ${formatVND(data.dashboardSummary.total_paid_salary)}`,
+        value: formatKES(data.dashboardSummary.paid_salary_this_month),
+        context: `Total paid ${formatKES(data.dashboardSummary.total_paid_salary)}`,
         tone: 'primary',
         onClick: dashboardNav.navigateToSalaryLedger,
       },
       {
         label: 'Profit this period',
-        value: formatVND(data.dashboardSummary.total_profit_this_month),
-        context: `Total to date ${formatVND(data.dashboardSummary.total_profit)}`,
+        value: formatKES(data.dashboardSummary.total_profit_this_month),
+        context: `Total to date ${formatKES(data.dashboardSummary.total_profit)}`,
         tone: 'success',
       },
       {
@@ -206,7 +206,7 @@ const AdminDashboard = () => {
         title: 'Payroll awaiting payment',
         // No paid-salary figure here — that metric belongs to the strip above.
         detail: `This amount will be paid after timesheets are approved for ${monthLabel}.`,
-        value: formatVND(data.dashboardSummary.pending_salary_this_month),
+        value: formatKES(data.dashboardSummary.pending_salary_this_month),
         statusLabel:
           data.dashboardSummary.pending_salary_this_month > 0 ? 'Needs attention' : 'Paid',
         icon: SwitchHorizontal01,

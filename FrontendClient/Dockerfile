@@ -1,15 +1,5 @@
-# ============================================================
+
 # Multi-stage production build for the RestPoint React/Vite UI
-# ------------------------------------------------------------
-#   Stage 1 (builder) : installs deps + runs `npm run build` -> /app/dist
-#   Stage 2 (serve)   : nginx:alpine serving the SPA on :80
-#
-# WHY THIS EXISTS: the previous image only *built* dist into an
-# alpine container that idled on `tail -f /dev/null` and relied on a
-# host nginx + shared volume to serve the files. In production that
-# wiring was never present, so the UI "built but never served a file".
-# This image now runs nginx itself and serves the built assets directly.
-# ============================================================
 
 # ---------- Stage 1: build ----------
 FROM node:22-alpine AS builder
@@ -24,9 +14,7 @@ COPY client/package*.json ./
 ENV NODE_OPTIONS=--max-old-space-size=2048
 
 # esbuild must be installed explicitly (vite@8 declares it as an *optional*
-# peer dependency that npm does not auto-install) and PINNED to a version
-# inside vite@8's peer range (^0.27.0 || ^0.28.0). The previous unpinned
-# "npm install esbuild" could drift to a version outside that range.
+
 RUN npm config set fetch-timeout 1200000 \
  && npm config set fetch-retries 5 \
  && npm config set fetch-retry-mintimeout 120000 \
@@ -57,34 +45,16 @@ server {
     index index.html;
 
     # Docker's embedded DNS. Declared so the /monitoring proxy_pass below can
-    # resolve the gateway lazily at request time via a variable. A static
-    # proxy_pass would make nginx refuse to START when the gateway container
-    # is not up yet, taking the whole SPA down with it.
+
     resolver 127.0.0.11 valid=10s ipv6=off;
 
-    # ------------------------------------------------------------------
+
     # HARDENING: intentionally minimal.
-    # ------------------------------------------------------------------
-    # This block previously carried a deep-defence stack — a verb allowlist
-    # (`if ($request_method !~ ^(GET|HEAD|POST|...)$) { return 405; }`), null-byte
-    # and `..` path-traversal 400s, a dotfile 404, a scanner/exploit path blocklist
-    # and a "never serve these extensions" 404. All of it has been REMOVED because
-    # the verb allowlist broke the application outright:
-    #
-    #   POST https://restpoint.co.ke/api/v1/restpoint/auth/login  ->  405
-    #
-    # Any POST/PUT/PATCH that reached this container was rejected here, so login
-    # (and every other write) failed before it could reach the app. The blocks were
-    # also redundant: the container serves ONLY a static SPA from /usr/share/nginx/
-    # html — there are no .env, .git, .sql or credential files in the image to
-    # protect, and real input validation belongs in the services, not in a static
-    # file server. `server_tokens off` is kept because it costs nothing.
+   
     server_tokens off;
 
     # Ceilings. 50m matches the gateway's `express.json({ limit: '50mb' })`
-    # so an upload rejected by the body parser is not rejected here first;
-    # 16k of header space is far more than any real request needs and stops
-    # header-stuffing. Timeouts stop a slow-loris style hold.
+
     client_max_body_size       50m;
     client_body_buffer_size  256k;
     client_header_timeout     15s;
@@ -123,26 +93,6 @@ server {
         proxy_read_timeout    30s;
     }
 
-    # /monitoring/* — maintenance-mode toggle and any future monitor
-    # endpoints. Must come before the SPA fallback, otherwise they are
-    # answered with index.html.
-    location ^~ /monitoring/ {
-        set $restpoint_gateway "restpoint_api_gateway:5000";
-        proxy_pass http://$restpoint_gateway;
-        proxy_http_version 1.1;
-        proxy_buffering off;
-        proxy_request_buffering off;
-
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-
-        proxy_connect_timeout 10s;
-        proxy_send_timeout    30s;
-        proxy_read_timeout    30s;
-    }
-
     # API traffic must NEVER fall through to the SPA fallback. A POST to a
     # non-existent path lands on `try_files ... /index.html`, and nginx cannot
 
@@ -166,13 +116,7 @@ server {
     }
 
     # Socket.IO — WebSocket + long-polling, proxied to the socketio-service
-    # container over the compose network. It MUST come before the SPA fallback
-    # below, otherwise every handshake falls through to `try_files` and is
-    # answered with index.html, which the browser reports as a websocket error.
-    # `^~` so no regex location (the static-asset one especially) can shadow it.
-    # The target goes through a variable for the same reason as /monitoring:
-    # a static proxy_pass would make nginx refuse to START while the socketio
-    # container is down, taking the entire SPA with it.
+
     location ^~ /socket.io/ {
         set $restpoint_socketio "restpoint_socketio_service:5000";
         proxy_pass http://$restpoint_socketio;
@@ -211,16 +155,11 @@ server {
         # set, so the security headers are re-declared here rather than lost.
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-
-        # Uploaded files are immutable once written, so cache them hard.
-        # ACAO is required because <img>/PDF.js fetch these cross-origin
-        # (e.g. from the portal subdomain) and a blocked read is a broken
-        # image rather than a visible error.
         add_header Cache-Control "public, max-age=86400" always;
         add_header Access-Control-Allow-Origin "*" always;
 
         # Files in the shared folder are written by the backend containers as
-   
+    }
         error_page 404 = @uploads_via_tenant_service;
     }
 

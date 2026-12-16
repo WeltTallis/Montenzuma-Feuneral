@@ -2,8 +2,8 @@ import { isFTPending, type WalletBulkBatchDetail } from '@hr/types/wallet-bulk-t
 import { loadPdfMake } from '@hr/utils/pdf/pdfmake';
 import { sanitizeFilename } from '@hr/utils/file-naming';
 
-function formatVND(value: number): string {
-  return `${value.toLocaleString('en-KE')} ₫`;
+function formatKES(value: number): string {
+  return `KES ${value.toLocaleString('en-KE')}`;
 }
 
 function formatDate(value: string | null): string {
@@ -29,7 +29,7 @@ export async function generateWalletBulkTransferPdf(batch: WalletBulkBatchDetail
     ...rows.map((row, index) => [
       String(index + 1), row.request_id, row.recipient_name,
       row.recipient_account_no, row.recipient_bank,
-      { text: formatVND(row.requested_amount), alignment: 'right' },
+      { text: formatKES(row.requested_amount), alignment: 'right' },
       isFTPending(row) ? 'Waiting FT' : (row.invoice_no || 'Waiting FT'), formatDate(row.settled_at),
     ]),
   ];
@@ -40,9 +40,9 @@ export async function generateWalletBulkTransferPdf(batch: WalletBulkBatchDetail
     pageMargins: [20, 20, 20, 20],
     defaultStyle: { fontSize: 9 },
     content: [
-      { text: 'List giao dịch chuyển tiền thành công', style: 'title' },
+      { text: 'Successful bank transfer transactions', style: 'title' },
       { text: `Lô #${batch.id} · ${batch.filename}`, style: 'muted', margin: [0, 2, 0, 2] },
-      { text: `${rows.length} giao dịch · Total amount: ${formatVND(total)}`, style: 'summary', margin: [0, 0, 0, 10] },
+      { text: `${rows.length} transactions · Total amount: ${formatKES(total)}`, style: 'summary', margin: [0, 0, 0, 10] },
       { table: { headerRows: 1, widths: [28, 80, '*', 90, 75, 80, 80, 90], body } },
     ],
     styles: {

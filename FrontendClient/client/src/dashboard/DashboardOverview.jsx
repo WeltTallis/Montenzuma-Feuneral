@@ -1,19 +1,23 @@
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Activity,
+  ArrowUpRight,
   CalendarDays,
+  ChevronRight,
   DoorOpen,
   Truck,
   UserRoundPlus,
+  BedDouble,
+  Clock3,
 } from "lucide-react";
 import { eventsOf, isReleased, addDays, parseKey, pad, todayKey } from "./opsData";
 import { formatBranchDisplayName } from "../components/coffins/coffinColorUtils";
 import { getBranches } from "../utils/globalAuth";
+import DashboardWarnings from "./DashboardWarnings";
 import "./dashboard-overview.css";
 
 export default function DashboardOverview({
   cases = [],
-  calc = {},
   loading = false,
   today = "",
   onNavigate,
@@ -21,76 +25,56 @@ export default function DashboardOverview({
   onOpenCase,
   onOpenFleet,
 }) {
+  const [chartRange, setChartRange] = useState(7);
   const [shiftFilter, setShiftFilter] = useState("all");
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const date = today ? parseKey(today) : new Date();
+    return new Date(date.getFullYear(), date.getMonth(), 1);
+  });
 
   const records = cases || [];
+  const dateToday = today || todayKey();
   const events = useMemo(() => eventsOf(records), [records]);
 
-  // Today's computed operations
-  const todayEvents = useMemo(() => {
-    return events
-      .filter((e) => e.date === today)
-      .sort((a, b) => (a.time || "").localeCompare(b.time || ""));
-  }, [events, today]);
+  const todayEvents = useMemo(
+    () => events.filter((event) => event.date === dateToday).sort((a, b) => (a.time || "").localeCompare(b.time || "")),
+    [events, dateToday]
+  );
 
-  const todayIntakes = todayEvents.filter((e) => e.t === "intake").length;
-  const todayReleases = todayEvents.filter((e) => e.t === "release").length;
-  const todayPostmortems = todayEvents.filter((e) => e.t === "pm").length;
+  const todayIntakes = todayEvents.filter((event) => event.t === "intake").length;
+  const todayReleases = todayEvents.filter((event) => event.t === "release").length;
+  const todayPostmortems = todayEvents.filter((event) => event.t === "pm").length;
 
-  // Yesterday comparison for trend
   const yesterdayIntakes = useMemo(() => {
-    if (!today) return 0;
-    const yKey = addDays(today, -1);
-    return events.filter((e) => e.date === yKey && e.t === "intake").length;
-  }, [events, today]);
+    const yesterday = addDays(dateToday, -1);
+    return events.filter((event) => event.date === yesterday && event.t === "intake").length;
+  }, [events, dateToday]);
 
   const intakeDiff = todayIntakes - yesterdayIntakes;
 
-  // Displayed live feed items using real deceased data
-  const displayLiveList = useMemo(() => {
-    const sourceList = todayEvents.length > 0 ? todayEvents : events;
-    return sourceList.slice(0, 6).map((e) => ({
-      id: `${e.t}-${e.p?.uid || Math.random()}-${e.time || e.date}`,
-      t: e.t,
-      time: e.time || "—",
-      name: e.p?.name || "Record",
-      branch: formatBranchDisplayName(e.p?.branch) || "Main Branch",
-      statusNote:
-        e.t === "intake"
-          ? "Intake registered"
-          : e.t === "release"
-            ? (e.p?.release?.status === "completed" ? "Completed handover" : "Family arrived")
-            : (e.completed ? "Report ready" : "Pathologist on site"),
-      p: e.p,
-    }));
-  }, [todayEvents, events]);
-
-  // Real Branch capacity data
   const branchData = useMemo(() => {
     let cached = [];
     try {
       cached = getBranches();
     } catch {
-      // fallback
+      cached = [];
     }
 
-    const branchesFromCases = [...new Set(records.map((c) => c.branch).filter(Boolean))];
-
     const branchMap = new Map();
-    if (Array.isArray(cached) && cached.length > 0) {
-      cached.forEach((b) => {
-        const raw = b.branchName || b.branch_name || b.name || b.branchSlug || b.branch_slug || "";
+    if (Array.isArray(cached)) {
+      cached.forEach((branch) => {
+        const raw = branch.branchName || branch.branch_name || branch.name || branch.branchSlug || branch.branch_slug || "";
         const clean = formatBranchDisplayName(raw);
         if (clean && !branchMap.has(clean)) {
-          branchMap.set(clean, { id: b.id || b.branchId, raw, name: clean });
+          branchMap.set(clean, { id: branch.id || branch.branchId, raw, name: clean });
         }
       });
     }
 
-    branchesFromCases.forEach((raw) => {
-      const clean = formatBranchDisplayName(raw);
+    records.forEach((record) => {
+      const clean = formatBranchDisplayName(record.branch);
       if (clean && !branchMap.has(clean)) {
-        branchMap.set(clean, { id: raw, raw, name: clean });
+        branchMap.set(clean, { id: record.branch_id || record.branch, raw: record.branch, name: clean });
       }
     });
 
@@ -98,507 +82,343 @@ export default function DashboardOverview({
       branchMap.set("Main Branch", { id: "main", raw: "main", name: "Main Branch" });
     }
 
-    const colorSchemes = ["black", "yellow", "red", "blue"];
-    let idx = 0;
-
-    return Array.from(branchMap.values()).map((b) => {
-      const realInCare = records.filter(
-        (c) =>
-          !isReleased(c) &&
-          (formatBranchDisplayName(c.branch) === b.name ||
-            String(c.branch_id) === String(b.id) ||
-            String(c.branch || "").toLowerCase() === b.name.toLowerCase())
+    return Array.from(branchMap.values()).map((branch, index) => {
+      const inCare = records.filter(
+        (record) =>
+          !isReleased(record) &&
+          (
+            formatBranchDisplayName(record.branch) === branch.name ||
+            String(record.branch_id) === String(branch.id) ||
+            String(record.branch || "").toLowerCase() === branch.name.toLowerCase()
+          )
       ).length;
-
       const capacity = 20;
-      const pct = Math.min(100, Math.round((realInCare / capacity) * 100));
-      const status = pct >= 80 ? "NEAR FULL" : pct >= 50 ? "BUSY" : "OK";
-      const colorScheme = colorSchemes[idx % colorSchemes.length];
-      idx++;
-
+      const pct = Math.min(100, Math.round((inCare / capacity) * 100));
       return {
-        name: b.name,
-        colorScheme,
+        ...branch,
+        inCare,
         capacity,
-        inCare: realInCare,
         pct,
-        status,
+        status: pct >= 80 ? "Near full" : pct >= 50 ? "Busy" : "Available",
+        tone: ["plum", "green", "blue", "gold"][index % 4],
       };
     });
   }, [records]);
 
-  // Operations list with shift filtering
-  const displayOps = useMemo(() => {
-    const sourceList = todayEvents.length > 0 ? todayEvents : events;
-    return sourceList.slice(0, 10).map((e) => {
-      const timeStr = e.time || "12:00";
-      const hour = parseInt(timeStr.slice(0, 2), 10) || 12;
-      const shift = hour >= 6 && hour < 18 ? "day" : "night";
+  const postmortem = useMemo(() => {
+    const requests = events.filter((event) => event.t === "pm" && event.date <= dateToday);
+    return {
+      done: requests.filter((event) => event.completed).length,
+      pending: requests.filter((event) => !event.completed).length,
+    };
+  }, [events, dateToday]);
+
+  const chartData = useMemo(() => {
+    const columns = [];
+    for (let offset = chartRange - 1; offset >= 0; offset -= 1) {
+      const dateKey = addDays(dateToday, -offset);
+      const date = parseKey(dateKey);
+      const dayEvents = events.filter((event) => event.date === dateKey);
+      columns.push({
+        dateKey,
+        label: chartRange === 7
+          ? date.toLocaleDateString("en-US", { weekday: "short" })
+          : date.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        intakes: dayEvents.filter((event) => event.t === "intake").length,
+        releases: dayEvents.filter((event) => event.t === "release").length,
+        postmortems: dayEvents.filter((event) => event.t === "pm").length,
+      });
+    }
+    return columns;
+  }, [events, dateToday, chartRange]);
+
+  const chartMaximum = Math.max(
+    4,
+    ...chartData.flatMap((column) => [column.intakes, column.releases, column.postmortems])
+  );
+
+  const operations = useMemo(() => {
+    return todayEvents.map((event) => {
+      const time = event.time || "12:00";
+      const hour = Number.parseInt(time.slice(0, 2), 10) || 12;
       return {
-        id: `${e.t}-${e.p?.uid || Math.random()}-${e.time || e.date}`,
-        shift,
-        time: timeStr,
-        name: e.p?.name || "Deceased Record",
-        branch: formatBranchDisplayName(e.p?.branch) || "Main Branch",
-        t: e.t,
-        p: e.p,
+        ...event,
+        shift: hour >= 6 && hour < 18 ? "day" : "night",
+        name: event.p?.name || "Deceased record",
+        branch: formatBranchDisplayName(event.p?.branch) || "Main Branch",
       };
     });
-  }, [todayEvents, events]);
+  }, [todayEvents]);
 
-  const filteredOps = useMemo(() => {
-    if (shiftFilter === "all") return displayOps;
-    return displayOps.filter((op) => op.shift === shiftFilter);
-  }, [displayOps, shiftFilter]);
+  const filteredOperations = shiftFilter === "all"
+    ? operations
+    : operations.filter((operation) => operation.shift === shiftFilter);
 
-  // Calendar generation (current month aligned Mon-Sun)
-  const { calendarDays, monthTitle } = useMemo(() => {
-    const dateObj = today ? parseKey(today) : new Date();
-    const year = dateObj.getFullYear();
-    const month = dateObj.getMonth();
+  const liveOperations = todayEvents.length > 0
+    ? todayEvents.slice(0, 6)
+    : events.slice(0, 6);
 
-    const title = dateObj.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-    const firstDay = new Date(year, month, 1);
-    const startDayIndex = (firstDay.getDay() + 6) % 7; // Monday = 0, Sunday = 6
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const daysInPrevMonth = new Date(year, month, 0).getDate();
-
-    const days = [];
-
-    // Prev month padding
-    for (let i = startDayIndex - 1; i >= 0; i--) {
-      days.push({
-        dayNum: daysInPrevMonth - i,
-        muted: true,
-      });
-    }
-
-    // Event date set for fast lookup
-    const eventDateSet = new Set(events.map((e) => e.date));
-
-    // Current month days
-    for (let d = 1; d <= daysInMonth; d++) {
-      const dateKey = `${year}-${pad(month + 1)}-${pad(d)}`;
-      const isToday = today ? dateKey === today : false;
-      const hasEvent = eventDateSet.has(dateKey);
-
-      days.push({
-        dayNum: d,
-        dateKey,
-        isToday,
-        hasEvent,
-        muted: false,
-      });
-    }
-
-    // Next month padding to fill grid
-    const remaining = (7 - (days.length % 7)) % 7;
-    for (let i = 1; i <= remaining; i++) {
-      days.push({
-        dayNum: i,
-        muted: true,
-      });
-    }
-
-    return { calendarDays: days, monthTitle: title };
-  }, [today, events]);
-
-  // 7-day flow for weekly trend chart (real values)
-  const chartData = useMemo(() => {
-    const last7 = calc?.last7 || [];
-    if (last7.length === 7) {
-      const intakes = last7.map((d) => d.adm || 0);
-      const releases = last7.map((d) => d.rel || 0);
-      const dows = last7.map((d) => d.dow || "");
+  const calendar = useMemo(() => {
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const first = new Date(year, month, 1);
+    const start = new Date(year, month, 1 - ((first.getDay() + 6) % 7));
+    const length = 42;
+    const eventDates = new Set(events.map((event) => event.date));
+    return Array.from({ length }, (_, index) => {
+      const date = new Date(start);
+      date.setDate(start.getDate() + index);
+      const dateKey = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
       return {
-        intakes,
-        releases,
-        dows,
+        date,
+        dateKey,
+        muted: date.getMonth() !== month,
+        today: dateKey === dateToday,
+        hasEvent: eventDates.has(dateKey),
       };
-    }
+    });
+  }, [calendarMonth, events, dateToday]);
 
-    const dows = [];
-    const intakes = [];
-    const releases = [];
-    for (let i = 6; i >= 0; i--) {
-      const dKey = addDays(today || todayKey(), -i);
-      const dObj = parseKey(dKey);
-      const dayName = dObj.toLocaleDateString("en-US", { weekday: "short" });
-      dows.push(dayName);
-      const dayEvents = events.filter((e) => e.date === dKey);
-      intakes.push(dayEvents.filter((e) => e.t === "intake").length);
-      releases.push(dayEvents.filter((e) => e.t === "release").length);
-    }
+  const monthTitle = calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const occupied = branchData.reduce((sum, branch) => sum + branch.inCare, 0);
+  const totalCapacity = branchData.reduce((sum, branch) => sum + branch.capacity, 0);
+  const utilization = totalCapacity ? Math.round((occupied / totalCapacity) * 100) : 0;
 
-    return {
-      intakes,
-      releases,
-      dows,
-    };
-  }, [calc, events, today]);
-
-  // SVG Chart path calculation
-  const { intakePath, intakeAreaPath, releasePath, intakePoints, releasePoints } = useMemo(() => {
-    const xCoords = [30, 170, 310, 450, 590, 730, 970];
-    const maxVal = Math.max(...chartData.intakes, ...chartData.releases, 10);
-
-    const getY = (val) => {
-      const ratio = val / maxVal;
-      return Math.round(170 - ratio * 130);
-    };
-
-    const inPoints = chartData.intakes.map((val, idx) => ({ x: xCoords[idx], y: getY(val), val }));
-    const relPoints = chartData.releases.map((val, idx) => ({ x: xCoords[idx], y: getY(val), val }));
-
-    // Build smooth cubic bezier curve
-    const buildPath = (points) => {
-      return points.reduce((acc, pt, i, arr) => {
-        if (i === 0) return `M ${pt.x} ${pt.y}`;
-        const prev = arr[i - 1];
-        const cp1x = prev.x + (pt.x - prev.x) / 2;
-        const cp1y = prev.y;
-        const cp2x = prev.x + (pt.x - prev.x) / 2;
-        const cp2y = pt.y;
-        return `${acc} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${pt.x} ${pt.y}`;
-      }, "");
-    };
-
-    const inPath = buildPath(inPoints);
-    const inArea = `${inPath} L 970 200 L 30 200 Z`;
-    const relPath = buildPath(relPoints);
-
-    return {
-      intakePath: inPath,
-      intakeAreaPath: inArea,
-      releasePath: relPath,
-      intakePoints: inPoints,
-      releasePoints: relPoints,
-    };
-  }, [chartData]);
+  const changeMonth = (offset) => {
+    setCalendarMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
+  };
 
   return (
-    <main className="dashboard" aria-labelledby="overview-title">
-      {/* HEADER TITLE & QUICK ACTIONS */}
-      <div className="header-title">
-        <div className="header-title-copy">
-          <h1 id="overview-title">Operations Overview</h1>
-          <p>Real-time summary of all branches, shifts, and capacity.</p>
+    <main className="dashboard rpd-overview" aria-labelledby="overview-title">
+      <div className="rpd-overview-header">
+        <div>
+          <p className="rpd-overview-eyebrow"><span /> Operations desk</p>
+          <h1 id="overview-title">Operations overview</h1>
+          <p>Capacity, daily case activity, and dispatches across your branches.</p>
         </div>
-        <div className="header-actions">
-          <button
-            type="button"
-            className="header-action-btn primary"
-            onClick={onOpenIntake}
-            title="Register a new deceased intake"
-          >
-            <UserRoundPlus size={16} />
-            <span>Register Intake</span>
+        <div className="rpd-overview-actions">
+          <button type="button" className="rpd-overview-action-primary" onClick={onOpenIntake}>
+            <UserRoundPlus size={17} />
+            Register intake
           </button>
-          <button
-            type="button"
-            className="header-action-btn"
-            onClick={() => onNavigate?.("release-calendar")}
-            title="View deceased calendar"
-          >
-            <CalendarDays size={16} />
-            <span>Schedule</span>
+          <button type="button" className="rpd-overview-action" onClick={() => onNavigate?.("release-calendar")}>
+            <CalendarDays size={17} />
+            Schedule
           </button>
-          <button
-            type="button"
-            className="header-action-btn"
-            onClick={onOpenFleet}
-            title="Manage hearse fleet"
-          >
-            <Truck size={16} />
-            <span>Fleet</span>
+          <button type="button" className="rpd-overview-action" onClick={onOpenFleet}>
+            <Truck size={17} />
+            Fleet
           </button>
         </div>
       </div>
 
-      {/* 1. TOP 3 KPI CARDS */}
-      <div className="kpi-row">
-        <div className="kpi-card intake">
-          <div className="kpi-icon">
-            <UserRoundPlus size={28} />
-          </div>
-          <div className="kpi-info">
-            <span className="kpi-label">Today's Intakes</span>
-            <div className="kpi-value">{todayIntakes}</div>
-            <div className={`kpi-trend ${intakeDiff >= 0 ? "up" : "neutral"}`}>
-              {intakeDiff >= 0 ? `↑ ${intakeDiff} vs yesterday` : `${todayIntakes} registered today`}
+      {loading && <div className="rpd-overview-loading">Loading operations...</div>}
+
+      <section className="rpd-metric-grid" aria-label="Today's metrics">
+        <button type="button" className="rpd-metric-card" onClick={() => document.getElementById("branch-capacity")?.scrollIntoView({ behavior: "smooth" })}>
+          <span className="rpd-metric-icon plum"><BedDouble size={19} /></span>
+          <span className="rpd-metric-label">Capacity in use</span>
+          <strong>{utilization}%</strong>
+          <span className="rpd-metric-detail">{occupied} of {totalCapacity} spaces occupied</span>
+          <span className="rpd-progress"><span style={{ width: `${utilization}%` }} /></span>
+        </button>
+
+        <button type="button" className="rpd-metric-card" onClick={onOpenIntake}>
+          <span className="rpd-metric-top"><span className="rpd-metric-icon blue"><UserRoundPlus size={19} /></span><ArrowUpRight size={16} /></span>
+          <span className="rpd-metric-label">Intakes today</span>
+          <strong>{todayIntakes}</strong>
+          <span className={`rpd-metric-detail ${intakeDiff >= 0 ? "positive" : ""}`}>
+            {intakeDiff >= 0 ? `Up ${intakeDiff} from yesterday` : `${todayIntakes} registered today`}
+          </span>
+        </button>
+
+        <button type="button" className="rpd-metric-card" onClick={() => onNavigate?.("release-calendar")}>
+          <span className="rpd-metric-top"><span className="rpd-metric-icon green"><DoorOpen size={19} /></span><ArrowUpRight size={16} /></span>
+          <span className="rpd-metric-label">Releases today</span>
+          <strong>{todayReleases}</strong>
+          <span className="rpd-metric-detail">{todayReleases ? "Handover cases today" : "None scheduled today"}</span>
+        </button>
+
+        <button type="button" className="rpd-metric-card" onClick={() => onNavigate?.("release-calendar")}>
+          <span className="rpd-metric-top"><span className="rpd-metric-icon pink"><Activity size={19} /></span><ArrowUpRight size={16} /></span>
+          <span className="rpd-metric-label">Postmortems today</span>
+          <strong>{todayPostmortems}</strong>
+          <span className="rpd-metric-detail">{todayPostmortems ? "Requests scheduled today" : "None scheduled today"}</span>
+        </button>
+      </section>
+
+      <DashboardWarnings
+        today={dateToday}
+        onNavigate={onNavigate}
+        onOpenFleet={onOpenFleet}
+      />
+
+      <div className="rpd-analysis-grid">
+        <section className="rpd-panel rpd-chart-panel" aria-labelledby="activity-chart-title">
+          <div className="rpd-panel-header">
+            <div>
+              <h2 id="activity-chart-title">Daily case activity</h2>
+              <p>Operations across the selected period</p>
+            </div>
+            <div className="rpd-range-toggle" aria-label="Chart range">
+              {[7, 14].map((days) => (
+                <button key={days} type="button" className={chartRange === days ? "active" : ""} onClick={() => setChartRange(days)}>
+                  {days} days
+                </button>
+              ))}
             </div>
           </div>
-        </div>
-
-        <div className="kpi-card release">
-          <div className="kpi-icon">
-            <DoorOpen size={28} />
-          </div>
-          <div className="kpi-info">
-            <span className="kpi-label">Today's Releases</span>
-            <div className="kpi-value">{todayReleases}</div>
-            <div className="kpi-trend neutral">
-              {todayReleases > 0 ? `${todayReleases} pending handover` : "None scheduled today"}
-            </div>
-          </div>
-        </div>
-
-        <div className="kpi-card pm">
-          <div className="kpi-icon">
-            <Activity size={28} />
-          </div>
-          <div className="kpi-info">
-            <span className="kpi-label">Postmortems</span>
-            <div className="kpi-value">{todayPostmortems}</div>
-            <div className="kpi-trend neutral">
-              {todayPostmortems > 0 ? `${todayPostmortems} scheduled today` : "None scheduled today"}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. LIVE FEED & BRANCH COUNTS */}
-      <div className="main-grid">
-        {/* Live Dispatch Feed */}
-        <div className="panel">
-          <div className="panel-header">
-            <div className="panel-title">Live Dispatch Feed</div>
-            <div className="live-badge">
-              <div className="live-dot" /> REAL-TIME
-            </div>
-          </div>
-          <div className="live-list">
-            {displayLiveList.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "32px 16px", color: "var(--text-muted, #64748b)", fontSize: 13 }}>
-                No active operations recorded
-              </div>
-            ) : (
-              displayLiveList.map((item) => (
-                <div
-                  key={item.id}
-                  className={`live-item ${item.t}`}
-                  onClick={() => item.p?.uid && onOpenCase?.(item.p.uid, item.t)}
-                  title={item.p?.uid ? "Click to view case record" : undefined}
-                >
-                  <div className="live-left">
-                    <span className="live-time">{item.time}</span>
-                    <div className="live-info">
-                      <h4>{item.name}</h4>
-                      <p>{item.branch} · {item.statusNote}</p>
-                    </div>
-                  </div>
-                  <span className={`live-tag ${item.t}`}>
-                    {item.t === "intake"
-                      ? "INTAKE"
-                      : item.t === "release"
-                        ? "RELEASE"
-                        : "POSTMORTEM"}
-                  </span>
-                </div>
-              ))
-            )}
-
-          </div>
-        </div>
-
-
-        {/* Branch Counts */}
-        <div className="panel">
-          <div className="panel-header">
-            <div className="panel-title">Branch Capacity</div>
-          </div>
-          <div className="branch-list">
-            {branchData.map((b) => (
-              <div key={b.name} className={`branch-card ${b.colorScheme}`}>
-                <div className="branch-top">
-                  <span className="branch-name">{b.name}</span>
-                  <span className="branch-status">{b.status}</span>
-                </div>
-                <div className="branch-value">{b.inCare}</div>
-                <div className="branch-label">Bodies In Care</div>
-                <div className="branch-bottom">
-                  <span>{b.inCare} / {b.capacity} Beds</span>
-                  <span>{b.pct}%</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 3. OPERATIONS & CALENDAR */}
-      <div className="bottom-grid">
-        {/* Operations Panel */}
-        <div className="panel">
-          <div className="panel-header">
-            <div className="panel-title">Today's Operations</div>
-            <div className="toggle-group">
-              <button
-                type="button"
-                className={`toggle-btn ${shiftFilter === "all" ? "active" : ""}`}
-                onClick={() => setShiftFilter("all")}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                className={`toggle-btn ${shiftFilter === "day" ? "active" : ""}`}
-                onClick={() => setShiftFilter("day")}
-              >
-                Day
-              </button>
-              <button
-                type="button"
-                className={`toggle-btn ${shiftFilter === "night" ? "active" : ""}`}
-                onClick={() => setShiftFilter("night")}
-              >
-                Night
-              </button>
-            </div>
-          </div>
-
-          <div className="ops-list">
-            {filteredOps.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "32px 16px", color: "var(--text-muted, #64748b)", fontSize: 13 }}>
-                No operations scheduled for this shift
-              </div>
-            ) : (
-              filteredOps.map((op) => (
-                <div
-                  key={op.id}
-                  className="op-row"
-                  onClick={() => op.p?.uid && onOpenCase?.(op.p.uid, op.t)}
-                  title={op.p?.uid ? "Click to view case record" : undefined}
-                >
-                  <div className="op-left">
-                    <span className="op-time">{op.time}</span>
-                    <div className="op-info">
-                      <h4>{op.name}</h4>
-                      <p>{op.branch}</p>
-                    </div>
-                  </div>
-                  <span className={`op-tag ${op.t}`}>
-                    {op.t === "intake" ? "INTAKE" : op.t === "pm" ? "PM" : "RELEASE"}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Minimal Calendar */}
-        <div className="panel">
-          <div className="panel-header">
-            <div className="panel-title">{monthTitle}</div>
-          </div>
-          <div className="cal-grid">
-            <div className="cal-dow">M</div>
-            <div className="cal-dow">T</div>
-            <div className="cal-dow">W</div>
-            <div className="cal-dow">T</div>
-            <div className="cal-dow">F</div>
-            <div className="cal-dow">S</div>
-            <div className="cal-dow">S</div>
-
-            {calendarDays.map((d, index) => (
-              <div
-                key={index}
-                className={`cal-day ${d.muted ? "muted" : ""} ${d.isToday ? "active" : ""} ${d.hasEvent ? "has-event" : ""}`}
-                title={d.dateKey || undefined}
-                onClick={() => !d.muted && onNavigate?.("release-calendar")}
-                style={{ cursor: d.muted ? "default" : "pointer" }}
-              >
-                {d.dayNum}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 4. LINE CHART */}
-      <div className="panel chart-panel">
-        <div className="panel-header">
-          <div className="panel-title">Weekly Operations Trend</div>
-          <div className="chart-legend">
+          <div className="rpd-chart-legend">
             <span><i className="intake" /> Intakes</span>
             <span><i className="release" /> Releases</span>
+            <span><i className="pm" /> Postmortems</span>
           </div>
-        </div>
-        <div className="svg-wrap">
-          <svg viewBox="0 0 1000 200" preserveAspectRatio="none">
-            {/* Grid */}
-            <line x1="0" y1="40" x2="1000" y2="40" stroke="var(--border)" strokeWidth="1" strokeDasharray="6 6" />
-            <line x1="0" y1="100" x2="1000" y2="100" stroke="var(--border)" strokeWidth="1" strokeDasharray="6 6" />
-            <line x1="0" y1="160" x2="1000" y2="160" stroke="var(--border)" strokeWidth="1" strokeDasharray="6 6" />
-
-            {/* Intake Area Fill */}
-            <path d={intakeAreaPath} fill="#00296B" opacity="0.12" />
-
-            {/* Intake Line */}
-            <path
-              d={intakePath}
-              fill="none"
-              stroke="#00296B"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-            {/* Intake Points */}
-            {intakePoints.map((pt, i) => (
-              <circle
-                key={`in-pt-${i}`}
-                cx={pt.x}
-                cy={pt.y}
-                r="5"
-                fill="#00296B"
-                stroke="#fff"
-                strokeWidth="2"
-              >
-                <title>{`Intakes: ${pt.val}`}</title>
-              </circle>
+          <div className="rpd-bar-chart" role="img" aria-label="Daily case activity chart">
+            {chartData.map((column) => (
+              <div className="rpd-bar-column" key={column.dateKey} title={`${column.label}: ${column.intakes} intakes, ${column.releases} releases, ${column.postmortems} postmortems`}>
+                <div className="rpd-bars">
+                  <span className="intake" style={{ height: `${(column.intakes / chartMaximum) * 100}%` }} />
+                  <span className="release" style={{ height: `${(column.releases / chartMaximum) * 100}%` }} />
+                  <span className="pm" style={{ height: `${(column.postmortems / chartMaximum) * 100}%` }} />
+                </div>
+                <span className="rpd-bar-label">{column.label}</span>
+              </div>
             ))}
+          </div>
+        </section>
 
-            {/* Release Line */}
-            <path
-              d={releasePath}
-              fill="none"
-              stroke="#132A13"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeDasharray="8 6"
-            />
-            {/* Release Points */}
-            {releasePoints.map((pt, i) => (
-              <circle
-                key={`rel-pt-${i}`}
-                cx={pt.x}
-                cy={pt.y}
-                r="4"
-                fill="#132A13"
-                stroke="#fff"
-                strokeWidth="2"
-              >
-                <title>{`Releases: ${pt.val}`}</title>
-              </circle>
-            ))}
-          </svg>
+        <section className="rpd-panel rpd-postmortem-panel" aria-labelledby="postmortem-status-title">
+          <div>
+            <h2 id="postmortem-status-title">Postmortem status</h2>
+            <p>Requests dated through today</p>
+          </div>
+          <div className="rpd-donut">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="49" fill="none" stroke="var(--rpd-pending)" strokeWidth="13" />
+              {postmortem.done > 0 && (
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="49"
+                  fill="none"
+                  stroke="var(--rpd-plum)"
+                  strokeWidth="13"
+                  pathLength="100"
+                  strokeDasharray={`${(postmortem.done / Math.max(1, postmortem.done + postmortem.pending)) * 100} 100`}
+                  transform="rotate(-90 60 60)"
+                />
+              )}
+            </svg>
+            <div><strong>{postmortem.done + postmortem.pending}</strong><span>Requests</span></div>
+          </div>
+          <div className="rpd-postmortem-totals">
+            <div><span><i className="done" /> Done</span><strong>{postmortem.done}</strong></div>
+            <div><span><i className="pending" /> Pending</span><strong>{postmortem.pending}</strong></div>
+          </div>
+        </section>
+      </div>
+
+      <section id="branch-capacity" className="rpd-branch-section" aria-labelledby="branch-capacity-title">
+        <div className="rpd-section-heading">
+          <div><h2 id="branch-capacity-title">Branch capacity & activity</h2><p>Current occupancy and operations at each location.</p></div>
+          <span>{branchData.length} branches</span>
         </div>
-        {/* X Axis Labels */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: "16px",
-            padding: "0 20px",
-            fontSize: "13px",
-            fontWeight: 700,
-            color: "var(--muted)",
-          }}
-        >
-          {chartData.dows.map((d, i) => (
-            <span key={i}>{d}</span>
+        <div className="rpd-branch-grid">
+          {branchData.map((branch) => (
+            <article className={`rpd-branch-card ${branch.tone}`} key={branch.name}>
+              <div className="rpd-branch-card-header">
+                <span><BedDouble size={16} /> {branch.name}</span>
+                <ChevronRight size={15} />
+              </div>
+              <div className="rpd-branch-percent"><strong>{branch.pct}%</strong><span>{branch.status}</span></div>
+              <div className="rpd-branch-progress"><span style={{ width: `${branch.pct}%` }} /></div>
+              <div className="rpd-branch-bottom"><span>{branch.inCare}/{branch.capacity} occupied</span><span>{branch.inCare} in care</span></div>
+            </article>
           ))}
         </div>
+      </section>
+
+      <div className="rpd-bottom-grid">
+        <section className="rpd-panel rpd-operations-panel" aria-labelledby="operations-list-title">
+          <div className="rpd-panel-header">
+            <div><h2 id="operations-list-title">Today's operations</h2><p>{filteredOperations.length} scheduled across this shift</p></div>
+            <div className="rpd-range-toggle">
+              {["all", "day", "night"].map((shift) => (
+                <button key={shift} type="button" className={shiftFilter === shift ? "active" : ""} onClick={() => setShiftFilter(shift)}>
+                  {shift === "all" ? "All" : shift === "day" ? "Day" : "Night"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="rpd-operation-list">
+            {filteredOperations.length === 0 ? (
+              <div className="rpd-empty">No operations scheduled for this shift.</div>
+            ) : filteredOperations.slice(0, 8).map((operation) => (
+              <button
+                type="button"
+                className="rpd-operation-row"
+                key={`${operation.t}-${operation.p?.uid}-${operation.time}-${operation.date}`}
+                onClick={() => operation.p?.uid && onOpenCase?.(operation.p.uid, operation.t)}
+              >
+                <span className="rpd-operation-time"><Clock3 size={14} /> {operation.time || "—"}</span>
+                <span className="rpd-operation-info"><strong>{operation.name}</strong><small>{operation.branch}</small></span>
+                <span className={`rpd-operation-tag ${operation.t}`}>
+                  {operation.t === "intake" ? "Intake" : operation.t === "release" ? "Release" : "PM"}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="rpd-panel rpd-calendar-panel" aria-labelledby="calendar-title">
+          <div className="rpd-panel-header">
+            <div><h2 id="calendar-title">{monthTitle}</h2><p>Dispatch and case calendar</p></div>
+            <div className="rpd-calendar-nav">
+              <button type="button" aria-label="Previous month" onClick={() => changeMonth(-1)}>‹</button>
+              <button type="button" aria-label="Next month" onClick={() => changeMonth(1)}>›</button>
+            </div>
+          </div>
+          <div className="rpd-calendar">
+            {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => <span className="dow" key={`${day}-${index}`}>{day}</span>)}
+            {calendar.map((day) => (
+              <button
+                type="button"
+                key={day.dateKey}
+                className={`${day.muted ? "muted" : ""} ${day.today ? "today" : ""} ${day.hasEvent ? "has-event" : ""}`}
+                onClick={() => !day.muted && onNavigate?.("release-calendar")}
+                disabled={day.muted}
+              >
+                {day.date.getDate()}
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
+
+      {liveOperations.length > 0 && (
+        <section className="rpd-panel rpd-live-panel" aria-labelledby="live-activity-title">
+          <div className="rpd-panel-header">
+            <div><h2 id="live-activity-title">Live dispatch feed</h2><p>Latest activity across the workspace</p></div>
+            <span className="rpd-live-badge"><i /> Real-time</span>
+          </div>
+          <div className="rpd-live-list">
+            {liveOperations.map((event) => (
+              <button
+                type="button"
+                key={`${event.t}-${event.p?.uid}-${event.time}-${event.date}`}
+                className={`rpd-live-row ${event.t}`}
+                onClick={() => event.p?.uid && onOpenCase?.(event.p.uid, event.t)}
+              >
+                <span className="rpd-live-time">{event.time || "—"}</span>
+                <span className="rpd-live-info"><strong>{event.p?.name || "Deceased record"}</strong><small>{formatBranchDisplayName(event.p?.branch) || "Main Branch"}</small></span>
+                <span className={`rpd-operation-tag ${event.t}`}>
+                  {event.t === "intake" ? "Intake" : event.t === "release" ? "Release" : "Postmortem"}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

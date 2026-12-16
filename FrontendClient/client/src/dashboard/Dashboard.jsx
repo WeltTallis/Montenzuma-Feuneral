@@ -36,6 +36,9 @@ import DeceasedScheduleCalendar from "./HearseCalendar";
 import DashboardOverview from "./DashboardOverview";
 import DashSidebar from "./shell/DashSidebar";
 const FleetDashboard = lazy(() => import("../components/hearse/FleetDashboard"));
+const ChemicalInventoryDashboard = lazy(() =>
+  import("../components/chemicals/ChemicalInventoryDashboard")
+);
 
 /* Sidebar view → the ops section it lands on. */
 const VIEW_SECTION = { overview: "command", "release-calendar": "command", fleet: "command" };
@@ -80,7 +83,8 @@ export default function Dashboard({ tenantSlug = "", tenantData } = {}) {
 
 
   const isModuleView =
-    navView === "store" || navView === "flowers" || navView === "coffin-store" || navView === "fleet";
+    navView === "store" || navView === "flowers" || navView === "coffin-store" ||
+    navView === "fleet" || navView === "chemicals" || navView === "chemicals-staff";
   const isOverviewView = navView === "overview";
   const isReleaseCalendarView = navView === "release-calendar";
   const [view, setView] = useState("month");
@@ -435,6 +439,14 @@ export default function Dashboard({ tenantSlug = "", tenantData } = {}) {
           ) : navView === "fleet" ? (
             <Suspense fallback={<div className="empty" style={{ padding: 90 }}>Loading hearse fleet…</div>}>
               <FleetDashboard embedded />
+            </Suspense>
+          ) : navView === "chemicals" ? (
+            <Suspense fallback={<div className="empty" style={{ padding: 90 }}>Loading chemical inventory…</div>}>
+              <ChemicalInventoryDashboard initialRole="dashboard" />
+            </Suspense>
+          ) : navView === "chemicals-staff" ? (
+            <Suspense fallback={<div className="empty" style={{ padding: 90 }}>Loading staff chemical workspace…</div>}>
+              <ChemicalInventoryDashboard initialRole="staff" />
             </Suspense>
           ) : isOverviewView ? (
             <DashboardOverview

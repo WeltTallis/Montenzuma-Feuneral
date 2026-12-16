@@ -26,7 +26,7 @@ import type {
   PartnerDashboardMoMChange,
 } from '@hr/types/api/dashboard.types';
 import type { Employee } from '@hr/types/api/employee.types';
-import { monthOptions, formatVND } from './utils';
+import { monthOptions, formatKES } from './utils';
 
 const ALL_VALUE = 'all';
 const OTHER_MONTH_VALUE = 'other-month';
@@ -41,7 +41,7 @@ function MonthSelector({ value, onChange }: { value: string; onChange: (v: strin
     <div
       className="flex flex-wrap items-center gap-1 rounded-xl bg-muted/60 p-1"
       role="group"
-      aria-label="Chọn kỳ dữ liệu"
+      aria-label="Select reporting period"
     >
       {primaryOptions.map((opt) => (
         <button
@@ -67,17 +67,17 @@ function MonthSelector({ value, onChange }: { value: string; onChange: (v: strin
         }}
       >
         <SelectTrigger
-          aria-label="Chọn tháng khác"
+          aria-label="Select another month"
           className={cn(
             'h-11 min-h-11 w-[132px] shrink-0 border-0 bg-transparent px-3 text-xs font-semibold shadow-none focus:ring-1 focus:ring-ring focus:ring-offset-0',
             isOtherMonth && 'bg-card text-foreground shadow-sm ring-1 ring-border/60',
           )}
         >
-          <SelectValue placeholder="Tháng khác" />
+          <SelectValue placeholder="Other month" />
         </SelectTrigger>
         <SelectContent align="end">
           <SelectItem value={OTHER_MONTH_VALUE} disabled>
-            Tháng khác
+            Other month
           </SelectItem>
           {otherOptions.map((opt) => (
             <SelectItem key={opt.value} value={opt.value}>
@@ -166,7 +166,7 @@ function LeaderRow({ item, rank }: { item: TopPaidEmployeeItem; rank: number }) 
           )}
         </div>
         <span className="mt-0.5 block text-xs font-bold tabular-nums text-foreground">
-          {formatVND(item.total_paid_vnd)}
+          {formatKES(item.total_paid_vnd)}
         </span>
       </div>
     </div>
@@ -228,7 +228,7 @@ function BannerHeader({
             Overview
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Hoạt động nhân viên và tình hình thanh toán · <span className="font-semibold text-foreground">{periodLabel}</span>
+            Staff activity and payroll status · <span className="font-semibold text-foreground">{periodLabel}</span>
           </p>
         </div>
         <div className="flex items-center lg:justify-end">
@@ -263,9 +263,9 @@ const PartnerDashboardPage = () => {
   const { data, isLoading } = usePartnerDashboard({ month: apiMonth });
 
   const periodLabel = useMemo(() => {
-    if (selectedMonth === ALL_VALUE) return 'tất cả thời gian';
+    if (selectedMonth === ALL_VALUE) return 'All time';
     const [y, m] = selectedMonth.split('-');
-    return `tháng ${m}/${y}`;
+    return `${m}/${y}`;
   }, [selectedMonth]);
 
   const topEmployees = useMemo(() => data?.top_paid_employees ?? [], [data?.top_paid_employees]);
@@ -286,8 +286,8 @@ const PartnerDashboardPage = () => {
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4 motion-safe:animate-fade-in-up">
             <PartnerStat
-              label="Tổng chi trả"
-              value={formatVND(data?.total_paid_vnd ?? 0)}
+              label="Total paid"
+              value={formatKES(data?.total_paid_vnd ?? 0)}
               icon={Banknote}
               color="emerald"
               change={showMomBadges ? data?.mom_paid_amount : undefined}
@@ -295,28 +295,28 @@ const PartnerDashboardPage = () => {
               onClick={(data?.total_paid_vnd ?? 0) > 0 ? () => openSheet('paid') : undefined}
             />
             <PartnerStat
-              label="Đang làm việc"
+              label="Active staff"
               value={data?.active_employees ?? 0}
               icon={UserCheck}
               color="teal"
-              caption="bảng công 14 ngày qua"
+              caption="Active in the last 14 days"
               onClick={() => openSheet('active')}
             />
             <PartnerStat
-              label="Có thể nghỉ"
+              label="Dropped staff"
               value={data?.dropped_employees ?? 0}
               icon={UserX}
               color="amber"
-              caption="không bảng công 14 ngày"
+              caption="No activity for 14 days"
               onClick={(data?.dropped_employees ?? 0) > 0 ? () => openSheet('dropped') : undefined}
             />
             <PartnerStat
-              label="Đã thanh toán"
+              label="Paid staff"
               value={data?.paid_employees ?? 0}
               icon={Users}
               color="blue"
               change={showMomBadges ? data?.mom_paid_employees : undefined}
-              caption={!showMomBadges ? 'tất cả thời gian' : undefined}
+              caption={!showMomBadges ? 'All time' : undefined}
               onClick={(data?.paid_employees ?? 0) > 0 ? () => openSheet('paid') : undefined}
             />
           </div>
@@ -345,15 +345,15 @@ const PartnerDashboardPage = () => {
                   <Trophy01 className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="text-base font-semibold text-fg-primary">Top nhân viên được trả lương</h2>
+                  <h2 className="text-base font-semibold text-fg-primary">Highest paid staff</h2>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Xếp hạng theo tổng chi trả {periodLabel}
+                    Ranked by total payments · {periodLabel}
                   </p>
                 </div>
               </div>
               {!isLoading && topEmployees.length > 0 && (
                 <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                  {topEmployees.length} nhân viên
+                  {topEmployees.length} staff
                 </span>
               )}
             </div>
@@ -362,8 +362,8 @@ const PartnerDashboardPage = () => {
               <LeaderboardSkeleton />
             ) : topEmployees.length === 0 ? (
               <EmptyState
-                title="Chưa có dữ liệu thanh toán"
-                description={`Sẽ hiển thị khi có nhân viên được thanh toán trong ${periodLabel}.`}
+                title="No payment data"
+                description={`Payment history will appear when staff are paid in ${periodLabel}.`}
                 size="sm"
               />
             ) : (

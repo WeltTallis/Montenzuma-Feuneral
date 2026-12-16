@@ -29,3 +29,434 @@
   --color-warning: hsl(var(--warning));
   --color-info: hsl(var(--info));
 }
+
+/* ============================================================
+   HR & PAYROLL WORKSPACE SHELL
+   ============================================================ */
+.hr-payroll-workspace {
+  min-height: 100%;
+  background:
+    radial-gradient(circle at 100% 0%, hsl(var(--primary) / 0.055), transparent 320px),
+    hsl(var(--background));
+}
+
+.hr-payroll-shell {
+  min-width: 0;
+}
+
+.hr-payroll-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  border: 1px solid hsl(var(--border) / 0.72);
+  border-radius: 16px;
+  background: hsl(var(--card));
+  padding: 14px 16px;
+  box-shadow: 0 8px 24px hsl(220 43% 11% / 0.045);
+}
+
+.hr-payroll-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.hr-payroll-brand-mark {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: 0 7px 18px hsl(var(--primary) / 0.18);
+}
+
+.hr-payroll-eyebrow {
+  display: block;
+  color: hsl(var(--primary));
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.hr-payroll-heading h1 {
+  margin: 3px 0 0;
+  color: hsl(var(--foreground));
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+}
+
+.hr-payroll-role {
+  flex: none;
+  border: 1px solid hsl(var(--border) / 0.68);
+  border-radius: 999px;
+  background: hsl(var(--muted) / 0.7);
+  padding: 7px 10px;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hr-payroll-nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  border: 1px solid hsl(var(--border) / 0.72);
+  border-radius: 14px;
+  background: hsl(var(--card));
+  padding: 5px;
+  scrollbar-width: none;
+  box-shadow: 0 5px 18px hsl(220 43% 11% / 0.035);
+}
+
+.hr-payroll-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.hr-payroll-nav-item {
+  min-height: 40px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  padding: 0 12px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.hr-payroll-nav-item:hover {
+  background: hsl(var(--muted) / 0.72);
+  color: hsl(var(--foreground));
+}
+
+.hr-payroll-nav-item.active {
+  background: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.12);
+}
+
+.hr-payroll-content {
+  min-width: 0;
+}
+
+.hr-payroll-content > .admin-dashboard-page,
+.hr-payroll-content > main {
+  min-width: 0;
+}
+
+.payroll-service-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.payroll-payroll-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.payroll-service-card,
+.payroll-benefit-card,
+.payroll-report-card {
+  min-width: 0;
+  border: 1px solid hsl(var(--border) / 0.72);
+  border-radius: 16px;
+  background: hsl(var(--card));
+  box-shadow: 0 8px 24px hsl(220 43% 11% / 0.035);
+}
+
+.payroll-service-card {
+  padding: 16px;
+}
+
+.payroll-service-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.payroll-service-card-head h2,
+.payroll-benefit-card h2,
+.payroll-report-card h2 {
+  margin: 0;
+  color: hsl(var(--foreground));
+  font-size: 15px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.payroll-service-card-head p,
+.payroll-benefit-card p,
+.payroll-report-card p {
+  margin: 4px 0 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.payroll-service-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+}
+
+.payroll-service-icon.green {
+  background: hsl(var(--success) / 0.1);
+  color: hsl(var(--success));
+}
+
+.payroll-service-icon.blue {
+  background: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+}
+
+.payroll-service-icon.amber {
+  background: hsl(var(--warning) / 0.1);
+  color: hsl(var(--warning));
+}
+
+.payroll-service-icon.plum {
+  background: hsl(286 44% 48% / 0.1);
+  color: hsl(286 44% 38%);
+}
+
+.payroll-service-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  border: 1px solid hsl(var(--border) / 0.64);
+  border-radius: 12px;
+  background: hsl(var(--muted) / 0.22);
+  padding: 12px;
+}
+
+.payroll-service-form label {
+  display: grid;
+  gap: 6px;
+  color: hsl(var(--foreground));
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.payroll-service-form input,
+.payroll-service-form select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid hsl(var(--border) / 0.78);
+  border-radius: 9px;
+  background: hsl(var(--card));
+  padding: 0 10px;
+  color: hsl(var(--foreground));
+  font-size: 12px;
+  outline: none;
+}
+
+.payroll-service-form input:focus,
+.payroll-service-form select:focus {
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.1);
+}
+
+.payroll-check {
+  display: flex !important;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
+}
+
+.payroll-check input {
+  width: 16px;
+  min-height: 16px;
+  accent-color: hsl(var(--primary));
+}
+
+.payroll-primary,
+.payroll-secondary {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 9px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.payroll-primary {
+  grid-column: 1 / -1;
+  border: 1px solid hsl(var(--primary));
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.payroll-secondary {
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+}
+
+.payroll-primary:hover,
+.payroll-secondary:hover {
+  filter: brightness(0.98);
+}
+
+.payroll-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.payroll-list > div {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid hsl(var(--border) / 0.58);
+  border-radius: 10px;
+  padding: 8px 9px;
+}
+
+.payroll-list > div > span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.payroll-list strong {
+  font-size: 12px;
+}
+
+.payroll-list small {
+  margin-top: 3px;
+  color: hsl(var(--muted-foreground));
+  font-size: 10px;
+}
+
+.payroll-list button {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--card));
+  color: hsl(var(--destructive));
+}
+
+.payroll-empty {
+  border: 1px dashed hsl(var(--border));
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+}
+
+.payroll-benefit-grid,
+.payroll-report-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.payroll-benefit-card,
+.payroll-report-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 16px;
+}
+
+.payroll-report-card {
+  flex-direction: column;
+}
+
+.payroll-report-card .payroll-secondary {
+  width: 100%;
+  margin-top: auto;
+}
+
+@media (max-width: 1100px) {
+  .payroll-benefit-grid,
+  .payroll-report-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .payroll-service-grid,
+  .payroll-payroll-grid {
+    grid-template-columns: 1fr;
+  }
+  .payroll-service-form {
+    grid-template-columns: 1fr;
+  }
+  .payroll-check,
+  .payroll-primary {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .payroll-benefit-grid,
+  .payroll-report-grid {
+    grid-template-columns: 1fr;
+  }
+  .hr-payroll-workspace {
+    padding: 10px !important;
+  }
+
+  .hr-payroll-header {
+    align-items: flex-start;
+    border-radius: 14px;
+    padding: 12px;
+  }
+
+  .hr-payroll-brand-mark {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
+
+  .hr-payroll-heading h1 {
+    font-size: 19px;
+  }
+
+  .hr-payroll-role {
+    max-width: 112px;
+    text-align: right;
+  }
+
+  .hr-payroll-nav {
+    border-radius: 12px;
+  }
+
+  .hr-payroll-nav-item {
+    min-height: 38px;
+    padding: 0 10px;
+  }
+}
