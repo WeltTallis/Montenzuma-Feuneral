@@ -4,6 +4,7 @@ import BranchList from './BranchList';
 import InventoryTable from './InventoryTable';
 import RequestQueue from './RequestQueue';
 import SummaryCards from './SummaryCards';
+import ChemicalUsageCharts from './ChemicalUsageCharts';
 
 export default function OperatorWorkspace({
   activeView,
@@ -121,6 +122,11 @@ export default function OperatorWorkspace({
         chemicals={chemicals}
         summary={summary}
         ppeRequests={ppeRequests}
+      />
+      <ChemicalUsageCharts
+        transactions={transactions}
+        chemicals={chemicals}
+        branches={branches}
       />
       <div className="dashboard-layout">
         <BranchList
