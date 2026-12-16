@@ -24,5 +24,9 @@ fi
 gunzip -c "$TARGET/db/mariadb-all.sql.gz" | "${COMPOSE[@]}" exec -T -e MYSQL_PWD="$DB_ROOT_PASSWORD" mariadb mariadb -uroot
 gunzip -c "$TARGET/db/mpesa-all.sql.gz" | "${COMPOSE[@]}" exec -T -e PGPASSWORD="${MPESA_DB_PASSWORD:-}" mpesa-postgres psql -U "${MPESA_DB_USER:-mpesa}"
 gunzip -c "$TARGET/db/insurance-all.sql.gz" | "${COMPOSE[@]}" exec -T -e PGPASSWORD="${INSURANCE_PG_PASSWORD:-}" insurance-postgres psql -U "${INSURANCE_PG_USER:-insurance}"
-if [[ "${RESTORE_UPLOADS:-NO}" == "YES" ]]; then tar -C /opt/storage -xzf "$TARGET/uploads/uploads.tar.gz"; fi
+if [[ "${RESTORE_UPLOADS:-NO}" == "YES" ]]; then
+  tar -C /opt/storage -xzf "$TARGET/uploads/uploads.tar.gz"
+else
+  echo "[restore] skipping uploads; set RESTORE_UPLOADS=YES to restore /opt/storage/uploads"
+fi
 echo "[restore] completed"

@@ -18,8 +18,7 @@ const STATIC_ASSETS = [
     '/apple-touch-icon.png',
     '/android-chrome-192x192.png',
     '/android-chrome-512x512.png',
-    '/Funeral_Plan_hero.webp',
-    '/Funeral-Insurance-scaled.jpg'
+    '/Funeral_Plan_hero.webp'
 ];
 
 // Install event - cache static assets

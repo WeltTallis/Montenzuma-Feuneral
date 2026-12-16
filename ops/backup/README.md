@@ -37,9 +37,11 @@ ops/backup/backup-restore-test.sh
 Restore is explicitly gated and should target a maintenance window:
 
 ```sh
-CONFIRM_RESTORE=YES BACKUP_STAMP=20261117T020000Z ops/backup/restore-from-r2.sh
 CONFIRM_RESTORE=YES BACKUP_STAMP=20261117T020000Z RESTORE_UPLOADS=YES ops/backup/restore-from-r2.sh
 ```
+
+The direct restore script skips uploaded files unless `RESTORE_UPLOADS=YES` is
+set; without it, only the databases are restored.
 
 Schedule the backup script with cron or systemd. The scripts keep the newest
 three local snapshots and the newest three R2 snapshot folders. They do not
@@ -48,7 +50,7 @@ delete anything outside that backup prefix.
 Restore from the local copy without downloading from R2:
 
 ```sh
-CONFIRM_RESTORE=YES BACKUP_SOURCE=local BACKUP_DIR=/opt/backups/restpoint BACKUP_STAMP=20261117T020000Z ops/backup/restore-from-r2.sh
+CONFIRM_RESTORE=YES BACKUP_SOURCE=local BACKUP_DIR=/opt/backups/restpoint BACKUP_STAMP=20261117T020000Z RESTORE_UPLOADS=YES ops/backup/restore-from-r2.sh
 ```
 
 Useful hourly-backup commands:
