@@ -15,6 +15,7 @@ import "./dashboard-warnings.css";
 const FLEET_API_BASE = import.meta.env.PROD
   ? "https://restpoint.co.ke/api/v1/restpoint"
   : (env.FULL_API_URL || "http://localhost:5000/api/v1/restpoint");
+const COFFIN_REORDER_THRESHOLD = 5;
 
 const collection = (payload, key) => {
   if (Array.isArray(payload?.[key])) return payload[key];
@@ -80,6 +81,12 @@ const resolveBranchName = (row, branches, parentSlug, tenantSlug) => {
   }
 
   return formatBranchDisplayName(rowBranchName, branchSlug || branchDbName) || "Main Branch";
+};
+
+const coffinWarningTitle = ({ branch, item, color, size }) => {
+  const itemName = item.toLowerCase() === "coffin" ? "Coffins" : `${item} coffin`;
+  const variant = [color, size].filter(Boolean).join(" · ");
+  return `${branch} · ${itemName}${variant ? ` · ${variant}` : ""}`;
 };
 
 const bookingDates = (booking) => {
@@ -156,16 +163,25 @@ export default function DashboardWarnings({
       await Promise.allSettled([
         CoffinAPI.getAllBranches(parentSlug).then((response) => {
           const rows = collection(response, "data");
-          next.lowCoffins = rows
-            .filter((row) => {
-              const quantity = Number(row?.quantity ?? row?.stock ?? row?.qty) || 0;
-              return quantity <= 5;
-            })
-            .map((row) => ({
-              branch: resolveBranchName(row, branches, parentSlug, tenantSlug),
-              item: row?.name || row?.type || "Coffin",
-              quantity: Number(row?.quantity ?? row?.stock ?? row?.qty) || 0,
-            }))
+          const coffinStockByVariant = new Map();
+          rows.forEach((row) => {
+            const branch = resolveBranchName(row, branches, parentSlug, tenantSlug);
+            const item = row?.name || row?.type || row?.coffin_type || "Coffin";
+            const color = String(row?.color || row?.coffin_color || "").trim();
+            const size = String(row?.size || row?.coffin_size || "").trim();
+            const quantity = Number(row?.quantity ?? row?.stock ?? row?.qty) || 0;
+            const key = JSON.stringify(
+              [branch, item, color, size].map((value) => String(value).trim().toLowerCase())
+            );
+            const existing = coffinStockByVariant.get(key);
+            if (existing) {
+              existing.quantity += quantity;
+            } else {
+              coffinStockByVariant.set(key, { branch, item, color, size, quantity });
+            }
+          });
+          next.lowCoffins = [...coffinStockByVariant.values()]
+            .filter((item) => item.quantity <= COFFIN_REORDER_THRESHOLD)
             .slice(0, 4);
         }),
         workshopService.getStoreInventory().then((response) => {
@@ -343,12 +359,12 @@ export default function DashboardWarnings({
       <div className="rpd-warning-list">
         {warnings.lowCoffins.map((warning, index) => (
           <WarningCard
-            key={`coffin-${warning.branch}-${warning.item}-${index}`}
-            title={`${warning.branch} · Coffins`}
+            key={`coffin-${warning.branch}-${warning.item}-${warning.color}-${warning.size}-${index}`}
+            title={coffinWarningTitle(warning)}
             badge={warning.quantity === 0 ? "Critical stock" : "Low stock"}
             value={`${warning.quantity} units`}
-            meta="Reorder at 5"
-            progress={warning.quantity / 5 * 100}
+            meta={`Reorder at ${COFFIN_REORDER_THRESHOLD}`}
+            progress={warning.quantity / COFFIN_REORDER_THRESHOLD * 100}
             foot={`${warning.item} is below its reorder threshold.`}
             action="Review stock"
             tone={warning.quantity === 0 ? "critical" : "warning"}

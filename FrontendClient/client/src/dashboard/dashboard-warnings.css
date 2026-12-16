@@ -1,10 +1,10 @@
 .rpd-warning-panel {
   display: grid;
-  gap: 14px;
-  margin-bottom: 20px;
+  gap: 10px;
+  margin-bottom: 14px;
   border: 1px solid #e5e7eb;
   border-radius: 16px;
-  padding: 16px;
+  padding: 12px;
   background: #f4f6f9;
 }
 
@@ -44,11 +44,16 @@
 .rpd-warning-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
-  gap: 12px;
+  gap: 10px;
+}
+
+.rpd-warning-panel .warning-card {
+  gap: 9px;
+  padding: 14px;
 }
 
 @media (max-width: 768px) {
   .rpd-warning-panel {
-    padding: 13px;
+    padding: 10px;
   }
 }

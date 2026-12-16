@@ -20,16 +20,6 @@ const branchIdOf = (branch) => branch?.branchId ?? branch?.branch_id ?? branch?.
 const branchSlugOf = (branch) =>
   branch?.branchSlug || branch?.branch_slug || branch?.branchDbName || branch?.branch_db_name;
 const branchNameOf = (branch) => branch?.branchName || branch?.branch_name || branch?.name;
-const branchCapacityOf = (branch) => {
-  const capacity = Number(
-    branch?.morgueCapacity ??
-    branch?.morgue_capacity ??
-    branch?.bodyCapacity ??
-    branch?.body_capacity ??
-    branch?.capacity
-  );
-  return Number.isFinite(capacity) && capacity > 0 ? capacity : null;
-};
 const recordBranchIdOf = (record) =>
   record?.branch_id ?? record?.branchId ?? record?.raw?.branch_id ?? record?.raw?.branchId;
 const recordBranchSlugOf = (record) =>
@@ -101,7 +91,6 @@ export default function DashboardOverview({
             slug,
             raw: raw || slug,
             name: clean,
-            capacity: branchCapacityOf(branch),
           });
         }
       });
@@ -117,7 +106,6 @@ export default function DashboardOverview({
           slug: recordBranchSlugOf(record),
           raw,
           name: clean,
-          capacity: branchCapacityOf(record.raw || record),
         });
       }
     });
@@ -141,16 +129,9 @@ export default function DashboardOverview({
         return Boolean(recordName) &&
           formatBranchDisplayName(recordName, recordSlug).toLowerCase() === branch.name.toLowerCase();
       }).length;
-      const capacity = branch.capacity;
-      const pct = capacity == null
-        ? null
-        : Math.min(100, Math.round((inCare / capacity) * 100));
       return {
         ...branch,
         inCare,
-        capacity,
-        pct,
-        status: pct == null ? "Capacity not set" : pct >= 80 ? "Near full" : pct >= 50 ? "Busy" : "Available",
         tone: ["plum", "green", "blue", "gold"][index % 4],
       };
     });
@@ -232,10 +213,6 @@ export default function DashboardOverview({
 
   const monthTitle = calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
   const occupied = branchData.reduce((sum, branch) => sum + branch.inCare, 0);
-  const capacityBranches = branchData.filter((branch) => branch.capacity != null);
-  const totalCapacity = capacityBranches.reduce((sum, branch) => sum + branch.capacity, 0);
-  const measuredInCare = capacityBranches.reduce((sum, branch) => sum + branch.inCare, 0);
-  const utilization = totalCapacity ? Math.round((measuredInCare / totalCapacity) * 100) : 0;
   const fleetBookingPercent = fleetSummary?.total
     ? Math.round((fleetSummary.booked / fleetSummary.total) * 100)
     : 0;
@@ -259,7 +236,7 @@ export default function DashboardOverview({
         <div>
           <p className="rpd-overview-eyebrow"><span /> Operations desk</p>
           <h1 id="overview-title">Operations overview</h1>
-          <p>Capacity, daily case activity, and dispatches across your branches.</p>
+          <p>Deceased in care, daily case activity, and dispatches across your branches.</p>
         </div>
         <div className="rpd-overview-actions">
           <button type="button" className="rpd-overview-action-primary" onClick={onOpenIntake}>
@@ -280,20 +257,15 @@ export default function DashboardOverview({
       {loading && <div className="rpd-overview-loading">Loading operations...</div>}
 
       <section className="rpd-metric-grid" aria-label="Today's metrics">
-        <button type="button" className="rpd-metric-card" onClick={() => document.getElementById("branch-capacity")?.scrollIntoView({ behavior: "smooth" })}>
+        <button type="button" className="rpd-metric-card" onClick={() => document.getElementById("branch-deceased")?.scrollIntoView({ behavior: "smooth" })}>
           <span className="rpd-metric-icon plum"><BedDouble size={19} /></span>
-          <span className="rpd-metric-label">{totalCapacity ? "Capacity in use" : "Bodies in care"}</span>
-          <strong>{totalCapacity ? `${utilization}%` : occupied}</strong>
+          <span className="rpd-metric-label">Deceased in care</span>
+          <strong>{occupied}</strong>
           <span className="rpd-metric-detail">
-            {totalCapacity
-              ? `${measuredInCare} of ${totalCapacity} configured spaces occupied`
-              : branchData.length
-                ? `${occupied} in care across ${branchData.length} branches`
-                : "Branch data unavailable"}
+            {branchData.length
+              ? `Across ${branchData.length} branches`
+              : "Branch data unavailable"}
           </span>
-          {totalCapacity > 0 && (
-            <span className="rpd-progress"><span style={{ width: `${utilization}%` }} /></span>
-          )}
         </button>
 
         <button type="button" className="rpd-metric-card" onClick={onOpenIntake}>
@@ -307,9 +279,9 @@ export default function DashboardOverview({
 
         <button type="button" className="rpd-metric-card" onClick={() => onNavigate?.("release-calendar")}>
           <span className="rpd-metric-top"><span className="rpd-metric-icon green"><DoorOpen size={19} /></span><ArrowUpRight size={16} /></span>
-          <span className="rpd-metric-label">Releases today</span>
+          <span className="rpd-metric-label">Dispatches today</span>
           <strong>{todayReleases}</strong>
-          <span className="rpd-metric-detail">{todayReleases ? "Handover cases today" : "None scheduled today"}</span>
+          <span className="rpd-metric-detail">{todayReleases ? "Handovers dispatched today" : "No dispatches scheduled today"}</span>
         </button>
 
         <button type="button" className="rpd-metric-card" onClick={() => onNavigate?.("release-calendar")}>
@@ -421,9 +393,9 @@ export default function DashboardOverview({
         </section>
       </div>
 
-      <section id="branch-capacity" className="rpd-branch-section" aria-labelledby="branch-capacity-title">
+      <section id="branch-deceased" className="rpd-branch-section" aria-labelledby="branch-deceased-title">
         <div className="rpd-section-heading">
-          <div><h2 id="branch-capacity-title">Branch capacity & activity</h2><p>Current occupancy and operations at each location.</p></div>
+          <div><h2 id="branch-deceased-title">Deceased in care by branch</h2><p>Current in-care count at each location.</p></div>
           <span>{branchData.length} branches</span>
         </div>
         <div className="rpd-branch-grid">
@@ -433,28 +405,12 @@ export default function DashboardOverview({
                 <span><BedDouble size={16} /> {branch.name}</span>
                 <ChevronRight size={15} />
               </div>
-              <div className="rpd-branch-percent">
-                <strong>{branch.pct == null ? "—" : `${branch.pct}%`}</strong>
-                <span>{branch.status}</span>
-              </div>
-              {branch.pct != null && (
-                <div className="rpd-branch-progress"><span style={{ width: `${branch.pct}%` }} /></div>
-              )}
-              <div className="rpd-branch-bottom">
-                {branch.capacity == null ? (
-                  <>
-                    <span>{branch.inCare} in care</span>
-                    <span>Capacity not set</span>
-                  </>
-                ) : (
-                  <>
-                    <span>{branch.inCare}/{branch.capacity} occupied</span>
-                    <span>{Math.max(0, branch.capacity - branch.inCare)} spaces free</span>
-                  </>
-                )}
+              <div className="rpd-branch-deceased-count">
+                <strong>{branch.inCare}</strong>
+                <span>deceased in care</span>
               </div>
             </article>
-          )) : <p className="rpd-branch-empty">No branch occupancy data is available.</p>}
+          )) : <p className="rpd-branch-empty">No branch deceased data is available.</p>}
         </div>
       </section>
 
