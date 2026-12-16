@@ -158,8 +158,6 @@ server {
         add_header Cache-Control "public, max-age=86400" always;
         add_header Access-Control-Allow-Origin "*" always;
 
-        # Files in the shared folder are written by the backend containers as
-    }
         error_page 404 = @uploads_via_tenant_service;
     }
 
