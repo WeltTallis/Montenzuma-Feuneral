@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  ArrowLeftRight,
   Beaker,
+  CalendarDays,
+  ChevronRight,
   FlaskConical,
+  PackagePlus,
   Plus,
   RefreshCw,
   Shield,
@@ -47,6 +51,23 @@ export default function ChemicalInventoryDashboard({ initialRole = 'dashboard' }
   return (
     <DashboardShell className="chem-modern-shell">
       <div className="chem-content">
+        <div className="chem-topbar">
+          <div className="chem-breadcrumb">
+            <span>Supply operations</span>
+            <ChevronRight size={14} aria-hidden="true" />
+            <strong>{role === 'staff' ? 'Staff Workspace' : activeView}</strong>
+          </div>
+          <span className="chem-date">
+            <CalendarDays size={16} aria-hidden="true" />
+            {new Intl.DateTimeFormat('en-KE', {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+              timeZone: 'Africa/Nairobi',
+            }).format(new Date())}
+          </span>
+        </div>
         <PageHeader>
           <div>
             <div className="eyebrow">
@@ -79,11 +100,14 @@ export default function ChemicalInventoryDashboard({ initialRole = 'dashboard' }
                 />
                 Refresh
               </SecondaryButton>
-              <SecondaryButton
-                type="button"
-                onClick={() => setDialog({ mode: 'ppe' })}
-              >
-                <Shield size={16} /> Request PPE
+              <SecondaryButton type="button" onClick={() => setDialog({ mode: 'receive' })}>
+                <PackagePlus size={16} /> Receive stock
+              </SecondaryButton>
+              <SecondaryButton type="button" onClick={() => setDialog({ mode: 'usage' })}>
+                <FlaskConical size={16} /> Record usage
+              </SecondaryButton>
+              <SecondaryButton type="button" onClick={() => setDialog({ mode: 'transfer' })}>
+                <ArrowLeftRight size={16} /> Distribute stock
               </SecondaryButton>
               <PrimaryButton
                 type="button"

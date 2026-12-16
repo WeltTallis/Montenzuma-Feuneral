@@ -753,6 +753,7 @@ const ModernSidebar = ({
         { icon: Users, label: 'Morgue', path: `/${tenantSlug}/deceased` },
         { icon: Package, label: 'Coffins', path: `/${tenantSlug}/coffins` },
         { icon: Beaker, label: 'Chemicals', path: `/${tenantSlug}/chemicals` },
+        { icon: Users, label: 'Chemicals M', path: `/${tenantSlug}/chemicals/staff` },
         { icon: Hammer, label: 'Workshop', path: `/${tenantSlug}/workshop` },
         { icon: ShoppingCart, label: 'Flowers', path: `/${tenantSlug}/flowers` },
         { icon: Box, label: 'Mini Store', path: `/${tenantSlug}/mini-store` },
@@ -815,7 +816,7 @@ const ModernSidebar = ({
     // Check if current path starts with this path
     if (location.pathname.startsWith(path + '/')) {
       const remainingPath = location.pathname.slice(path.length);
-      const excludedChildRoutes = ['/apply', '/my-leaves', '/all', '/analytics'];
+      const excludedChildRoutes = ['/apply', '/my-leaves', '/all', '/analytics', '/staff'];
       const isExcludedChild = excludedChildRoutes.some(child => remainingPath === child || remainingPath.startsWith(child + '/'));
 
       if (isExcludedChild) {

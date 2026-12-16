@@ -8,8 +8,6 @@ export const NAV_ITEMS = [
   { id: "fleet", group: "Workspace", label: "Fleet", icon: "truck", full: "Fleet" },
   { id: "store", group: "Management", label: "Store", icon: "store", full: "Store" },
   { id: "coffin-store", group: "Management", label: "Coffins", icon: "store", full: "Coffins" },
-  { id: "chemicals", group: "Management", label: "Chemicals", icon: "vial", full: "Chemicals dashboard" },
-  { id: "chemicals-staff", group: "Management", label: "Chemicals M", icon: "users", full: "Chemicals for workers" },
   { id: "flowers", group: "Management", label: "Florist", icon: "flower", full: "Florist" },
 ];
 
