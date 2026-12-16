@@ -34,14 +34,38 @@
    HR & PAYROLL WORKSPACE SHELL
    ============================================================ */
 .hr-payroll-workspace {
-  min-height: 100%;
-  background:
-    radial-gradient(circle at 100% 0%, hsl(var(--primary) / 0.055), transparent 320px),
-    hsl(var(--background));
+  min-height: 100dvh;
+  background: #fff;
+}
+
+.hr-payroll-loading {
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: #fff;
+  color: #475467;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hr-payroll-loading-spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #e5e7eb;
+  border-top-color: #08783e;
+  border-radius: 50%;
+  animation: hr-payroll-spin 700ms linear infinite;
+}
+
+@keyframes hr-payroll-spin {
+  to { transform: rotate(360deg); }
 }
 
 .hr-payroll-shell {
   min-width: 0;
+  width: 100%;
 }
 
 .hr-payroll-header {
@@ -50,11 +74,9 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 14px;
-  border: 1px solid hsl(var(--border) / 0.72);
-  border-radius: 16px;
-  background: hsl(var(--card));
-  padding: 14px 16px;
-  box-shadow: 0 8px 24px hsl(220 43% 11% / 0.045);
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+  padding: 8px 0 16px;
 }
 
 .hr-payroll-heading {
@@ -73,7 +95,7 @@
   border-radius: 12px;
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
-  box-shadow: 0 7px 18px hsl(var(--primary) / 0.18);
+  box-shadow: none;
 }
 
 .hr-payroll-eyebrow {
@@ -97,11 +119,11 @@
 
 .hr-payroll-role {
   flex: none;
-  border: 1px solid hsl(var(--border) / 0.68);
+  border: 1px solid #e5e7eb;
   border-radius: 999px;
-  background: hsl(var(--muted) / 0.7);
+  background: #f9fafb;
   padding: 7px 10px;
-  color: hsl(var(--muted-foreground));
+  color: #475467;
   font-size: 11px;
   font-weight: 700;
 }
@@ -110,14 +132,12 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
   overflow-x: auto;
-  border: 1px solid hsl(var(--border) / 0.72);
-  border-radius: 14px;
-  background: hsl(var(--card));
-  padding: 5px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+  padding: 0 0 8px;
   scrollbar-width: none;
-  box-shadow: 0 5px 18px hsl(220 43% 11% / 0.035);
 }
 
 .hr-payroll-nav::-webkit-scrollbar {
@@ -130,8 +150,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border-radius: 9px;
-  padding: 0 12px;
+  border-radius: 8px;
+  padding: 0 11px;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
   font-weight: 750;
@@ -143,18 +163,33 @@
 }
 
 .hr-payroll-nav-item:hover {
-  background: hsl(var(--muted) / 0.72);
+  background: #f9fafb;
   color: hsl(var(--foreground));
 }
 
 .hr-payroll-nav-item.active {
-  background: hsl(var(--primary) / 0.1);
+  background: hsl(var(--primary) / 0.08);
   color: hsl(var(--primary));
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.12);
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.14);
 }
 
 .hr-payroll-content {
   min-width: 0;
+  background: #fff;
+}
+
+.hr-payroll-workspace[data-admin-ui],
+.hr-payroll-workspace[data-partner-ui],
+.hr-payroll-workspace[data-admin-ui] .admin-shell,
+.hr-payroll-workspace[data-admin-ui] .admin-main,
+.hr-payroll-workspace[data-admin-ui] .admin-page-frame,
+.hr-payroll-workspace[data-admin-ui] .admin-page-inner,
+.hr-payroll-workspace[data-partner-ui] .partner-shell,
+.hr-payroll-workspace[data-partner-ui] .partner-main,
+.hr-payroll-workspace[data-partner-ui] .partner-page-frame,
+.hr-payroll-workspace[data-partner-ui] .partner-page-inner,
+.hr-payroll-workspace[data-partner-ui] main#main-content {
+  background: #fff;
 }
 
 .hr-payroll-content > .admin-dashboard-page,

@@ -59,8 +59,9 @@ const ROLE_NAV: Partial<Record<AppRole, Array<{ label: string; path: string }>>>
 };
 
 const PageLoading = () => (
-  <div className="flex min-h-40 items-center justify-center text-sm text-slate-500" role="status">
-    Loading HR workspace…
+  <div className="hr-payroll-loading" role="status" aria-live="polite">
+    <span className="hr-payroll-loading-spinner" aria-hidden="true" />
+    <span>Loading HR workspace…</span>
   </div>
 );
 
@@ -127,9 +128,13 @@ const HrPayrollWorkspace = () => {
   if (loading) return <PageLoading />;
   if (!hasSession() || !role) {
     return (
-      <section className="mx-auto my-8 max-w-3xl rounded-xl border border-amber-300 bg-amber-50 p-6 text-amber-950">
-        <h1 className="text-lg font-semibold">HR access is unavailable</h1>
-        <p className="mt-2 text-sm">Sign in through RestPoint with an authorized tenant role to access HR &amp; Payroll.</p>
+      <section className="mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col justify-center bg-white px-4 py-8">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm sm:p-8">
+          <h1 className="text-lg font-semibold">HR access is unavailable</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Sign in through RestPoint with an authorized tenant role to access HR &amp; Payroll.
+          </p>
+        </div>
       </section>
     );
   }

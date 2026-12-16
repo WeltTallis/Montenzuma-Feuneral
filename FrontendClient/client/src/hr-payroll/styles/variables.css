@@ -34,10 +34,8 @@
     --destructive: 0 66% 41%;         /* Clear, urgent red */
     --destructive-foreground: 0 0% 100%;
 
-    /* Background System — nepocorp-style surface ladder: the canvas is a
-       clearly tinted green-gray (#e2e8e4, ~1.24 luminance ratio vs white) so
-       white cards separate instantly; card outlines are visible gray-green. */
-    --background: 140 10% 89%;         /* #e2e8e4 - page canvas */
+    /* Background System — pure white page canvas with neutral card outlines. */
+    --background: 0 0% 100%;
     --foreground: 220 43% 11%;        /* #101828 - neutral ink */
 
     /* Surface Colors - Subtle Depth */
@@ -49,20 +47,20 @@
     /* Muted States - Sophisticated Grays
        muted-foreground is the workhorse for 11-12px uppercase kickers and
        metadata; keep it clearly readable (7:1), not just AA-compliant. */
-    --muted: 216 24% 96%;             /* #f2f4f7 */
-    --muted-foreground: 220 18% 34%;  /* #475467 — 7.0:1 on white */
+    --muted: 210 20% 98%;
+    --muted-foreground: 220 9% 46%;
 
     /* Accents - Refined Neutrals */
-    --accent: 145 54% 95%;             /* soft emerald */
+    --accent: 145 54% 95%;
     --accent-foreground: 151 87% 25%;
 
     /* Borders & Inputs - Crisp Definition (nepocorp border-1 ≈ #d1d9d4) */
-    --border: 143 11% 68%;             /* #a4b6ab - soft visible card outline */
-    --input: 216 18% 84%;              /* #d0d5dd */
+    --border: 220 13% 91%;
+    --input: 220 13% 84%;
     --ring: 151 87% 25%;               /* emerald focus rings */
 
     /* Secondary Actions - Neutral */
-    --secondary: 216 24% 96%;
+    --secondary: 210 20% 98%;
     --secondary-foreground: 220 43% 11%;
 
     /* Border Radius - Confident Curves (full scale) */
@@ -76,14 +74,14 @@
     /* ========================================================================
        SURFACE TOKENS - Mobile page chrome (single source of truth)
        ======================================================================== */
-    --surface-page: 140 10% 89%;      /* #e2e8e4 — tinted canvas */
-    --surface-border: 143 11% 68%;    /* #a4b6ab — soft visible card outline */
+    --surface-page: 0 0% 100%;
+    --surface-border: 220 13% 91%;
 
     /* Employee payroll-fintech surfaces. These aliases keep the employee
        portal cohesive without changing the admin and partner themes. */
-    --employee-page: #f5f7f9;
+    --employee-page: #ffffff;
     --employee-surface: #ffffff;
-    --employee-surface-muted: #f7f9f8;
+    --employee-surface-muted: #f9fafb;
     --employee-text: #101828;
     --employee-text-secondary: #475467;  /* 7.0:1 on white */
     --employee-text-muted: #667085;      /* 4.8:1 on white — WCAG AA floor for muted metadata */
@@ -226,22 +224,22 @@
     /* ========================================================================
        ADMIN LEDGER THEME - Scoped to [data-admin-ui]
        ======================================================================== */
-    --admin-background: 140 10% 89%;  /* #e2e8e4 — tinted canvas */
-    --admin-foreground: 148 23% 16%;
+    --admin-background: 0 0% 100%;
+    --admin-foreground: 220 43% 11%;
     --admin-card: 0 0% 100%;
-    --admin-card-foreground: 148 23% 16%;
+    --admin-card-foreground: 220 43% 11%;
     --admin-popover: 0 0% 100%;
-    --admin-popover-foreground: 148 23% 16%;
+    --admin-popover-foreground: 220 43% 11%;
     --admin-primary: 151 87% 22%;
     --admin-primary-foreground: 0 0% 100%;
     --admin-secondary: 35 76% 29%;
     --admin-secondary-foreground: 46 100% 97%;
-    --admin-muted: 210 20% 95%;
-    --admin-muted-foreground: 145 13% 27%;  /* deep green-gray, 8.4:1 on white */
+    --admin-muted: 210 20% 98%;
+    --admin-muted-foreground: 220 9% 46%;
     --admin-accent-soft: 148 38% 90%;
     --admin-accent-foreground: 151 46% 22%;
-    --admin-border: 143 11% 68%;      /* #a4b6ab — soft visible card outline */
-    --admin-input: 214 18% 84%;
+    --admin-border: 220 13% 91%;
+    --admin-input: 220 13% 84%;
     --admin-ring: 151 49% 38%;
     --admin-success: 146 66% 24%;   /* ≥4.5:1 as text on white and on success tints */
     --admin-success-foreground: 0 0% 100%;
@@ -275,22 +273,22 @@
        as admin (--partner-accent already defined at line 212); this block gives
        partner its own surface tokens so it can evolve independently.
        ======================================================================== */
-    --partner-background: 140 10% 89%; /* #e2e8e4 — tinted canvas */
-    --partner-foreground: 148 23% 16%;
+    --partner-background: 0 0% 100%;
+    --partner-foreground: 220 43% 11%;
     --partner-card: 0 0% 100%;
-    --partner-card-foreground: 148 23% 16%;
+    --partner-card-foreground: 220 43% 11%;
     --partner-popover: 0 0% 100%;
-    --partner-popover-foreground: 148 23% 16%;
+    --partner-popover-foreground: 220 43% 11%;
     --partner-primary: 151 87% 22%;
     --partner-primary-foreground: 0 0% 100%;
     --partner-secondary: 35 76% 29%;
     --partner-secondary-foreground: 46 100% 97%;
-    --partner-muted: 210 20% 95%;
-    --partner-muted-foreground: 145 13% 27%;  /* deep green-gray, 8.4:1 on white */
+    --partner-muted: 210 20% 98%;
+    --partner-muted-foreground: 220 9% 46%;
     --partner-accent-soft: 148 38% 90%;
     --partner-accent-foreground: 151 46% 22%;
-    --partner-border: 143 11% 68%;    /* #a4b6ab — soft visible card outline */
-    --partner-input: 214 18% 84%;
+    --partner-border: 220 13% 91%;
+    --partner-input: 220 13% 84%;
     --partner-ring: 151 49% 38%;
     --partner-success: 146 66% 24%;   /* ≥4.5:1 as text on white and on success tints */
     --partner-success-foreground: 0 0% 100%;

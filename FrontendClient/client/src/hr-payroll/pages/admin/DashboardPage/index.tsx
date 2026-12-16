@@ -15,7 +15,9 @@ import {
   Trophy01,
   Users01,
 } from '@untitledui/icons';
+import { RefreshCcw } from 'lucide-react';
 
+import { Button } from '@hr/components/ui/button';
 import { DashboardLoadingSkeleton } from '@hr/components/ui/loading-states';
 import { DashboardHeader } from '@hr/components/admin-dashboard/DashboardHeader';
 import { DashboardSectionHeader } from '@hr/components/admin-dashboard/DashboardSectionHeader';
@@ -66,7 +68,7 @@ const AdminDashboard = () => {
           return `${month}/${year}`;
         })();
 
-  const { data, loading, employees, refetch, isRefreshing } = useDashboardData(monthParam);
+  const { data, loading, employees, refetch, isRefreshing, error } = useDashboardData(monthParam);
   const actions = useDashboardActions();
   const {
     data: pendingData,
@@ -244,15 +246,72 @@ const AdminDashboard = () => {
 
   if (loading) {
     return (
-      <div className="admin-dashboard-page p-3 sm:p-4">
-        <DashboardLoadingSkeleton />
+      <div className="admin-dashboard-page min-h-full bg-white p-3 sm:p-4" aria-busy="true">
+        <div className="mx-auto max-w-[1440px]">
+          <DashboardLoadingSkeleton />
+        </div>
       </div>
+    );
+  }
+
+  if (!data.dashboardSummary) {
+    return (
+      <main className="admin-dashboard-page min-h-full bg-white p-3 sm:p-4">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-4">
+          <DashboardHeader value={selectedMonth} onChange={handleMonthChange} />
+          <section
+            className="mx-auto grid w-full max-w-xl justify-items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center shadow-sm sm:px-10"
+            role={error ? 'alert' : 'status'}
+            aria-live="polite"
+          >
+            <span className="grid h-12 w-12 place-items-center rounded-full bg-slate-50 text-slate-600">
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 className="text-lg font-semibold text-slate-900">
+              {error ? 'HR dashboard data is unavailable' : 'No payroll data for this period'}
+            </h2>
+            <p className="max-w-md text-sm leading-6 text-slate-600">
+              {error
+                ? 'We could not load the dashboard summary. Check your connection and try again.'
+                : 'There is no summary to show for the selected period. Try another period or refresh.'}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleRefresh()}
+              disabled={isDashboardRefreshing}
+              className="mt-2"
+            >
+              <RefreshCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+              {isDashboardRefreshing ? 'Refreshing…' : 'Refresh dashboard'}
+            </Button>
+          </section>
+        </div>
+      </main>
     );
   }
 
   return (
     <div className="admin-dashboard-page min-h-full bg-transparent">
       <div className="mx-auto flex max-w-[1440px] flex-col gap-4 overflow-x-hidden p-3 sm:p-4">
+        {error && (
+          <div
+            className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between"
+            role="alert"
+          >
+            <p>Some dashboard sections could not load. The available information is still shown.</p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleRefresh()}
+              disabled={isDashboardRefreshing}
+              className="shrink-0 border-amber-300 bg-white"
+            >
+              <RefreshCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+              {isDashboardRefreshing ? 'Refreshing…' : 'Retry'}
+            </Button>
+          </div>
+        )}
         <div className="motion-reduce:animate-none motion-reduce:opacity-100">
           <DashboardHeader value={selectedMonth} onChange={handleMonthChange} />
         </div>
