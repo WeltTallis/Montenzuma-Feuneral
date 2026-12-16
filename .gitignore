@@ -32,6 +32,7 @@ export-body.json
 .env.*
 !.env.example
 !.env.sample
+/ops/backup/.env.example
 /secrets/
 
 # ---- editor / OS --------------------------------------------------------
