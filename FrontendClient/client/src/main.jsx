@@ -4,6 +4,13 @@ import { BrowserRouter } from "react-router-dom";
 import "./api/axios";
 import App from "./App";
 import "./index.css";
+import { reloadForFreshChunk } from "./hr-payroll/lib/chunk-reload";
+
+window.addEventListener("vite:preloadError", (event) => {
+  if (reloadForFreshChunk()) {
+    event.preventDefault();
+  }
+});
 
 function initApp() {
   const container = document.getElementById("root");
