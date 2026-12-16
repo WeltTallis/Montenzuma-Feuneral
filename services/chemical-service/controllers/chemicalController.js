@@ -682,7 +682,9 @@ exports.createTransfer = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Only the main warehouse can distribute stock to branches.' });
     }
 
-    const { chemical_id, to_branch_slug, quantity, notes } = req.body;
+    const { chemical_id, to_branch_slug, quantity, notes, transferred_by } = req.body;
+    const enteredBy = typeof transferred_by === 'string' ? transferred_by.trim() : '';
+    const transferredBy = enteredBy || req.user?.name || req.user?.email || null;
     const destinationSlug = String(to_branch_slug || '').trim();
     const qty = Number(quantity);
     if (!chemical_id || !destinationSlug || !Number.isFinite(qty) || qty <= 0) {
@@ -739,17 +741,17 @@ exports.createTransfer = async (req, res) => {
         `INSERT INTO chemical_stock_transfers
           (tenant_slug, chemical_id, from_branch_slug, to_branch_slug, quantity, unit, notes, requested_by)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [tenantSlug, chemical_id, req.mainBranchSlug, destinationSlug, qty, chemical.unit, notes || null, req.user?.email || req.user?.name || null]
+        [tenantSlug, chemical_id, req.mainBranchSlug, destinationSlug, qty, chemical.unit, notes || null, transferredBy]
       );
       await connection.query(
         `INSERT INTO chemical_transactions (tenant_slug, chemical_id, branch_id, branch_slug, transaction_type, quantity, unit, previous_stock, new_stock, performed_by_name, notes, created_at)
          VALUES (?, ?, ?, ?, 'transferred', ?, ?, ?, ?, ?, ?, NOW())`,
-        [tenantSlug, chemical_id, req.numericBranchId || 1, req.mainBranchSlug, qty, chemical.unit, before, after, req.user?.name || req.user?.email || null, `Distributed to ${destinationSlug}`]
+        [tenantSlug, chemical_id, req.numericBranchId || 1, req.mainBranchSlug, qty, chemical.unit, before, after, transferredBy, `Distributed to ${destinationSlug}`]
       );
       await connection.query(
         `INSERT INTO chemical_transactions (tenant_slug, chemical_id, branch_id, branch_slug, transaction_type, quantity, unit, previous_stock, new_stock, performed_by_name, notes, created_at)
          VALUES (?, ?, ?, ?, 'received', ?, ?, ?, ?, ?, ?, NOW())`,
-        [tenantSlug, chemical_id, req.numericBranchId || 1, destinationSlug, qty, chemical.unit, destinationBefore, destinationAfter, req.user?.name || req.user?.email || null, `Received from ${req.mainBranchSlug}`]
+        [tenantSlug, chemical_id, req.numericBranchId || 1, destinationSlug, qty, chemical.unit, destinationBefore, destinationAfter, transferredBy, `Received from ${req.mainBranchSlug}`]
       );
       return { id: transfer.insertId, previous_stock: before, new_stock: after };
     });

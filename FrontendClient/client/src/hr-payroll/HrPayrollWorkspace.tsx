@@ -155,12 +155,12 @@ const HrPayrollWorkspace = () => {
     <QueryClientProvider client={queryClient}>
       <AppProviders>
         <section
-          className="hr-payroll-workspace min-w-0 p-4 sm:p-6"
+          className="hr-payroll-workspace min-w-0 px-3 py-4 sm:px-4 sm:py-5"
           data-hr-payroll=""
           data-admin-ui={role === 'admin' ? '' : undefined}
           data-partner-ui={role === 'partner' ? '' : undefined}
         >
-          <div className="hr-payroll-shell mx-auto max-w-[1440px]">
+          <div className="hr-payroll-shell mx-auto w-full">
             <header className="hr-payroll-header">
               <div className="hr-payroll-heading">
                 <span className="hr-payroll-brand-mark">

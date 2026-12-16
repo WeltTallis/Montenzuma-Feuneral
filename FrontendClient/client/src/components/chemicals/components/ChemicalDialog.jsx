@@ -18,6 +18,14 @@ const ChemicalDialog = ({ mode, chemical, chemicals, branches, mainBranchSlug, b
     const [values, setValues] = useState({});
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
+    const transferChemicals = [...new Map(
+        chemicals
+            .filter((item) => item.is_main_warehouse)
+            .map((item) => [String(item.chemical_id), item])
+    ).values()];
+    const transferChemical = transferChemicals.find(
+        (item) => String(item.chemical_id) === String(values.chemical_id)
+    );
 
     useEffect(() => {
         setValues({
@@ -39,8 +47,13 @@ const ChemicalDialog = ({ mode, chemical, chemicals, branches, mainBranchSlug, b
             item_name: '',
             quantity_requested: 1,
             requested_by: '',
+            transferred_by: '',
             to_branch_slug: branches.find((branch) => !branch.isMain)?.slug || '',
-            chemical_id: chemical?.chemical_id || chemicals[0]?.chemical_id || '',
+            chemical_id: mode === 'transfer'
+                ? transferChemicals.find((item) => String(item.chemical_id) === String(chemical?.chemical_id))?.chemical_id
+                    || transferChemicals[0]?.chemical_id
+                    || ''
+                : chemical?.chemical_id || chemicals[0]?.chemical_id || '',
             request_id: dialogRequestId || '',
             picked_up_by: '',
         });
@@ -83,9 +96,10 @@ const ChemicalDialog = ({ mode, chemical, chemicals, branches, mainBranchSlug, b
                 };
             } else if (mode === 'transfer') {
                 payload = {
-                    chemical_id: chemical?.chemical_id || values.chemical_id,
+                    chemical_id: values.chemical_id,
                     to_branch_slug: values.to_branch_slug,
                     quantity: Number(values.quantity),
+                    transferred_by: values.transferred_by.trim(),
                     notes: values.notes.trim() || undefined,
                 };
             } else if (mode === 'pickup') {
@@ -127,7 +141,7 @@ const ChemicalDialog = ({ mode, chemical, chemicals, branches, mainBranchSlug, b
             <span>{label}{options.required && <b aria-hidden="true"> *</b>}</span>
             {options.as === 'select' ? (
                 <select name={name} value={values[name] ?? ''} onChange={setField} required={options.required}>
-                    {options.options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
+                    {options.options.map((option) => <option value={option.value} key={option.value} disabled={option.disabled}>{option.label}</option>)}
                 </select>
             ) : options.as === 'textarea' ? (
                 <textarea name={name} value={values[name] ?? ''} onChange={setField} rows={3} placeholder={options.placeholder || ''} />
@@ -193,14 +207,7 @@ const ChemicalDialog = ({ mode, chemical, chemicals, branches, mainBranchSlug, b
                         {(mode === 'ppe' || mode === 'request_ppe' || mode === 'request_chemical') && (
                             <div className="dialog-grid">
                                 {mode === 'request_chemical'
-                                    ? field('Chemical', 'item_name', {
-                                        as: 'select',
-                                        required: true,
-                                        options: chemicals.map((item) => ({
-                                            value: item.chemical_name,
-                                            label: `${item.chemical_name} (${Number(item.current_stock ?? 0).toLocaleString()} ${item.unit})`,
-                                        })),
-                                    })
+                                    ? field('Chemical', 'item_name', { required: true, placeholder: 'Enter the chemical name' })
                                     : field('Protective item', 'item_name', { required: true, placeholder: 'e.g. Nitrile gloves' })}
                                 {field('Quantity requested', 'quantity_requested', { type: 'number', min: 1, step: 1, required: true })}
                                 {field('Requested by', 'requested_by', { required: true, placeholder: 'Your name' })}
@@ -208,14 +215,29 @@ const ChemicalDialog = ({ mode, chemical, chemicals, branches, mainBranchSlug, b
                         )}
                         {mode === 'transfer' && (
                             <div className="dialog-grid">
-                                {!chemical && field('Chemical', 'chemical_id', { as: 'select', required: true, options: chemicals.map((item) => ({ value: item.chemical_id, label: `${item.chemical_name} (${Number(item.current_stock ?? 0).toLocaleString()} ${item.unit})` })) })}
-                                {chemical && <div className="dialog-context"><strong>{chemical?.chemical_name}</strong><span>Main warehouse stock: {Number(chemical?.current_stock ?? 0).toLocaleString()} {chemical?.unit}</span></div>}
+                                {field('Chemical', 'chemical_id', {
+                                    as: 'select',
+                                    required: true,
+                                    options: [
+                                        {
+                                            value: '',
+                                            label: transferChemicals.length ? 'Select a chemical' : 'No chemicals available at the main warehouse',
+                                            disabled: true,
+                                        },
+                                        ...transferChemicals.map((item) => ({
+                                            value: item.chemical_id,
+                                            label: `${item.chemical_name} (${Number(item.current_stock ?? 0).toLocaleString()} ${item.unit})`,
+                                        })),
+                                    ],
+                                })}
+                                {transferChemical && <div className="dialog-context"><strong>{transferChemical.chemical_name}</strong><span>Main warehouse stock: {Number(transferChemical.current_stock ?? 0).toLocaleString()} {transferChemical.unit}</span></div>}
                                 {field('Destination branch', 'to_branch_slug', {
                                     as: 'select',
                                     required: true,
                                     options: branches.filter((branch) => branch.slug !== mainBranchSlug).map((branch) => ({ value: branch.slug, label: branch.name })),
                                 })}
-                                {field(`Quantity to distribute (${chemical?.unit || 'units'})`, 'quantity', { type: 'number', min: 0.01, max: Number(chemical?.current_stock ?? 0), step: 'any', required: true })}
+                                {field(`Quantity to distribute (${transferChemical?.unit || 'units'})`, 'quantity', { type: 'number', min: 0.01, max: Number(transferChemical?.current_stock ?? 0), step: 'any', required: true })}
+                                {field('Transferred by', 'transferred_by', { required: true, placeholder: 'Staff name' })}
                                 {field('Notes', 'notes', { as: 'textarea', placeholder: 'Optional dispatch notes' })}
                             </div>
                         )}
@@ -237,7 +259,7 @@ const ChemicalDialog = ({ mode, chemical, chemicals, branches, mainBranchSlug, b
                     </div>
                     <footer className="dialog-footer">
                         <SecondaryButton type="button" onClick={onClose} disabled={submitting}>Cancel</SecondaryButton>
-                        <PrimaryButton type="submit" disabled={submitting || (mode === 'usage' && !chemical && !chemicals.length)}>
+                        <PrimaryButton type="submit" disabled={submitting || (mode === 'usage' && !chemical && !chemicals.length) || (mode === 'transfer' && !transferChemical)}>
                             {submitting ? 'Saving…' : mode === 'receive' ? 'Receive stock' : mode === 'usage' ? 'Record usage' : mode === 'ppe' || mode === 'request_ppe' || mode === 'request_chemical' ? 'Submit request' : mode === 'pickup' ? 'Confirm pickup' : mode === 'transfer' ? 'Distribute stock' : mode === 'edit' ? 'Save changes' : 'Add chemical'}
                         </PrimaryButton>
                     </footer>

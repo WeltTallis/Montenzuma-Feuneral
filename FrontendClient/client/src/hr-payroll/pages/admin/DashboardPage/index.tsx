@@ -247,7 +247,7 @@ const AdminDashboard = () => {
   if (loading) {
     return (
       <div className="admin-dashboard-page min-h-full bg-white p-3 sm:p-4" aria-busy="true">
-        <div className="mx-auto max-w-[1440px]">
+        <div className="mx-auto w-full max-w-none">
           <DashboardLoadingSkeleton />
         </div>
       </div>
@@ -257,7 +257,7 @@ const AdminDashboard = () => {
   if (!data.dashboardSummary) {
     return (
       <main className="admin-dashboard-page min-h-full bg-white p-3 sm:p-4">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-4">
+        <div className="mx-auto flex w-full max-w-none flex-col gap-4">
           <DashboardHeader value={selectedMonth} onChange={handleMonthChange} />
           <section
             className="mx-auto grid w-full max-w-xl justify-items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center shadow-sm sm:px-10"
@@ -293,7 +293,7 @@ const AdminDashboard = () => {
 
   return (
     <div className="admin-dashboard-page min-h-full bg-transparent">
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-4 overflow-x-hidden p-3 sm:p-4">
+      <div className="mx-auto flex w-full max-w-none flex-col gap-4 overflow-x-hidden p-3 sm:p-4">
         {error && (
           <div
             className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between"
