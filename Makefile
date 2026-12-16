@@ -6,7 +6,7 @@ export DOCKER_BUILDKIT=1
 export COMPOSE_DOCKER_CLI_BUILD=1
 
 # OOM-safe: serial builds keep only one npm install running at a time.
-# Override on bigger machines:  make up PARALLEL=4
+# Override on bigger machines for build targets: make build PARALLEL=4
 PARALLEL ?= 1
 export COMPOSE_PARALLEL_LIMIT := $(PARALLEL)
 export NODE_OPTIONS := --max-old-space-size=2048
@@ -24,7 +24,7 @@ ALL_BUILD_SERVICES_PROD := $(shell sh scripts/list-build-services.sh docker-comp
 # Union of both compose files; $(sort) de-duplicates.
 RAW_BUILD_SERVICES ?= $(sort $(ALL_BUILD_SERVICES_DEV) $(ALL_BUILD_SERVICES_PROD))
 
-# For the DEV compose file (docker-compose.yml) — used by build/build-fast/up/...
+# For the DEV compose file (docker-compose.yml) — used by build targets.
 BUILD_SERVICES := $(filter $(RAW_BUILD_SERVICES),$(ALL_BUILD_SERVICES_DEV))
 
 # For the PROD compose file (docker-compose.prod.yml) — used by deploy-prod
@@ -80,7 +80,7 @@ help:
 	@echo "  make rebuild-slim-prod    - Same slim rebuild using docker-compose.prod.yml"
 	@echo ""
 	@echo "$(GREEN) Lifecycle $(NC)"
-	@echo "  make up                   - Start all services (dev, build + up)"
+	@echo "  make up                   - Start all services using existing images (no build)"
 	@echo "  make up-force             - Force recreate all containers"
 	@echo "  make down                 - Stop and remove all services"
 	@echo "  make restart              - Restart all services"
@@ -227,16 +227,9 @@ rebuild-fast: clear-cache build-no-cache-fast up
 # STARTUP TARGETS
 
 
-up: validate check-build-list
-	@echo "$(BLUE)Stopping old containers and starting fresh...$(NC)"
-	@$(COMPOSE) down --remove-orphans 2>/dev/null || true
-	@echo "$(BLUE)Building images (serial, 1 at a time)...$(NC)"
-	@set -e; for svc in $(BUILD_SERVICES); do echo "  -> building $$svc"; $(COMPOSE) build $$svc; done
-	@echo "$(BLUE)Starting all services...$(NC)"
-	@for name in restpoint_mariadb restpoint_redis restpoint_rabbitmq restpoint_api_gateway restpoint_auth_service restpoint_tenant_service restpoint_sms_service restpoint_deceased_service restpoint_invoice_service restpoint_coffin_service restpoint_documents_service restpoint_analytics_service restpoint_mpesa_service restpoint_insurance_service restpoint_store_service restpoint_socketio_service restpoint_bodycheckout_service restpoint_extra_services restpoint_support_service restpoint_chemical_service; do \
-		docker rm -f "$$name" 2>/dev/null || true; \
-	done
-	@$(COMPOSE) up -d --no-build --remove-orphans
+up: validate
+	@echo "$(BLUE)Starting all services with existing images (no build)...$(NC)"
+	@$(COMPOSE) up -d --no-build
 	@echo "$(GREEN) Services started$(NC)"
 	@echo "Waiting for services to be healthy..."
 	@sleep 30
