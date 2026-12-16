@@ -16,6 +16,32 @@ import { getBranches } from "../utils/globalAuth";
 import DashboardWarnings from "./DashboardWarnings";
 import "./dashboard-overview.css";
 
+const branchIdOf = (branch) => branch?.branchId ?? branch?.branch_id ?? branch?.id;
+const branchSlugOf = (branch) =>
+  branch?.branchSlug || branch?.branch_slug || branch?.branchDbName || branch?.branch_db_name;
+const branchNameOf = (branch) => branch?.branchName || branch?.branch_name || branch?.name;
+const branchCapacityOf = (branch) => {
+  const capacity = Number(
+    branch?.morgueCapacity ??
+    branch?.morgue_capacity ??
+    branch?.bodyCapacity ??
+    branch?.body_capacity ??
+    branch?.capacity
+  );
+  return Number.isFinite(capacity) && capacity > 0 ? capacity : null;
+};
+const recordBranchIdOf = (record) =>
+  record?.branch_id ?? record?.branchId ?? record?.raw?.branch_id ?? record?.raw?.branchId;
+const recordBranchSlugOf = (record) =>
+  record?._branchSlug ||
+  record?.branch_slug ||
+  record?.raw?._branchSlug ||
+  record?.raw?.branch_slug ||
+  record?.raw?.branchSlug ||
+  record?.raw?.branch_db_name;
+const recordBranchNameOf = (record) =>
+  record?.branch || record?.raw?.branch_name || record?.raw?.branchName || record?.raw?.branch;
+
 export default function DashboardOverview({
   cases = [],
   loading = false,
@@ -65,47 +91,70 @@ export default function DashboardOverview({
     const branchMap = new Map();
     if (Array.isArray(cached)) {
       cached.forEach((branch) => {
-        const raw = branch.branchName || branch.branch_name || branch.name || branch.branchSlug || branch.branch_slug || "";
-        const clean = formatBranchDisplayName(raw);
+        const raw = branchNameOf(branch);
+        const slug = branchSlugOf(branch);
+        if (!raw && !slug) return;
+        const clean = formatBranchDisplayName(raw, slug);
         if (clean && !branchMap.has(clean)) {
-          branchMap.set(clean, { id: branch.id || branch.branchId, raw, name: clean });
+          branchMap.set(clean, {
+            id: branchIdOf(branch),
+            slug,
+            raw: raw || slug,
+            name: clean,
+            capacity: branchCapacityOf(branch),
+          });
         }
       });
     }
 
     records.forEach((record) => {
-      const clean = formatBranchDisplayName(record.branch);
+      const raw = recordBranchNameOf(record) || recordBranchSlugOf(record);
+      if (!raw) return;
+      const clean = formatBranchDisplayName(raw, recordBranchSlugOf(record));
       if (clean && !branchMap.has(clean)) {
-        branchMap.set(clean, { id: record.branch_id || record.branch, raw: record.branch, name: clean });
+        branchMap.set(clean, {
+          id: recordBranchIdOf(record),
+          slug: recordBranchSlugOf(record),
+          raw,
+          name: clean,
+          capacity: branchCapacityOf(record.raw || record),
+        });
       }
     });
 
-    if (branchMap.size === 0) {
-      branchMap.set("Main Branch", { id: "main", raw: "main", name: "Main Branch" });
-    }
-
     return Array.from(branchMap.values()).map((branch, index) => {
-      const inCare = records.filter(
-        (record) =>
-          !isReleased(record) &&
-          (
-            formatBranchDisplayName(record.branch) === branch.name ||
-            String(record.branch_id) === String(branch.id) ||
-            String(record.branch || "").toLowerCase() === branch.name.toLowerCase()
-          )
-      ).length;
-      const capacity = 20;
-      const pct = Math.min(100, Math.round((inCare / capacity) * 100));
+      const inCare = records.filter((record) => {
+        if (isReleased(record)) return false;
+        if (record.admDate && record.admDate > dateToday) return false;
+
+        const recordId = recordBranchIdOf(record);
+        if (branch.id != null && recordId != null) {
+          return String(recordId) === String(branch.id);
+        }
+
+        const recordSlug = recordBranchSlugOf(record);
+        if (branch.slug && recordSlug) {
+          return String(recordSlug).trim().toLowerCase() === String(branch.slug).trim().toLowerCase();
+        }
+
+        const recordName = recordBranchNameOf(record);
+        return Boolean(recordName) &&
+          formatBranchDisplayName(recordName, recordSlug).toLowerCase() === branch.name.toLowerCase();
+      }).length;
+      const capacity = branch.capacity;
+      const pct = capacity == null
+        ? null
+        : Math.min(100, Math.round((inCare / capacity) * 100));
       return {
         ...branch,
         inCare,
         capacity,
         pct,
-        status: pct >= 80 ? "Near full" : pct >= 50 ? "Busy" : "Available",
+        status: pct == null ? "Capacity not set" : pct >= 80 ? "Near full" : pct >= 50 ? "Busy" : "Available",
         tone: ["plum", "green", "blue", "gold"][index % 4],
       };
     });
-  }, [records]);
+  }, [records, dateToday]);
 
   const postmortem = useMemo(() => {
     const requests = events.filter((event) => event.t === "pm" && event.date <= dateToday);
@@ -183,8 +232,10 @@ export default function DashboardOverview({
 
   const monthTitle = calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
   const occupied = branchData.reduce((sum, branch) => sum + branch.inCare, 0);
-  const totalCapacity = branchData.reduce((sum, branch) => sum + branch.capacity, 0);
-  const utilization = totalCapacity ? Math.round((occupied / totalCapacity) * 100) : 0;
+  const capacityBranches = branchData.filter((branch) => branch.capacity != null);
+  const totalCapacity = capacityBranches.reduce((sum, branch) => sum + branch.capacity, 0);
+  const measuredInCare = capacityBranches.reduce((sum, branch) => sum + branch.inCare, 0);
+  const utilization = totalCapacity ? Math.round((measuredInCare / totalCapacity) * 100) : 0;
   const fleetBookingPercent = fleetSummary?.total
     ? Math.round((fleetSummary.booked / fleetSummary.total) * 100)
     : 0;
@@ -231,10 +282,18 @@ export default function DashboardOverview({
       <section className="rpd-metric-grid" aria-label="Today's metrics">
         <button type="button" className="rpd-metric-card" onClick={() => document.getElementById("branch-capacity")?.scrollIntoView({ behavior: "smooth" })}>
           <span className="rpd-metric-icon plum"><BedDouble size={19} /></span>
-          <span className="rpd-metric-label">Capacity in use</span>
-          <strong>{utilization}%</strong>
-          <span className="rpd-metric-detail">{occupied} of {totalCapacity} spaces occupied</span>
-          <span className="rpd-progress"><span style={{ width: `${utilization}%` }} /></span>
+          <span className="rpd-metric-label">{totalCapacity ? "Capacity in use" : "Bodies in care"}</span>
+          <strong>{totalCapacity ? `${utilization}%` : occupied}</strong>
+          <span className="rpd-metric-detail">
+            {totalCapacity
+              ? `${measuredInCare} of ${totalCapacity} configured spaces occupied`
+              : branchData.length
+                ? `${occupied} in care across ${branchData.length} branches`
+                : "Branch data unavailable"}
+          </span>
+          {totalCapacity > 0 && (
+            <span className="rpd-progress"><span style={{ width: `${utilization}%` }} /></span>
+          )}
         </button>
 
         <button type="button" className="rpd-metric-card" onClick={onOpenIntake}>
@@ -368,17 +427,34 @@ export default function DashboardOverview({
           <span>{branchData.length} branches</span>
         </div>
         <div className="rpd-branch-grid">
-          {branchData.map((branch) => (
+          {branchData.length ? branchData.map((branch) => (
             <article className={`rpd-branch-card ${branch.tone}`} key={branch.name}>
               <div className="rpd-branch-card-header">
                 <span><BedDouble size={16} /> {branch.name}</span>
                 <ChevronRight size={15} />
               </div>
-              <div className="rpd-branch-percent"><strong>{branch.pct}%</strong><span>{branch.status}</span></div>
-              <div className="rpd-branch-progress"><span style={{ width: `${branch.pct}%` }} /></div>
-              <div className="rpd-branch-bottom"><span>{branch.inCare}/{branch.capacity} occupied</span><span>{branch.inCare} in care</span></div>
+              <div className="rpd-branch-percent">
+                <strong>{branch.pct == null ? "—" : `${branch.pct}%`}</strong>
+                <span>{branch.status}</span>
+              </div>
+              {branch.pct != null && (
+                <div className="rpd-branch-progress"><span style={{ width: `${branch.pct}%` }} /></div>
+              )}
+              <div className="rpd-branch-bottom">
+                {branch.capacity == null ? (
+                  <>
+                    <span>{branch.inCare} in care</span>
+                    <span>Capacity not set</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{branch.inCare}/{branch.capacity} occupied</span>
+                    <span>{Math.max(0, branch.capacity - branch.inCare)} spaces free</span>
+                  </>
+                )}
+              </div>
             </article>
-          ))}
+          )) : <p className="rpd-branch-empty">No branch occupancy data is available.</p>}
         </div>
       </section>
 

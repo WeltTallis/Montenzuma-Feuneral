@@ -1219,6 +1219,16 @@
   gap: 14px;
 }
 
+.rpd-branch-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed var(--rpd-panel-line);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .rpd-branch-card {
   border: 1px solid var(--rpd-panel-line);
   border-radius: 16px;
