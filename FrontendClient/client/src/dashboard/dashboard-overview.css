@@ -765,7 +765,7 @@
   box-shadow: none;
   border: 0;
   max-width: none;
-  padding: 28px 32px 48px;
+  padding: 20px 24px 32px;
 }
 
 .rpd-overview-header,
@@ -784,7 +784,7 @@
 .rpd-overview-header {
   justify-content: space-between;
   gap: 20px;
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .rpd-overview-header h1 {
@@ -860,19 +860,19 @@
 
 .rpd-metric-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 20px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .rpd-metric-card {
   position: relative;
   min-width: 0;
-  min-height: 174px;
+  min-height: 160px;
   text-align: left;
   border: 1px solid var(--rpd-panel-line) !important;
   border-radius: 18px;
-  padding: 18px;
+  padding: 16px;
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 8px 24px rgba(28, 35, 28, 0.035);
@@ -889,13 +889,56 @@
   color: var(--muted);
 }
 
+.rpd-hearse-metric-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.rpd-hearse-metric-top .rpd-metric-icon {
+  margin-bottom: 0;
+}
+
+.rpd-hearse-booking-gauge {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  flex: 0 0 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--rpd-green) var(--rpd-gauge-fill), #e5e7eb 0);
+}
+
+.rpd-hearse-booking-gauge::before {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--surface);
+  content: "";
+}
+
+.rpd-hearse-booking-gauge span {
+  position: relative;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rpd-hearse-metric .rpd-hearse-fully-booked {
+  color: #b91c1c;
+  font-weight: 800;
+}
+
 .rpd-metric-icon {
   width: 38px;
   height: 38px;
   display: grid;
   place-items: center;
   border-radius: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 9px;
 }
 
 .rpd-metric-icon.plum { background: var(--rpd-plum-soft); color: var(--rpd-plum); }
@@ -930,7 +973,7 @@
 .rpd-progress {
   display: block;
   height: 6px;
-  margin-top: 13px;
+  margin-top: 10px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--rpd-plum-soft);
@@ -947,15 +990,15 @@
 .rpd-bottom-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(280px, 0.55fr);
-  gap: 20px;
-  margin-bottom: 24px;
+  gap: 16px;
+  margin-bottom: 18px;
 }
 
 .rpd-panel {
   min-width: 0;
   border: 1px solid var(--rpd-panel-line);
   border-radius: 18px;
-  padding: 20px;
+  padding: 16px;
   background: var(--surface);
   box-shadow: 0 8px 24px rgba(28, 35, 28, 0.025);
 }
@@ -1404,18 +1447,24 @@
 .rpd-live-row.pm { border-left: 3px solid var(--rpd-plum) !important; }
 
 .rpd .dashboard.rpd-overview {
-  padding-left: 32px;
-  padding-right: 32px;
+  padding-left: 24px;
+  padding-right: 24px;
 }
 
 @media (max-width: 1180px) {
   .rpd-metric-grid,
   .rpd-branch-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .rpd-analysis-grid,
   .rpd-bottom-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .rpd-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1437,7 +1486,7 @@
     grid-template-columns: 1fr;
   }
   .rpd .dashboard.rpd-overview {
-    padding: 20px 16px 40px;
+    padding: 14px 12px 24px;
   }
   .rpd-panel,
   .rpd-metric-card,

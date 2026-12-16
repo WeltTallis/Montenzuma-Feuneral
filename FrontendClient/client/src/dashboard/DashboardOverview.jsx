@@ -24,9 +24,11 @@ export default function DashboardOverview({
   onOpenIntake,
   onOpenCase,
   onOpenFleet,
+  onOpenHearseCalendar,
 }) {
   const [chartRange, setChartRange] = useState(7);
   const [shiftFilter, setShiftFilter] = useState("all");
+  const [fleetSummary, setFleetSummary] = useState(null);
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const date = today ? parseKey(today) : new Date();
     return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -183,6 +185,18 @@ export default function DashboardOverview({
   const occupied = branchData.reduce((sum, branch) => sum + branch.inCare, 0);
   const totalCapacity = branchData.reduce((sum, branch) => sum + branch.capacity, 0);
   const utilization = totalCapacity ? Math.round((occupied / totalCapacity) * 100) : 0;
+  const fleetBookingPercent = fleetSummary?.total
+    ? Math.round((fleetSummary.booked / fleetSummary.total) * 100)
+    : 0;
+  const fleetFullyBooked =
+    fleetSummary?.total > 0 && fleetSummary.booked >= fleetSummary.total;
+  const fleetBookingDetail = !fleetSummary
+    ? "Fleet booking data unavailable"
+    : fleetSummary.total === 0
+      ? "No active hearses"
+      : fleetFullyBooked
+        ? "Fleet fully booked today"
+        : `${fleetSummary.total - fleetSummary.booked} ${fleetSummary.total - fleetSummary.booked === 1 ? "hearse" : "hearses"} available today`;
 
   const changeMonth = (offset) => {
     setCalendarMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
@@ -245,12 +259,42 @@ export default function DashboardOverview({
           <strong>{todayPostmortems}</strong>
           <span className="rpd-metric-detail">{todayPostmortems ? "Requests scheduled today" : "None scheduled today"}</span>
         </button>
+
+        <button
+          type="button"
+          className="rpd-metric-card rpd-hearse-metric"
+          onClick={onOpenHearseCalendar}
+          aria-label="Open all hearse bookings in the calendar"
+        >
+          <span className="rpd-hearse-metric-top">
+            <span className="rpd-metric-icon green"><Truck size={19} /></span>
+            <span
+              className="rpd-hearse-booking-gauge"
+              style={{ "--rpd-gauge-fill": `${fleetBookingPercent}%` }}
+              role="img"
+              aria-label={
+                fleetSummary
+                  ? `${fleetBookingPercent}% of active hearses booked today`
+                  : "Hearse booking data unavailable"
+              }
+            >
+              <span>{fleetSummary ? `${fleetBookingPercent}%` : "—"}</span>
+            </span>
+          </span>
+          <span className="rpd-metric-label">Hearses booked today</span>
+          <strong>{fleetSummary ? `${fleetSummary.booked} / ${fleetSummary.total}` : "— / —"}</strong>
+          <span className={`rpd-metric-detail${fleetFullyBooked ? " rpd-hearse-fully-booked" : ""}`}>
+            {fleetBookingDetail}
+          </span>
+        </button>
+
       </section>
 
       <DashboardWarnings
         today={dateToday}
         onNavigate={onNavigate}
         onOpenFleet={onOpenFleet}
+        onFleetStatsChange={setFleetSummary}
       />
 
       <div className="rpd-analysis-grid">

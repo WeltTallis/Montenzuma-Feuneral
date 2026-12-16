@@ -8339,6 +8339,138 @@
    }
 }
 
+.rpd .rpd-deceased-list-head {
+   min-height: 42px;
+   padding-right: 16px;
+   padding-left: 0;
+   background: var(--field)
+}
+
+.rpd .rpd-deceased-list-row {
+   min-height: 70px;
+   padding: 12px 16px 12px 0;
+   background: var(--card)
+}
+
+.rpd .rpd-deceased-list-row:hover {
+   background: var(--bg)
+}
+
+.rpd .rpd-deceased-list-person {
+   display: flex;
+   align-items: center;
+   gap: 12px
+}
+
+.rpd .rpd-deceased-list-person .mav {
+   width: 38px;
+   height: 38px;
+   flex: 0 0 38px;
+   font-size: 12px
+}
+
+.rpd .rpd-deceased-list-person .nm {
+   color: var(--tx);
+   font-size: 13px;
+   font-weight: 650
+}
+
+.rpd .rpd-deceased-list-person .sub {
+   margin-top: 3px;
+   color: var(--tx3);
+   font-size: 10px
+}
+
+.rpd .rpd-deceased-list-value {
+   color: var(--tx2);
+   font-size: 12px;
+   line-height: 1.4
+}
+
+.rpd .rpd-deceased-list-value strong {
+   color: var(--tx);
+   font-size: 12px;
+   font-weight: 600
+}
+
+.rpd .rpd-deceased-mobile-label {
+   display: none
+}
+
+.rpd .rpd-deceased-list-action {
+   display: flex;
+   justify-content: flex-end
+}
+
+.rpd .rpd-deceased-list-action button {
+   display: inline-flex;
+   align-items: center;
+   gap: 5px;
+   padding: 7px 10px;
+   border: 1px solid var(--brd);
+   border-radius: 7px;
+   background: var(--card);
+   color: var(--tx2);
+   font: inherit;
+   font-size: 11px;
+   font-weight: 600;
+   white-space: nowrap;
+   cursor: pointer
+}
+
+.rpd .rpd-deceased-list-action button:hover {
+   border-color: var(--brand);
+   color: var(--brand)
+}
+
+@media(max-width:900px) {
+   .rpd .rpd-deceased-list-head {
+      font-size: 8px
+   }
+
+   .rpd .rpd-deceased-list-person {
+      gap: 8px
+   }
+}
+
+@media(max-width:720px) {
+   .rpd .rpd-deceased-list-head {
+      display: none
+   }
+
+   .rpd .row.rpd-deceased-list-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 12px;
+      padding: 14px;
+      border-bottom: 1px solid var(--brdl)
+   }
+
+   .rpd .rpd-deceased-list-person {
+      grid-column: 1 / -1;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--brdl)
+   }
+
+   .rpd .rpd-deceased-list-value {
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+   }
+
+   .rpd .rpd-deceased-mobile-label {
+      display: block;
+      color: var(--tx3);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase
+   }
+
+   .rpd .rpd-deceased-list-action {
+      grid-column: 1 / -1
+   }
+}
+
 /* ════════════════════════════════════════════════════════════════════════
    RestPoint — Flowbite-inspired dashboard band (KPI cards + charts)
    Scoped under .rpd so it never leaks outside the dashboard.

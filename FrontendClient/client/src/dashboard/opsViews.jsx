@@ -1,7 +1,7 @@
 import {
   BANDS, DOWF, DOWM, MO, MOS, TYPE_C, TYPE_L, TYPE_SOLID, careCfg,
   bandOf, fmtDate, matchPill, parseKey, shortDate, weekStartOf, addDays,
-  EVENT_VERB, eventsOf, periodRange, applyFilters, baseList, sortRegisters,
+  EVENT_VERB, eventsOf, periodRange, applyFilters, baseList, sortRegisters, daysInCare, todayKey,
   sortEventsNewestFirst,
 } from "./opsData";
 import { Avatar, CountUp, StatusChip } from "./opsBits";
@@ -657,6 +657,7 @@ const REG_META = {
 };
 
 const REG_COLS = "3px 1.4fr 1.4fr 1fr 1fr";
+const DECEASED_LIST_COLS = "1.55fr 1.05fr 1fr 1fr .95fr auto";
 
 const PM_STATE = {
   completed: { label: "PM Done", c: "var(--plum)" },
@@ -685,72 +686,144 @@ export function RegisterView({ section, people, searched, filters, sort, onSort,
         </div>
       </div>
 
-      <div className="lh" style={{ gridTemplateColumns: REG_COLS }}>
-        <div />
-        <div className="sortable" onClick={() => onSort("name")}>Deceased{arrow("name")}</div>
-        <div>{midHead}</div>
-        <div className="sortable" onClick={() => onSort("date")}>{dateHead}{arrow("date")}</div>
-        <div className="sortable" onClick={() => onSort("status")}>Status{arrow("status")}</div>
-      </div>
-
-      {list.length ? list.map((p) => {
-        const cfg = careCfg(p);
-        const isRel = section === "release";
-        const isPm = section === "pm";
-        const date = isRel ? p.release.date : isPm ? p.pm.reqDate : p.admDate;
-        const time = isRel ? p.release.time : isPm ? p.pm.reqTime : p.admTime;
-        const main = isRel ? p.release.dest : isPm ? p.pm.authority : p.receivedFrom;
-        const sub2 = isRel
-          ? `${p.release.mode} · ${p.release.receiver}`
-          : isPm
-            ? p.pm.pathologist
-            : p.officer;
-        const pmState = isPm ? (PM_STATE[p.pm.state] || PM_STATE.requested) : null;
-
-        return (
-          <div
-            className="row"
-            key={`${section}-${p.uid}`}
-            style={{ gridTemplateColumns: REG_COLS }}
-            onClick={() => onOpenCase(p.uid, section)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => { if (e.key === "Enter") onOpenCase(p.uid, section); }}
-          >
-            <div className="rbar" style={{ background: cfg.c }} />
-            <div className="cell">
-              <div className="nm">{p.name}</div>
-              <div className="sub">{p.adm} · {p.branch}</div>
-            </div>
-            <div className="cell">
-              <div className="cn2">{main}</div>
-              <div className="sub">{sub2}</div>
-            </div>
-            <div className="cell">
-              <div className="mt2">{shortDate(date)}</div>
-              <div className="sub"><Ic n="clock" s={9} />{time}</div>
-            </div>
-            <div className="cell">
-              {isPm ? (
-                <>
-                  <span className="st" style={{ color: pmState.c }} title={pmState.label}>
-                    <i style={{ background: pmState.c }} />{pmState.label}
-                  </span>
-                  <div className="stdays">
-                    {fmtDate(p.pm.state === "completed" ? p.pm.doneDate : p.pm.reqDate)}
-                  </div>
-                </>
-              ) : (
-                <StatusChip c={p} />
-              )}
-            </div>
+      {section === "intake" ? (
+        <>
+          <div className="lh rpd-deceased-list-head" style={{ gridTemplateColumns: DECEASED_LIST_COLS }}>
+            <div className="sortable" onClick={() => onSort("name")}>Deceased Name{arrow("name")}</div>
+            <div>Admission No.</div>
+            <div className="sortable" onClick={() => onSort("date")}>Date Admitted{arrow("date")}</div>
+            <div>Time in Morgue</div>
+            <div className="sortable" onClick={() => onSort("status")}>Status{arrow("status")}</div>
+            <div>Action</div>
           </div>
-        );
-      }) : (
+          {list.length ? list.map((p) => {
+            const stay = daysInCare(p);
+            const age = p.raw?.age ?? p.raw?.age_years;
+            const stayText = p.admDate && p.admDate > todayKey()
+              ? "Scheduled"
+              : stay == null ? "—" : `${stay} days`;
+
+            return (
+              <div
+                className="row rpd-deceased-list-row"
+                key={`intake-${p.uid}`}
+                style={{ gridTemplateColumns: DECEASED_LIST_COLS }}
+                onClick={() => onOpenCase(p.uid, section)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => { if (event.key === "Enter") onOpenCase(p.uid, section); }}
+              >
+                <div className="cell rpd-deceased-list-person">
+                  <Avatar c={p} />
+                  <div>
+                    <div className="nm">{p.name}</div>
+                    <div className="sub">{p.sex || "—"} · {age == null ? "—" : `${age} yrs`}</div>
+                  </div>
+                </div>
+                <div className="cell rpd-deceased-list-value">
+                  <span className="rpd-deceased-mobile-label">Admission No.</span>
+                  <strong>{p.adm || "—"}</strong>
+                </div>
+                <div className="cell rpd-deceased-list-value">
+                  <span className="rpd-deceased-mobile-label">Date Admitted</span>
+                  <span>{p.admDate ? fmtDate(p.admDate) : "—"}</span>
+                </div>
+                <div className="cell rpd-deceased-list-value">
+                  <span className="rpd-deceased-mobile-label">Time in Morgue</span>
+                  <span>{stayText}</span>
+                </div>
+                <div className="cell rpd-deceased-list-value">
+                  <span className="rpd-deceased-mobile-label">Status</span>
+                  <StatusChip c={p} sub="" />
+                </div>
+                <div className="cell rpd-deceased-list-action">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onOpenCase(p.uid, section);
+                    }}
+                  >
+                    View details <Ic n="chevR" s={12} />
+                  </button>
+                </div>
+              </div>
+            );
+          }) : (
+            <div className="empty">
+              <div className="empty-ico"><Ic n="file" s={20} /></div>
+              <span style={{ fontSize: 12 }}>No records match the current filters.</span>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="lh" style={{ gridTemplateColumns: REG_COLS }}>
+            <div />
+            <div className="sortable" onClick={() => onSort("name")}>Deceased{arrow("name")}</div>
+            <div>{midHead}</div>
+            <div className="sortable" onClick={() => onSort("date")}>{dateHead}{arrow("date")}</div>
+            <div className="sortable" onClick={() => onSort("status")}>Status{arrow("status")}</div>
+          </div>
+
+          {list.length ? list.map((p) => {
+            const cfg = careCfg(p);
+            const isRel = section === "release";
+            const isPm = section === "pm";
+            const date = isRel ? p.release.date : p.pm.reqDate;
+            const time = isRel ? p.release.time : p.pm.reqTime;
+            const main = isRel ? p.release.dest : p.pm.authority;
+            const sub2 = isRel
+              ? `${p.release.mode} · ${p.release.receiver}`
+              : p.pm.pathologist;
+            const pmState = isPm ? (PM_STATE[p.pm.state] || PM_STATE.requested) : null;
+
+            return (
+              <div
+                className="row"
+                key={`${section}-${p.uid}`}
+                style={{ gridTemplateColumns: REG_COLS }}
+                onClick={() => onOpenCase(p.uid, section)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => { if (event.key === "Enter") onOpenCase(p.uid, section); }}
+              >
+                <div className="rbar" style={{ background: cfg.c }} />
+                <div className="cell">
+                  <div className="nm">{p.name}</div>
+                  <div className="sub">{p.adm} · {p.branch}</div>
+                </div>
+                <div className="cell">
+                  <div className="cn2">{main}</div>
+                  <div className="sub">{sub2}</div>
+                </div>
+                <div className="cell">
+                  <div className="mt2">{shortDate(date)}</div>
+                  <div className="sub"><Ic n="clock" s={9} />{time}</div>
+                </div>
+                <div className="cell">
+                  {isPm ? (
+                    <>
+                      <span className="st" style={{ color: pmState.c }} title={pmState.label}>
+                        <i style={{ background: pmState.c }} />{pmState.label}
+                      </span>
+                      <div className="stdays">
+                        {fmtDate(p.pm.state === "completed" ? p.pm.doneDate : p.pm.reqDate)}
+                      </div>
+                    </>
+                  ) : (
+                    <StatusChip c={p} />
+                  )}
+                </div>
+              </div>
+            );
+          }) : (
         <div className="empty">
           <div className="empty-ico"><Ic n="file" s={20} /></div>
           <span style={{ fontSize: 12 }}>No records match the current filters.</span>
         </div>
+          )}
+        </>
       )}
     </>
   );

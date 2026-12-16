@@ -4,7 +4,7 @@ import { CoffinAPI } from "../api/coffinApi";
 import { fetchWithCredentials } from "../api/axios";
 import { getTenantHeaders } from "../api/endpoints";
 import env from "../utils/config/env";
-import { getParentTenantSlug, getTenantSlug } from "../utils/globalAuth";
+import { getBranches, getParentTenantSlug, getTenantSlug } from "../utils/globalAuth";
 import { formatBranchDisplayName } from "../components/coffins/coffinColorUtils";
 import { workshopService } from "../components/workshop/services/workshopService";
 import WarningCard from "../components/WarningCard";
@@ -29,6 +29,57 @@ const dateKey = (value) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+const normalizeBranchKey = (value) =>
+  String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const resolveBranchName = (row, branches, parentSlug, tenantSlug) => {
+  const branchId = row?.branch_id ?? row?.branchId;
+  const branchSlug = row?.branch_slug || row?.branchSlug;
+  const branchDbName = row?.branch_db_name || row?.branchDbName;
+  const rowBranchName = row?.branch_name || row?.branchName;
+  const branch = branches.find((candidate) => {
+    const candidateIds = [candidate?.branch_id, candidate?.branchId, candidate?.id];
+    const candidateSlugs = [
+      candidate?.branch_slug,
+      candidate?.branchSlug,
+      candidate?.branch_db_name,
+      candidate?.branchDbName,
+    ];
+    return (
+      (branchId != null && candidateIds.some((id) => id != null && String(id) === String(branchId))) ||
+      [branchSlug, branchDbName].some((key) =>
+        key && candidateSlugs.some((slug) => slug && String(slug) === String(key))
+      )
+    );
+  });
+
+  if (branch) {
+    return formatBranchDisplayName(
+      branch.branch_name || branch.branchName || branch.name,
+      branch.branch_slug || branch.branchSlug || branch.branch_db_name || branch.branchDbName
+    );
+  }
+
+  const tenantKeys = new Set([parentSlug, tenantSlug].map(normalizeBranchKey).filter(Boolean));
+  const rowKeys = [branchSlug, branchDbName, rowBranchName].map(normalizeBranchKey);
+  if (rowKeys.some((key) => key && tenantKeys.has(key))) {
+    const mainBranch = branches.find((candidate) =>
+      candidate?.isMain ||
+      candidate?.is_main ||
+      candidate?.parentBranchId == null && candidate?.parent_branch_id == null
+    ) || branches[0];
+    if (mainBranch) {
+      return formatBranchDisplayName(
+        mainBranch.branch_name || mainBranch.branchName || mainBranch.name,
+        mainBranch.branch_slug || mainBranch.branchSlug || mainBranch.branch_db_name || mainBranch.branchDbName
+      );
+    }
+    return "Main Branch";
+  }
+
+  return formatBranchDisplayName(rowBranchName, branchSlug || branchDbName) || "Main Branch";
 };
 
 const bookingDates = (booking) => {
@@ -65,7 +116,12 @@ const bookingDates = (booking) => {
   return values;
 };
 
-export default function DashboardWarnings({ today = "", onNavigate, onOpenFleet }) {
+export default function DashboardWarnings({
+  today = "",
+  onNavigate,
+  onOpenFleet,
+  onFleetStatsChange,
+}) {
   const dateToday = today || todayKey();
   const { socket, connected } = useSocket();
   const [refreshToken, setRefreshToken] = useState(0);
@@ -76,6 +132,7 @@ export default function DashboardWarnings({ today = "", onNavigate, onOpenFleet 
     chemicalRequests: [],
     fleetFullyBooked: false,
     availableFleet: 0,
+    bookedFleetToday: 0,
   });
 
   useEffect(() => {
@@ -89,8 +146,12 @@ export default function DashboardWarnings({ today = "", onNavigate, onOpenFleet 
         chemicalRequests: [],
         fleetFullyBooked: false,
         availableFleet: 0,
+        bookedFleetToday: 0,
       };
       const parentSlug = getParentTenantSlug() || getTenantSlug();
+      const tenantSlug = getTenantSlug();
+      const branches = getBranches();
+      let fleetStats = null;
 
       await Promise.allSettled([
         CoffinAPI.getAllBranches(parentSlug).then((response) => {
@@ -101,9 +162,7 @@ export default function DashboardWarnings({ today = "", onNavigate, onOpenFleet 
               return quantity <= 5;
             })
             .map((row) => ({
-              branch: formatBranchDisplayName(
-                row?.branch_name || row?.branch_slug || row?.branch_db_name
-              ) || "Main Branch",
+              branch: resolveBranchName(row, branches, parentSlug, tenantSlug),
               item: row?.name || row?.type || "Coffin",
               quantity: Number(row?.quantity ?? row?.stock ?? row?.qty) || 0,
             }))
@@ -131,7 +190,7 @@ export default function DashboardWarnings({ today = "", onNavigate, onOpenFleet 
             const payload = await lowResult.value.json();
             const rows = collection(payload, "data");
             next.lowChemicals = rows.slice(0, 4).map((row) => ({
-              branch: row.branch_name || row.branch_slug || "A branch",
+              branch: resolveBranchName(row, branches, parentSlug, tenantSlug),
               item: row.name || row.chemical_name || "Chemical",
               quantity: Number(row.current_stock ?? row.quantity ?? 0),
               unit: row.unit || "units",
@@ -147,6 +206,10 @@ export default function DashboardWarnings({ today = "", onNavigate, onOpenFleet 
                   String(row.status || "pending").toLowerCase()
                 )
               )
+              .map((row) => ({
+                ...row,
+                branch_name: resolveBranchName(row, branches, parentSlug, tenantSlug),
+              }))
               .slice(0, 4);
           }
         })(),
@@ -162,11 +225,15 @@ export default function DashboardWarnings({ today = "", onNavigate, onOpenFleet 
 
           let fleet = [];
           let bookings = [];
+          let fleetLoaded = false;
+          let bookingsLoaded = false;
           if (fleetResult.status === "fulfilled" && fleetResult.value.ok) {
             fleet = collection(await fleetResult.value.json(), "hearses");
+            fleetLoaded = true;
           }
           if (bookingsResult.status === "fulfilled" && bookingsResult.value.ok) {
             bookings = collection(await bookingsResult.value.json(), "bookings");
+            bookingsLoaded = true;
           }
 
           const unavailableStatuses = new Set([
@@ -208,22 +275,30 @@ export default function DashboardWarnings({ today = "", onNavigate, onOpenFleet 
           );
 
           next.availableFleet = availableFleet.length;
+          const bookedFleet = availableFleet.filter((hearse) =>
+            bookedIds.has(String(hearse?.id || hearse?.hearse_id || ""))
+          );
+          next.bookedFleetToday = bookedFleet.length;
           next.fleetFullyBooked =
             availableFleet.length > 0 &&
-            availableFleet.every((hearse) =>
-              bookedIds.has(String(hearse?.id || hearse?.hearse_id || ""))
-            );
+            bookedFleet.length === availableFleet.length;
+          if (fleetLoaded && bookingsLoaded) {
+            fleetStats = { booked: bookedFleet.length, total: availableFleet.length };
+          }
         })(),
       ]);
 
-      if (!cancelled) setWarnings(next);
+      if (!cancelled) {
+        setWarnings(next);
+        onFleetStatsChange?.(fleetStats);
+      }
     };
 
     loadWarnings();
     return () => {
       cancelled = true;
     };
-  }, [dateToday, refreshToken]);
+  }, [dateToday, onFleetStatsChange, refreshToken]);
 
   useEffect(() => {
     if (!socket || !connected) return;
@@ -320,7 +395,7 @@ export default function DashboardWarnings({ today = "", onNavigate, onOpenFleet 
           return (
             <WarningCard
               key={`chemical-request-${request.request_id || request.id || index}`}
-              title={request.item_name || "Chemical stock request"}
+              title={`${request.branch_name} · ${request.item_name || "Chemical stock request"}`}
               badge={ready ? "Ready for pickup" : "Awaiting approval"}
               value={`${Number(request.quantity_requested || 0)} requested`}
               meta={`By ${request.requested_by || "branch staff"}`}

@@ -356,6 +356,10 @@ export default function Dashboard({ tenantSlug = "", tenantData } = {}) {
   const openIntakeRegistration = () => {
     navigate(tenantSlug ? `/${tenantSlug}/deceased/register` : "/deceased/register");
   };
+  const openHearseCalendar = () => {
+    navigate(tenantSlug ? `/${tenantSlug}/hearse` : "/hearse");
+    setNavOpen(false);
+  };
 
   const setV = (id) => {
     setView(id);
@@ -452,6 +456,7 @@ export default function Dashboard({ tenantSlug = "", tenantData } = {}) {
               onOpenIntake={openIntakeRegistration}
               onOpenCase={openCase}
               onOpenFleet={() => onNavView("fleet")}
+              onOpenHearseCalendar={openHearseCalendar}
             />
           ) : isReleaseCalendarView ? (
             <DeceasedScheduleCalendar
