@@ -163,7 +163,7 @@ app.use(async (req, res, next) => {
     if (mainBranch?.branch_slug) {
       await migrateLegacyBranchInventory(req.tenant.db_name, mainBranch.branch_slug, branchRows);
     }
-    const effectiveBranchSlug = requestedBranchSlug || tenantSlug;
+    const effectiveBranchSlug = requestedBranchSlug || req.mainBranchSlug || tenantSlug;
     const resolvedBranch = branchRows.find((branch) =>
       branch.branch_slug === effectiveBranchSlug || branch.branch_id === effectiveBranchSlug
     );
@@ -401,6 +401,7 @@ CREATE TABLE IF NOT EXISTS ppe_requests (
   id INT AUTO_INCREMENT PRIMARY KEY,
   tenant_slug VARCHAR(100) NOT NULL DEFAULT 'system_shared',
   branch_id INT NOT NULL DEFAULT 1,
+  branch_slug VARCHAR(255) DEFAULT NULL,
   item_name VARCHAR(255) NOT NULL,
   quantity_requested INT NOT NULL DEFAULT 1,
   quantity_approved INT DEFAULT NULL,
@@ -483,12 +484,18 @@ async function normalizePPERequestsSchema(connection, dbName) {
     if (!tableRows.length) return;
 
     const [columnRows] = await connection.query("SHOW COLUMNS FROM ppe_requests LIKE 'requester_id'");
-    if (!columnRows.length) return;
+    if (columnRows.length) {
+      await connection.query('ALTER TABLE ppe_requests DROP COLUMN requester_id');
+      console.log(`   Removed legacy requester_id column from ppe_requests in ${dbName}`);
+    }
 
-    await connection.query('ALTER TABLE ppe_requests DROP COLUMN requester_id');
-    console.log(`   Removed legacy requester_id column from ppe_requests in ${dbName}`);
+    const [branchSlugColumns] = await connection.query("SHOW COLUMNS FROM ppe_requests LIKE 'branch_slug'");
+    if (!branchSlugColumns.length) {
+      await connection.query('ALTER TABLE ppe_requests ADD COLUMN branch_slug VARCHAR(255) DEFAULT NULL AFTER branch_id');
+    }
   } catch (error) {
     console.warn(`  PPE schema normalization warning for ${dbName}: ${error.message}`);
+    throw error;
   }
 }
 

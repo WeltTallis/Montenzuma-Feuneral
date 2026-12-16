@@ -131,7 +131,12 @@ export default function useChemicalInventory() {
                 ? branchSummary
                 : {},
             requests: (Array.isArray(branchRequests) ? branchRequests : [])
-              .map((request) => ({ ...request, branch_id: branch.id })),
+              .map((request) => ({
+                ...request,
+                branch_name: request.branch_name || branch.name,
+                branch_slug: request.branch_slug || branch.slug,
+                branch_id: request.branch_id ?? branch.id,
+              })),
           };
         })
       );

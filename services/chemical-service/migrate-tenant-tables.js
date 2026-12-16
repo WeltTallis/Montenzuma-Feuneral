@@ -97,6 +97,7 @@ const CREATE_ALERTS = `CREATE TABLE IF NOT EXISTS chemical_alerts (
 const CREATE_PPE = `CREATE TABLE IF NOT EXISTS ppe_requests (
   id INT AUTO_INCREMENT PRIMARY KEY,
   branch_id INT NOT NULL DEFAULT 1,
+  branch_slug VARCHAR(255) DEFAULT NULL,
   item_name VARCHAR(255) NOT NULL,
   quantity_requested INT NOT NULL DEFAULT 1,
   quantity_approved INT DEFAULT NULL,
@@ -146,12 +147,18 @@ async function normalizePPERequestsSchema(connection, tenantDbName) {
         if (!tableRows.length) return;
 
         const [columnRows] = await connection.query("SHOW COLUMNS FROM ppe_requests LIKE 'requester_id'");
-        if (!columnRows.length) return;
+        if (columnRows.length) {
+            await connection.query('ALTER TABLE ppe_requests DROP COLUMN requester_id');
+            console.log(`  ✅ Removed legacy requester_id column from ppe_requests in ${tenantDbName}`);
+        }
 
-        await connection.query('ALTER TABLE ppe_requests DROP COLUMN requester_id');
-        console.log(`  ✅ Removed legacy requester_id column from ppe_requests in ${tenantDbName}`);
+        const [branchSlugColumns] = await connection.query("SHOW COLUMNS FROM ppe_requests LIKE 'branch_slug'");
+        if (!branchSlugColumns.length) {
+            await connection.query('ALTER TABLE ppe_requests ADD COLUMN branch_slug VARCHAR(255) DEFAULT NULL AFTER branch_id');
+        }
     } catch (error) {
         console.warn(`  ⚠️ PPE schema normalization warning for ${tenantDbName}: ${error.message}`);
+        throw error;
     }
 }
 

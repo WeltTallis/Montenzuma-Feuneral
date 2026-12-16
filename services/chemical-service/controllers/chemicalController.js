@@ -608,10 +608,11 @@ exports.createPPERequest = async (req, res) => {
     }
 
     const ppeBranchId = req.numericBranchId || 1;
+    const branchSlug = req.branchSlug || req.mainBranchSlug || tenantSlug;
     const result = await safeTenantExecute(tenantDb,
-      `INSERT INTO ppe_requests (tenant_slug, item_name, quantity_requested, requested_by, branch_id)
-       VALUES (?, ?, ?, ?, ?)`,
-      [tenantSlug, item_name, parseInt(quantity_requested), requested_by || 'Staff', ppeBranchId]
+      `INSERT INTO ppe_requests (tenant_slug, branch_id, branch_slug, item_name, quantity_requested, requested_by)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [tenantSlug, ppeBranchId, branchSlug, item_name, parseInt(quantity_requested), requested_by || 'Staff']
     );
     await emitChemicalSocket('chemical-request-created', tenantSlug, {
       requestId: result.insertId,
@@ -635,9 +636,25 @@ exports.getPPERequests = async (req, res) => {
     const tenantSlug = req.tenant?.tenant_slug || req.tenantSlug || 'system_shared';
     if (!tenantDb) return res.status(400).json({ success: false, message: 'Tenant database not resolved' });
 
-    const sql = `SELECT * FROM ppe_requests WHERE tenant_slug = ? ORDER BY created_at DESC LIMIT 50`;
+    let sql = 'SELECT * FROM ppe_requests WHERE tenant_slug = ?';
+    const params = [tenantSlug];
+    const requestedBranch = req.params.branchId || req.query.branch_id;
+    if (requestedBranch != null) {
+      const branchId = Number(requestedBranch);
+      if (Number.isSafeInteger(branchId)) {
+        sql += ' AND branch_id = ?';
+        params.push(branchId);
+      } else {
+        sql += ' AND branch_slug = ?';
+        params.push(String(requestedBranch));
+      }
+    } else if (req.branchSlug) {
+      sql += ' AND branch_slug = ?';
+      params.push(req.branchSlug);
+    }
+    sql += ' ORDER BY created_at DESC LIMIT 50';
 
-    const rows = await safeTenantQuery(tenantDb, sql, [tenantSlug]);
+    const rows = await safeTenantQuery(tenantDb, sql, params);
     res.json({ success: true, data: rows });
   } catch (error) {
     console.error('[chemicalController.getPPERequests]', error.message);

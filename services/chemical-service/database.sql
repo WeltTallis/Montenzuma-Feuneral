@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS chemical_alerts (
 CREATE TABLE IF NOT EXISTS ppe_requests (
   id INT AUTO_INCREMENT PRIMARY KEY,
   branch_id INT NOT NULL DEFAULT 1,
+  branch_slug VARCHAR(255) DEFAULT NULL,
   item_name VARCHAR(255) NOT NULL,
   quantity_requested INT NOT NULL DEFAULT 1,
   quantity_approved INT DEFAULT NULL,

@@ -226,7 +226,7 @@ const pmFromRegister = (r) => {
   if (!pmRequestedSignal(r)) return null;
   const completed = pmCompletedSignal(r);
   return {
-    reqDate: keyOf(r?.postmortem?.requested_at || r?.postmortem_date || r?.date_admitted || r?.created_at),
+    reqDate: keyOf(r?.postmortem?.requested_at || r?.postmortem?.created_at || r?.postmortem_date),
     reqTime: timeOf(r?.postmortem?.requested_time || r?.postmortem?.requested_at || r?.created_at) || "09:00",
     authority: r?.postmortem?.requesting_authority || "—",
     state: completed ? "completed" : "requested",
