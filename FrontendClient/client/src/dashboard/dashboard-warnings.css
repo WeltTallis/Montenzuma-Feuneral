@@ -1,19 +1,18 @@
 .rpd-warning-panel {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
-  gap: 16px;
+  gap: 14px;
   margin-bottom: 20px;
-  border: 1px solid #efc98a;
-  border-radius: 18px;
-  padding: 14px;
-  background: #fffaf2;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 16px;
+  background: #f4f6f9;
 }
 
 .rpd-warning-heading {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
-  padding: 6px;
+  padding: 2px 2px 4px;
 }
 
 .rpd-warning-heading-icon {
@@ -23,121 +22,33 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #fff0ce;
-  color: #a15c00;
+  background: #fffbeb;
+  color: #d97706;
 }
 
 .rpd-warning-heading h2 {
-  margin: 1px 0 3px;
-  color: #5d3a13;
-  font-size: 15px;
-  letter-spacing: -0.2px;
+  margin: 0;
+  color: #111827;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
 }
 
 .rpd-warning-heading p {
-  margin: 0;
-  color: #92734e;
-  font-size: 11px;
-  line-height: 1.35;
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .rpd-warning-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.rpd-warning-row {
-  min-width: 0;
-  min-height: 64px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid #eeddbf !important;
-  border-radius: 12px;
-  padding: 8px 10px;
-  text-align: left;
-  background: rgba(255, 255, 255, 0.82);
-  color: var(--ink);
-}
-
-.rpd-warning-row:hover {
-  border-color: #ddb96f !important;
-  background: #fff;
-}
-
-.rpd-warning-icon {
-  width: 34px;
-  height: 34px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-}
-
-.rpd-warning-icon.coffin {
-  background: #fce7f3;
-  color: #5f0f40;
-}
-
-.rpd-warning-icon.supply {
-  background: #fff0ce;
-  color: #a15c00;
-}
-
-.rpd-warning-icon.fleet {
-  background: #fde2e2;
-  color: #b42318;
-}
-
-.rpd-warning-copy {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.rpd-warning-copy strong,
-.rpd-warning-copy small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rpd-warning-copy strong {
-  font-size: 12px;
-}
-
-.rpd-warning-copy small {
-  margin-top: 3px;
-  color: #92734e;
-  font-size: 11px;
-}
-
-.rpd-warning-action {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: #7b5a32;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-@media (max-width: 1180px) {
-  .rpd-warning-panel {
-    grid-template-columns: 180px minmax(0, 1fr);
-  }
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 12px;
 }
 
 @media (max-width: 768px) {
   .rpd-warning-panel {
-    grid-template-columns: 1fr;
-  }
-  .rpd-warning-list {
-    grid-template-columns: 1fr;
-  }
-  .rpd-warning-action {
-    display: none;
+    padding: 13px;
   }
 }

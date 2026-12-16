@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, ChevronRight, Package, Truck } from "lucide-react";
+import { AlertTriangle, Package, Truck } from "lucide-react";
 import { CoffinAPI } from "../api/coffinApi";
 import { fetchWithCredentials } from "../api/axios";
 import { getTenantHeaders } from "../api/endpoints";
@@ -7,6 +7,7 @@ import env from "../utils/config/env";
 import { getParentTenantSlug, getTenantSlug } from "../utils/globalAuth";
 import { formatBranchDisplayName } from "../components/coffins/coffinColorUtils";
 import { workshopService } from "../components/workshop/services/workshopService";
+import WarningCard from "../components/WarningCard";
 import { pad, todayKey } from "./opsData";
 import { useSocket } from "../utils/context/socketContext";
 import "./dashboard-warnings.css";
@@ -134,6 +135,7 @@ export default function DashboardWarnings({ today = "", onNavigate, onOpenFleet 
               item: row.name || row.chemical_name || "Chemical",
               quantity: Number(row.current_stock ?? row.quantity ?? 0),
               unit: row.unit || "units",
+              threshold: Number(row.min_stock_level ?? row.reorder_level ?? 0),
             }));
           }
           if (requestResult.status === "fulfilled" && requestResult.value.ok) {
@@ -259,89 +261,92 @@ export default function DashboardWarnings({ today = "", onNavigate, onOpenFleet 
         <span className="rpd-warning-heading-icon"><AlertTriangle size={18} /></span>
         <div>
           <h2 id="warning-panel-title">Needs attention</h2>
-          <p>Low inventory and fleet availability requiring review</p>
+          <p>Stock, supply requests and fleet availability</p>
         </div>
       </div>
 
       <div className="rpd-warning-list">
         {warnings.lowCoffins.map((warning, index) => (
-          <button
-            type="button"
-            className="rpd-warning-row"
+          <WarningCard
             key={`coffin-${warning.branch}-${warning.item}-${index}`}
+            title={`${warning.branch} · Coffins`}
+            badge={warning.quantity === 0 ? "Critical stock" : "Low stock"}
+            value={`${warning.quantity} units`}
+            meta="Reorder at 5"
+            progress={warning.quantity / 5 * 100}
+            foot={`${warning.item} is below its reorder threshold.`}
+            action="Review stock"
+            tone={warning.quantity === 0 ? "critical" : "warning"}
+            Icon={Package}
             onClick={() => onNavigate?.("coffin-store")}
-          >
-            <span className="rpd-warning-icon coffin"><Package size={17} /></span>
-            <span className="rpd-warning-copy">
-              <strong>{warning.branch} is low on coffins</strong>
-              <small>{warning.item}: {warning.quantity === 0 ? "Out of stock" : `${warning.quantity} left`}</small>
-            </span>
-            <span className="rpd-warning-action">Review stock <ChevronRight size={14} /></span>
-          </button>
+          />
         ))}
 
         {warnings.lowSupplies.map((warning, index) => (
-          <button
-            type="button"
-            className="rpd-warning-row"
+          <WarningCard
             key={`supply-${warning.item}-${index}`}
+            title={`Low supply · ${warning.item}`}
+            badge={warning.quantity === 0 ? "Critical stock" : "Low stock"}
+            value={`${warning.quantity} units`}
+            meta="Reorder at 5"
+            progress={warning.quantity / 5 * 100}
+            foot="Below the store reorder threshold."
+            action="Review store"
+            tone={warning.quantity === 0 ? "critical" : "warning"}
+            Icon={Package}
             onClick={() => onNavigate?.("store")}
-          >
-            <span className="rpd-warning-icon supply"><Package size={17} /></span>
-            <span className="rpd-warning-copy">
-              <strong>Low supply: {warning.item}</strong>
-              <small>{warning.quantity === 0 ? "Out of stock" : `${warning.quantity} units remaining`}</small>
-            </span>
-            <span className="rpd-warning-action">Review store <ChevronRight size={14} /></span>
-          </button>
+          />
         ))}
 
         {warnings.lowChemicals.map((warning, index) => (
-          <button
-            type="button"
-            className="rpd-warning-row"
+          <WarningCard
             key={`chemical-low-${warning.item}-${index}`}
+            title={`${warning.branch} · ${warning.item}`}
+            badge={warning.quantity === 0 ? "Critical stock" : "Low stock"}
+            value={`${warning.quantity} ${warning.unit}`}
+            meta={`Reorder at ${warning.threshold} ${warning.unit}`}
+            progress={warning.threshold > 0 ? warning.quantity / warning.threshold * 100 : 0}
+            foot="Below the chemical reorder threshold."
+            action="Open chemicals"
+            tone={warning.quantity === 0 ? "critical" : "warning"}
+            Icon={Package}
             onClick={() => onNavigate?.("chemicals")}
-          >
-            <span className="rpd-warning-icon supply"><Package size={17} /></span>
-            <span className="rpd-warning-copy">
-              <strong>{warning.branch} is low on {warning.item}</strong>
-              <small>{warning.quantity === 0 ? "Out of stock" : `${warning.quantity} ${warning.unit} remaining`}</small>
-            </span>
-            <span className="rpd-warning-action">Open chemicals <ChevronRight size={14} /></span>
-          </button>
+          />
         ))}
 
         {warnings.chemicalRequests.map((request, index) => {
           const status = String(request.status || "pending").toLowerCase();
+          const ready = status === "confirmed" || status === "approved";
           return (
-            <button
-              type="button"
-              className="rpd-warning-row"
+            <WarningCard
               key={`chemical-request-${request.request_id || request.id || index}`}
+              title={request.item_name || "Chemical stock request"}
+              badge={ready ? "Ready for pickup" : "Awaiting approval"}
+              value={`${Number(request.quantity_requested || 0)} requested`}
+              meta={`By ${request.requested_by || "branch staff"}`}
+              progress={ready ? 100 : 0}
+              foot={ready ? "Approved and ready for branch pickup." : "This request is waiting for approval."}
+              action="Review request"
+              tone={ready ? "ready" : "warning"}
+              Icon={Package}
               onClick={() => onNavigate?.("chemicals")}
-            >
-              <span className="rpd-warning-icon coffin"><Package size={17} /></span>
-              <span className="rpd-warning-copy">
-                <strong>Branch request: {request.item_name || "Chemical stock"}</strong>
-                <small>{Number(request.quantity_requested || 0)} requested · {status === "pending" ? "Awaiting approval" : "Ready for pickup"}</small>
-              </span>
-              <span className="rpd-warning-action">Review request <ChevronRight size={14} /></span>
-            </button>
+            />
           );
         })}
 
         {warnings.fleetFullyBooked && (
-          <button type="button" className="rpd-warning-row" onClick={onOpenFleet}>
-            <span className="rpd-warning-icon fleet"><Truck size={17} /></span>
-            <span className="rpd-warning-copy">
-              <strong>Hearse fleet fully booked</strong>
-              <small>
-                All {warnings.availableFleet} available {warnings.availableFleet === 1 ? "hearse" : "hearses"} have active bookings today
-              </small>
-            </span>
-            <span className="rpd-warning-action">Open fleet <ChevronRight size={14} /></span>
-          </button>
+          <WarningCard
+            title="Hearse fleet capacity"
+            badge="Fleet full"
+            value="0 available"
+            meta={`${warnings.availableFleet} booked today`}
+            progress={100}
+            foot={`All ${warnings.availableFleet} available ${warnings.availableFleet === 1 ? "hearse" : "hearses"} have active bookings today.`}
+            action="Open fleet"
+            tone="capacity"
+            Icon={Truck}
+            onClick={onOpenFleet}
+          />
         )}
       </div>
     </section>
