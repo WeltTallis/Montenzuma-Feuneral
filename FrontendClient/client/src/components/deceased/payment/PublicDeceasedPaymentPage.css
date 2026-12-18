@@ -24,18 +24,6 @@
   background: #fff;
 }
 
-.public-payment-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 24px;
-  padding: 38px clamp(20px, 5vw, 56px) 25px;
-  border-bottom: 1px solid #e7e3da;
-  background: #fff;
-}
-
-.public-payment-facility-label,
-.public-payment-verification > span,
 .public-payment-case > span {
   display: block;
   color: #6b4045;
@@ -43,37 +31,6 @@
   font-weight: 800;
   letter-spacing: .18em;
   text-transform: uppercase;
-}
-
-.public-payment-facility h1 {
-  margin: 5px 0 1px;
-  color: #1a1a1a;
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: clamp(1.7rem, 3.2vw, 2.4rem);
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.public-payment-facility p {
-  margin: 5px 0 0;
-  color: #69716d;
-  font-size: .76rem;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-.public-payment-verification {
-  flex: none;
-  text-align: right;
-}
-
-.public-payment-verification strong {
-  display: block;
-  margin-top: 6px;
-  color: #1a1a1a;
-  font-family: ui-monospace, monospace;
-  font-size: .95rem;
-  letter-spacing: .04em;
 }
 
 .public-payment-refresh-error {
@@ -404,18 +361,6 @@
 }
 
 @media (max-width: 560px) {
-  .public-payment-header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 18px;
-    padding-top: 28px;
-    padding-bottom: 20px;
-  }
-
-  .public-payment-verification {
-    text-align: left;
-  }
-
   .public-payment-card {
     padding-right: 20px;
     padding-left: 20px;

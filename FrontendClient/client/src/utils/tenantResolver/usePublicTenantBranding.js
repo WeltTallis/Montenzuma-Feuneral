@@ -8,17 +8,17 @@ import {
 } from './tenantBranding';
 
 /**
- * Resolve which tenant slug this page is for. The public routes are slug-first
- * (`/<slug>/postmortem-verify`), with legacy slug-less aliases
- * (`/postmortem/verify`) that must fall back to the session's tenant.
+ * Resolve which tenant slug this public page is for. Slug-less aliases fall
+ * back to the session tenant when one is available.
  */
 export const resolveSlugForPortal = (urlSlug) =>
   firstNonEmptyString(urlSlug) || getTenantSlug() || '';
 
 /**
  * @param {string} [urlSlug] - the `:slug` route param, when the URL carries one
- * @returns {{ slug: string, logoUrl: string, name: string, location: string,
- *            country: string, phone: string, email: string, loading: boolean }}
+ * @returns {{ slug: string, logoUrl: string, name: string, branchName: string,
+ *            location: string, country: string, phone: string, email: string,
+ *            loading: boolean }}
  */
 export const usePublicTenantBranding = (urlSlug) => {
   const slug = resolveSlugForPortal(urlSlug);
@@ -48,7 +48,7 @@ export const usePublicTenantBranding = (urlSlug) => {
       .catch((err) => {
         // A missing/renamed tenant must not break the document — the pages
         // simply fall back to their monogram/placeholder crest.
-        console.warn('[postmortem] tenant branding fetch failed:', err?.message);
+        console.warn('[public-tenant-branding] tenant settings fetch failed:', err?.message);
         if (!cancelled) setRemote(null);
       })
       .finally(() => {
@@ -62,6 +62,15 @@ export const usePublicTenantBranding = (urlSlug) => {
   // renders and does not re-trigger the logo <img> load in the pages).
   return useMemo(() => {
     const t = remote || {};
+    const branch = t.branch || t.branches?.[0] || {};
+    const name = firstNonEmptyString(t.tenantName, t.name);
+    const branchName = firstNonEmptyString(
+      t.branchName,
+      t.branch_name,
+      t.displayBranch,
+      branch.branch_name,
+      branch.name,
+    );
 
     // Same alias order SettingsPage reads: logoUrl → logo_url → logo.
     // resolveTenantLogoSrc applies the identical URL normalisation.
@@ -72,11 +81,17 @@ export const usePublicTenantBranding = (urlSlug) => {
     return {
       slug,
       logoUrl,
-      name: firstNonEmptyString(t.tenantName, t.name),
-      location: firstNonEmptyString(t.location, t.address),
+      name,
+      branchName: branchName !== name ? branchName : '',
+      location: firstNonEmptyString(
+        t.location,
+        t.address,
+        branch.branch_location,
+        branch.location,
+      ),
       country: firstNonEmptyString(t.country),
-      phone: firstNonEmptyString(t.phone),
-      email: firstNonEmptyString(t.email),
+      phone: firstNonEmptyString(t.phone, branch.branch_phone, branch.phone),
+      email: firstNonEmptyString(t.email, branch.branch_email, branch.email),
       loading,
     };
   }, [remote, slug, loading]);

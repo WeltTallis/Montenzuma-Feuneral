@@ -195,6 +195,7 @@ export const getPublicDeceasedPayment = async (req: TenantRequest, res: Response
       data: {
         deceasedName: deceased.full_name || 'Deceased record',
         admissionNumber: deceased.admission_number || '',
+        admissionDate: deceased.date_admitted || '',
         currency: KES,
         ...totals,
       },

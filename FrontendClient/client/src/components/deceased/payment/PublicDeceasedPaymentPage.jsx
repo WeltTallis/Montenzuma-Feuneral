@@ -2,6 +2,29 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import env from '../../../utils/config/env';
+import usePublicTenantBranding from '../../../utils/tenantResolver/usePublicTenantBranding';
+import {
+  Barcode,
+  ColLeft,
+  ColRight,
+  CondolenceSlider,
+  DateDisplay,
+  DateLabel,
+  DateValue,
+  FacilityInfo,
+  formatHeaderDate,
+  GreetingBlock,
+  GreetingWelcome,
+  HdrAdm,
+  HdrFacLine,
+  HdrIcoMail,
+  HdrIcoPhone,
+  HdrIcoPin,
+  HeaderMain,
+  HeaderWrapper,
+  SectionLabel,
+  VerificationBlock,
+} from '../register/deceasedSheetHeader';
 import './PublicDeceasedPaymentPage.css';
 
 const publicPaymentApi = axios.create({
@@ -16,6 +39,7 @@ const formatKes = (value) => `KES ${Math.max(0, Number(value) || 0).toLocaleStri
 
 const PublicDeceasedPaymentPage = () => {
   const { slug, token } = useParams();
+  const branding = usePublicTenantBranding(slug);
   const [payment, setPayment] = useState(null);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
@@ -28,11 +52,14 @@ const PublicDeceasedPaymentPage = () => {
   const [pollCount, setPollCount] = useState(0);
   const checkoutRequestId = requestResult?.CheckoutRequestID || requestResult?.checkoutRequestID || '';
   const dueAmount = Math.floor(Number(payment?.balance) || 0);
-  const facilityName = String(slug || '')
+  const facilityName = branding.name || String(slug || '')
     .split(/[-_]+/)
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ') || 'Funeral Home';
+  const branchName = branding.branchName?.trim().toLowerCase() === facilityName.trim().toLowerCase()
+    ? ''
+    : branding.branchName;
 
   const loadPayment = useCallback(async () => {
     try {
@@ -165,17 +192,35 @@ const PublicDeceasedPaymentPage = () => {
   return (
     <main className="public-payment-page">
       <div className="public-payment-sheet">
-        <header className="public-payment-header">
-          <div className="public-payment-facility">
-            <span className="public-payment-facility-label">Facility</span>
-            <h1>{facilityName}</h1>
-            <p>Funeral Home &amp; Crematorium</p>
-          </div>
-          <div className="public-payment-verification">
-            <span>Secure M-Pesa Payment</span>
-            {payment?.admissionNumber && <strong>{payment.admissionNumber}</strong>}
-          </div>
-        </header>
+        <HeaderWrapper>
+          <HeaderMain>
+            <ColLeft>
+              <GreetingBlock>
+                <GreetingWelcome>
+                  {facilityName}{branchName ? ` · ${branchName}` : ''}
+                </GreetingWelcome>
+                <CondolenceSlider />
+              </GreetingBlock>
+              <FacilityInfo>
+                <SectionLabel>Facility</SectionLabel>
+                <HdrFacLine><HdrIcoPhone />{branding.phone || '—'}</HdrFacLine>
+                <HdrFacLine><HdrIcoMail />{branding.email || '—'}</HdrFacLine>
+                <HdrFacLine><HdrIcoPin />{branding.location || '—'}</HdrFacLine>
+              </FacilityInfo>
+            </ColLeft>
+            <ColRight>
+              <DateDisplay>
+                <DateLabel>Date of Admission</DateLabel>
+                <DateValue>{formatHeaderDate(payment?.admissionDate)}</DateValue>
+              </DateDisplay>
+              <VerificationBlock>
+                <DateLabel>Admission No.</DateLabel>
+                <HdrAdm>{payment?.admissionNumber || 'AWAITING-ID'}</HdrAdm>
+                <Barcode value={payment?.admissionNumber || ''} />
+              </VerificationBlock>
+            </ColRight>
+          </HeaderMain>
+        </HeaderWrapper>
 
         <section className="public-payment-card">
           {loading ? (
@@ -192,7 +237,6 @@ const PublicDeceasedPaymentPage = () => {
               <div className="public-payment-case">
                 <span>Payment for</span>
                 <h2>{payment.deceasedName}</h2>
-                {payment.admissionNumber && <p>Admission {payment.admissionNumber}</p>}
                 <p className="public-payment-case-note">Payment is applied to this deceased record after M-Pesa confirms it.</p>
               </div>
 
