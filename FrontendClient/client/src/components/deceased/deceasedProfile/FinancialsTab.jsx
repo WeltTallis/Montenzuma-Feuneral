@@ -6,6 +6,7 @@ import { resolveTenantBranding } from '../../../utils/tenantResolver/tenantBrand
 import { useTenantStore } from '../../../modules/seo/useTenantStore';
 import env from '../../../utils/config/env';
 import axios from 'axios';
+import bwipjs from '@bwip-js/browser';
 import { QRCodeSVG } from 'qrcode.react';
 import DeceasedStkPushModal from '../DeceasedStkPushModal';
 
@@ -23,6 +24,27 @@ const IcoPlus = (p) => <Ico {...p} d="M12 5v14M5 12h14" sw={2.4} />;
 const IcoClose = (p) => <Ico {...p} d="M18 6 6 18M6 6l12 12" />;
 const IcoTrash = (p) => <Ico {...p} d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />;
 const IcoList = (p) => <Ico {...p} d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />;
+
+const QuotationBarcode = ({ value }) => {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    try {
+      bwipjs.toCanvas(canvasRef.current, {
+        bcid: 'code128',
+        text: String(value || 'QUOTATION').replace(/[^A-Za-z0-9-]/g, '') || 'QUOTATION',
+        scale: 2,
+        height: 8,
+        includetext: false,
+        paddingwidth: 0,
+        paddingheight: 0,
+      });
+    } catch (error) {
+      console.error('Quotation barcode generation failed:', error);
+    }
+  }, [value]);
+  return <canvas ref={canvasRef} aria-label={`Quotation barcode ${value}`} />;
+};
 
 // ── Design system ──────────────────────────────────────────────────────────
 const FX_CSS = `
@@ -263,13 +285,15 @@ const FX_CSS = `
 .fx-quote-table tr{ break-inside:avoid; }
 .fx-quote-item-name{ color:#2e2e2e; font-weight:600; }
 .fx-quote-item-description{ display:block; margin-top:3px; color:#8a7e6e; font-size:.68rem; font-style:italic; }
-.fx-quote-summary-wrap{ display:flex; justify-content:space-between; align-items:flex-start; gap:18px; flex-wrap:wrap; margin:22px 0; padding:16px 18px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+.fx-quote-summary-wrap{ display:flex; justify-content:space-between; align-items:flex-start; gap:18px; flex-wrap:wrap; margin:22px 0; padding:16px 0; background:#fff; }
 .fx-quote-summary{ flex:2 1 280px; width:auto; margin:0; }
-.fx-quote-summary-row{ display:flex; justify-content:space-between; gap:16px; padding:6px 0; border-bottom:1px dashed var(--line); color:#2e2e2e; font-size:.76rem; }
+.fx-quote-summary-row{ display:flex; justify-content:space-between; gap:16px; padding:6px 0; color:#2e2e2e; font-size:.76rem; }
 .fx-quote-summary-row strong{ color:#2e2e2e; font-family:var(--fx-mono); font-size:.72rem; white-space:nowrap; }
-.fx-quote-summary-row.grand{ margin-top:6px; padding-top:10px; border-top:1px dashed #4A0E0E; border-bottom:0; color:#320A0A; font-family:Georgia,'Times New Roman',serif; font-size:.95rem; font-weight:700; letter-spacing:.04em; }
+.fx-quote-summary-row.grand{ margin-top:6px; padding-top:10px; color:#320A0A; font-family:Georgia,'Times New Roman',serif; font-size:.95rem; font-weight:700; letter-spacing:.04em; }
 .fx-quote-summary-row.grand strong{ color:#4A0E0E; font-size:.9rem; }
 .fx-quote-summary-row.paid strong{ color:var(--verdigris); }
+.fx-quote-summary-wrap .fx-quote-status{ padding:0; border:0; background:transparent; }
+.fx-quote-summary-wrap .fx-quote-status.paid,.fx-quote-summary-wrap .fx-quote-status.partial{ background:transparent; }
 .fx-quote-status{ display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid var(--red); border-radius:20px; background:rgba(176,58,46,.06); color:var(--red); font-family:var(--fx-sans); font-size:.6rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
 .fx-quote-status::before{ width:7px; height:7px; border-radius:50%; background:currentColor; content:''; }
 .fx-quote-status.paid{ border-color:var(--verdigris); background:rgba(46,125,107,.08); color:var(--verdigris); }
@@ -288,10 +312,11 @@ const FX_CSS = `
 .fx-quote-send-link{ display:flex; align-items:center; gap:8px; margin-top:12px; }
 .fx-quote-send-link .fx-input{ min-width:0; flex:1; font-family:var(--fx-mono); font-size:.68rem; }
 .fx-quote-send-note{ margin:10px 0 0; color:var(--muted); font-size:.7rem; }
-.fx-quote-footer{ display:flex; justify-content:space-between; gap:20px; margin:0; padding:18px clamp(20px,4vw,40px); border-top:1px dashed #4A0E0E; background:#fff; color:#2e2e2e; font-family:var(--fx-sans); font-size:.67rem; line-height:1.6; }
-.fx-quote-footer h4{ margin:0 0 5px; color:#4A0E0E; font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; }
-.fx-quote-footer-message{ margin-bottom:5px; color:#2e2e2e; font-family:Georgia,'Times New Roman',serif; font-size:.85rem; font-style:italic; }
-.fx-quote-signature{ min-width:180px; padding-top:28px; border-bottom:1px solid var(--line-strong); color:#8a7e6e; font-size:.6rem; text-align:center; }
+.fx-quote-verification{ display:flex; justify-content:space-between; align-items:flex-end; gap:20px; padding:14px clamp(20px,4vw,40px); border-top:1px dashed #4A0E0E; background:#fff; color:#8a7e6e; font-family:var(--fx-sans); font-size:.62rem; }
+.fx-quote-barcode{ display:grid; gap:3px; justify-items:start; }
+.fx-quote-barcode canvas{ display:block; width:auto; max-width:100%; height:40px; }
+.fx-quote-barcode span{ color:#2e2e2e; font-family:var(--fx-mono); font-size:.58rem; letter-spacing:.08em; }
+.fx-quote-timestamp{ text-align:right; white-space:nowrap; }
 .fx-custom-quote-list{ display:grid; gap:12px; margin-bottom:14px; }
 .fx-custom-quote-line{ padding:12px; border:1px solid var(--line); border-radius:6px; background:var(--white); }
 .fx-custom-quote-line-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; color:var(--muted); font-size:.7rem; font-weight:700; }
@@ -321,7 +346,8 @@ const FX_CSS = `
   .fx-quote-header{ align-items:flex-start; flex-direction:column; }
   .fx-quote-doc-ref{ text-align:left; }
   .fx-quote-info-grid{ grid-template-columns:1fr; gap:16px; }
-  .fx-quote-footer{ flex-direction:column; }
+  .fx-quote-verification{ align-items:flex-start; flex-direction:column; }
+  .fx-quote-timestamp{ text-align:left; white-space:normal; }
   .fx-quote-payment-qr{ align-items:flex-start; flex-direction:column; }
   .fx-quote-send-actions{ display:grid; grid-template-columns:1fr; }
   .fx-quote-send-actions .fx-btn{ width:100%; }
@@ -608,6 +634,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   const [paymentLinkExpiresAt, setPaymentLinkExpiresAt] = useState('');
   const [paymentLinkLoading, setPaymentLinkLoading] = useState(false);
   const [paymentLinkError, setPaymentLinkError] = useState('');
+  const [quotationGeneratedAt, setQuotationGeneratedAt] = useState(() => new Date());
   const [isRecording, setIsRecording] = useState(false);
   const [deletingChargeId, setDeletingChargeId] = useState(null);
   const [isSubmittingCharges, setIsSubmittingCharges] = useState(false);
@@ -676,6 +703,10 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     quote: '',
   }));
   const setReceiptField = useCallback((k, v) => setReceipt((p) => ({ ...p, [k]: v })), []);
+  const printQuotation = () => {
+    setQuotationGeneratedAt(new Date());
+    window.requestAnimationFrame(() => window.print());
+  };
   const customQuoteLineId = useRef(0);
   const makeCustomQuoteLine = useCallback((values = {}) => ({
     id: `custom-quote-${++customQuoteLineId.current}`,
@@ -1297,7 +1328,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
                 Custom quotation
               </button>
             </div>
-            <button type="button" className="fx-btn fx-btn-ink" onClick={() => window.print()}>
+            <button type="button" className="fx-btn fx-btn-ink" onClick={printQuotation}>
               <IcoPrinter w={14} /> Print / Save PDF
             </button>
           </div>
@@ -1396,20 +1427,19 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
               )}
             </div>
 
-            <footer className="fx-quote-footer">
-              <div>
-                {receipt.quote && <div className="fx-quote-footer-message">“{receipt.quote}”</div>}
-                <h4>{org.branch || 'Contact details'}</h4>
-                {org.address && <div>{org.address}</div>}
-                {org.phone && <div>Tel: {org.phone}</div>}
-                {org.email && <div>Email: {org.email}</div>}
-                <div className="fx-quote-status-note">Official quotation · Valid until {longDate(receipt.validUntil)}</div>
+            <div className="fx-quote-verification">
+              <div className="fx-quote-barcode">
+                <QuotationBarcode value={receipt.quotationRef || dAdmNo || 'QUOTATION'} />
+                <span>{receipt.quotationRef || dAdmNo || 'QUOTATION'}</span>
               </div>
-              <div className="fx-quote-signature">
-                {receipt.sigName || 'Authorized representative'}
-                {receipt.sigTitle && <div>{receipt.sigTitle}</div>}
+              <div className="fx-quote-timestamp">
+                Generated {quotationGeneratedAt.toLocaleString('en-KE', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                  timeZone: 'Africa/Nairobi',
+                })} EAT
               </div>
-            </footer>
+            </div>
           </article>
 
           {quotationMode === 'custom' && (
