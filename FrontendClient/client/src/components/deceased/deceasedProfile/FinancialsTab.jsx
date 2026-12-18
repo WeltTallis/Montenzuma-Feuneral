@@ -21,10 +21,6 @@ const IcoPlus = (p) => <Ico {...p} d="M12 5v14M5 12h14" sw={2.4} />;
 const IcoClose = (p) => <Ico {...p} d="M18 6 6 18M6 6l12 12" />;
 const IcoTrash = (p) => <Ico {...p} d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />;
 const IcoList = (p) => <Ico {...p} d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />;
-const IcoPhone = (p) => <Ico {...p} d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />;
-const IcoMail = (p) => <Ico {...p} d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M3.4 6.2 12 12.6l8.6-6.4" />;
-const IcoPin = (p) => <Ico {...p} d="M20 10.5c0 5.6-8 11.5-8 11.5S4 16.1 4 10.5a8 8 0 1 1 16 0z M12 13.2a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4z" />;
-const IcoGlobe = (p) => <Ico {...p} d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M2.5 12h19 M12 2c2.6 2.6 4 6.1 4 10s-1.4 7.4-4 10c-2.6-2.6-4-6.1-4-10s1.4-7.4 4-10z" />;
 
 // ── Design system ──────────────────────────────────────────────────────────
 const FX_CSS = `
@@ -230,45 +226,55 @@ const FX_CSS = `
 .fx-stmt-quote{ font-family:var(--fx-serif); font-style:italic; font-size:1rem; color:var(--brass); margin-bottom:6px; }
 .fx-stmt-note{ font-family:var(--fx-mono); font-size:.6rem; color:var(--muted); letter-spacing:.16em; text-transform:uppercase; }
 
+.fx-quote-toolbar-side{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.fx-quote-mode{ display:flex; align-items:center; gap:3px; padding:3px; border:1px solid var(--line); border-radius:6px; background:var(--bone); }
+.fx-quote-mode button{ padding:5px 9px; border-radius:4px; color:var(--muted); font-size:.68rem; font-weight:700; white-space:nowrap; }
+.fx-quote-mode button.active{ background:var(--white); color:var(--maroon); box-shadow:0 1px 3px rgba(21,23,26,.12); }
 .fx-quote-layout{ display:grid; grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr); gap:16px; align-items:start; }
-.fx-quotation{ max-width:900px; margin:0 auto; padding:38px 42px; background:#fff; border:1px solid var(--line); box-shadow:0 2px 18px rgba(21,23,26,.08); }
-.fx-quote-header{ display:flex; justify-content:space-between; gap:20px; align-items:flex-start; padding-bottom:22px; border-bottom:3px solid var(--maroon); }
-.fx-quote-brand{ display:flex; align-items:center; gap:14px; min-width:0; }
-.fx-quote-mark{ position:relative; flex:none; width:52px; height:52px; display:grid; place-items:center; border:1px solid var(--line); color:var(--maroon); font-family:var(--fx-serif); font-size:1.45rem; font-weight:700; }
+.fx-quotation{ max-width:1000px; width:100%; margin:0 auto; padding:0; overflow:hidden; border:1px solid var(--line); border-radius:18px; background:#fff; box-shadow:0 12px 30px rgba(21,23,26,.08); color:#2e2e2e; font-family:Georgia,'Times New Roman',serif; }
+.fx-quote-header{ display:flex; justify-content:space-between; gap:20px; align-items:center; padding:1.5rem clamp(20px,4vw,40px); background:#fff; border-bottom:1px dashed #4A0E0E; }
+.fx-quote-brand{ display:flex; align-items:center; gap:18px; min-width:0; }
+.fx-quote-mark{ position:relative; flex:none; width:60px; height:60px; display:grid; place-items:center; border:0; color:#4A0E0E; font-size:1.6rem; font-weight:700; }
 .fx-quote-mark img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#fff; }
-.fx-quote-brand-name{ margin:0; color:var(--ink); font-size:1rem; font-weight:800; letter-spacing:.035em; text-transform:uppercase; line-height:1.35; }
-.fx-quote-brand-meta{ margin-top:4px; color:var(--muted); font-size:.72rem; line-height:1.5; }
-.fx-quote-heading{ flex:none; text-align:right; }
-.fx-quote-heading h2{ margin:0; color:var(--maroon); font-family:var(--fx-serif); font-size:1.65rem; letter-spacing:.04em; }
-.fx-quote-heading div{ margin-top:3px; color:var(--muted); font-family:var(--fx-mono); font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; }
-.fx-quote-meta{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; padding:14px 16px; background:var(--bone); }
-.fx-quote-meta-item span,.fx-quote-recipient-label,.fx-quote-section-label{ display:block; color:var(--muted); font-family:var(--fx-mono); font-size:.58rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
-.fx-quote-meta-item strong{ display:block; margin-top:4px; color:var(--ink); font-size:.8rem; overflow-wrap:anywhere; }
-.fx-quote-recipient{ display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:22px 0; }
-.fx-quote-recipient-name{ margin-top:5px; font-size:.95rem; font-weight:700; color:var(--ink); }
-.fx-quote-recipient-detail{ margin-top:3px; font-size:.76rem; color:var(--muted); }
-.fx-quote-memorial{ padding:14px 0; margin:20px 0; text-align:center; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
-.fx-quote-memorial-label{ color:var(--brass); font-family:var(--fx-mono); font-size:.58rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; }
-.fx-quote-memorial-name{ margin-top:4px; color:var(--ink); font-family:var(--fx-serif); font-size:1.45rem; }
+.fx-quote-brand-name{ margin:0; padding-bottom:4px; border-bottom:1px dashed #4A0E0E; color:#4A0E0E; font-size:1.25rem; font-weight:400; letter-spacing:2px; text-transform:uppercase; line-height:1.35; }
+.fx-quote-brand-meta{ margin-top:4px; color:#8a7e6e; font-size:.66rem; letter-spacing:2px; line-height:1.5; text-transform:uppercase; }
+.fx-quote-doc-ref{ flex:none; color:#4A0E0E; font-family:var(--fx-mono); font-size:.68rem; letter-spacing:.12em; text-align:right; }
+.fx-quote-content{ padding:2rem clamp(20px,4vw,40px) 1.5rem; background:#fff; }
+.fx-quote-info-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; margin-bottom:24px; padding-bottom:18px; border-bottom:1px dashed var(--line); }
+.fx-quote-info-block{ min-width:0; color:#2e2e2e; font-size:.8rem; line-height:1.65; overflow-wrap:anywhere; }
+.fx-quote-info-block h3{ margin:0 0 7px; padding-bottom:4px; border-bottom:1px dashed #4A0E0E; color:#4A0E0E; font-family:var(--fx-sans); font-size:.62rem; font-weight:700; letter-spacing:.13em; text-transform:uppercase; }
+.fx-quote-info-block strong{ color:#0A192F; font-weight:700; }
+.fx-quote-badge{ display:inline-block; margin-top:4px; padding:2px 10px; border:1px solid #4A0E0E; border-radius:20px; color:#4A0E0E; font-family:var(--fx-sans); font-size:.58rem; letter-spacing:.07em; text-transform:uppercase; }
+.fx-quote-service-title{ margin:0 0 14px; padding-left:12px; border-left:3px solid #4A0E0E; color:#0A192F; font-family:var(--fx-sans); font-size:.88rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
 .fx-quote-table-wrap{ width:100%; overflow-x:auto; }
-.fx-quote-table{ width:100%; border-collapse:collapse; font-size:.78rem; }
-.fx-quote-table th{ padding:9px 10px; background:var(--pine); color:#fff; font-family:var(--fx-mono); font-size:.58rem; letter-spacing:.1em; text-align:left; text-transform:uppercase; }
-.fx-quote-table th:last-child,.fx-quote-table td:last-child{ text-align:right; white-space:nowrap; }
-.fx-quote-table td{ padding:11px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+.fx-quote-table{ width:100%; border-collapse:collapse; font-size:.76rem; }
+.fx-quote-table th{ padding:9px 7px; border-bottom:1px dashed #4A0E0E; color:#4A0E0E; font-family:var(--fx-sans); font-size:.58rem; font-weight:700; letter-spacing:.08em; text-align:left; text-transform:uppercase; }
+.fx-quote-table th:nth-child(2),.fx-quote-table td:nth-child(2){ width:50px; text-align:center; }
+.fx-quote-table th:nth-child(3),.fx-quote-table th:nth-child(4),.fx-quote-table td:nth-child(3),.fx-quote-table td:nth-child(4){ text-align:right; white-space:nowrap; }
+.fx-quote-table td{ padding:10px 7px; border-bottom:1px solid var(--line); color:#2e2e2e; vertical-align:top; }
 .fx-quote-table tr{ break-inside:avoid; }
-.fx-quote-item-name{ color:var(--ink); font-weight:700; }
-.fx-quote-item-description{ display:block; margin-top:3px; color:var(--muted); font-size:.7rem; }
-.fx-quote-summary{ width:min(340px,100%); margin:18px 0 0 auto; }
-.fx-quote-summary-row{ display:flex; justify-content:space-between; gap:16px; padding:7px 0; border-bottom:1px solid var(--line); font-size:.78rem; }
-.fx-quote-summary-row strong{ font-family:var(--fx-mono); font-size:.75rem; white-space:nowrap; }
-.fx-quote-summary-row.grand{ margin-top:5px; padding-top:12px; border-top:1.5px solid var(--ink); border-bottom:0; font-size:.9rem; font-weight:800; }
-.fx-quote-summary-row.grand strong{ color:var(--maroon); font-size:1rem; }
+.fx-quote-item-name{ color:#2e2e2e; font-weight:600; }
+.fx-quote-item-description{ display:block; margin-top:3px; color:#8a7e6e; font-size:.68rem; font-style:italic; }
+.fx-quote-summary-wrap{ display:flex; justify-content:space-between; align-items:flex-start; gap:18px; flex-wrap:wrap; margin:22px 0; padding:16px 18px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+.fx-quote-summary{ flex:2 1 280px; width:auto; margin:0; }
+.fx-quote-summary-row{ display:flex; justify-content:space-between; gap:16px; padding:6px 0; border-bottom:1px dashed var(--line); color:#2e2e2e; font-size:.76rem; }
+.fx-quote-summary-row strong{ color:#2e2e2e; font-family:var(--fx-mono); font-size:.72rem; white-space:nowrap; }
+.fx-quote-summary-row.grand{ margin-top:6px; padding-top:10px; border-top:1px dashed #4A0E0E; border-bottom:0; color:#320A0A; font-family:Georgia,'Times New Roman',serif; font-size:.95rem; font-weight:700; letter-spacing:.04em; }
+.fx-quote-summary-row.grand strong{ color:#4A0E0E; font-size:.9rem; }
 .fx-quote-summary-row.paid strong{ color:var(--verdigris); }
-.fx-quote-status{ display:inline-block; padding:3px 8px; border:1px solid rgba(176,58,46,.24); border-radius:3px; background:rgba(176,58,46,.06); color:var(--red); font-family:var(--fx-mono); font-size:.58rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-.fx-quote-status.paid{ border-color:rgba(46,125,107,.3); background:rgba(46,125,107,.08); color:var(--verdigris); }
-.fx-quote-footer{ display:flex; justify-content:space-between; gap:20px; margin-top:28px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:.68rem; }
-.fx-quote-footer-message{ color:var(--ink); font-family:var(--fx-serif); font-size:.9rem; font-style:italic; }
-.fx-quote-signature{ min-width:180px; padding-top:22px; border-bottom:1px solid var(--line-strong); text-align:center; color:var(--muted); font-size:.62rem; }
+.fx-quote-status{ display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid var(--red); border-radius:20px; background:rgba(176,58,46,.06); color:var(--red); font-family:var(--fx-sans); font-size:.6rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+.fx-quote-status::before{ width:7px; height:7px; border-radius:50%; background:currentColor; content:''; }
+.fx-quote-status.paid{ border-color:var(--verdigris); background:rgba(46,125,107,.08); color:var(--verdigris); }
+.fx-quote-status.partial{ border-color:#A98F6E; background:rgba(169,143,110,.08); color:#806948; }
+.fx-quote-status-note{ align-self:center; color:#8a7e6e; font-family:var(--fx-sans); font-size:.65rem; }
+.fx-quote-footer{ display:flex; justify-content:space-between; gap:20px; margin:0; padding:18px clamp(20px,4vw,40px); border-top:1px dashed #4A0E0E; background:#fff; color:#2e2e2e; font-family:var(--fx-sans); font-size:.67rem; line-height:1.6; }
+.fx-quote-footer h4{ margin:0 0 5px; color:#4A0E0E; font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; }
+.fx-quote-footer-message{ margin-bottom:5px; color:#2e2e2e; font-family:Georgia,'Times New Roman',serif; font-size:.85rem; font-style:italic; }
+.fx-quote-signature{ min-width:180px; padding-top:28px; border-bottom:1px solid var(--line-strong); color:#8a7e6e; font-size:.6rem; text-align:center; }
+.fx-custom-quote-list{ display:grid; gap:12px; margin-bottom:14px; }
+.fx-custom-quote-line{ padding:12px; border:1px solid var(--line); border-radius:6px; background:var(--white); }
+.fx-custom-quote-line-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; color:var(--muted); font-size:.7rem; font-weight:700; }
+.fx-custom-quote-line-total{ color:var(--ink); font-family:var(--fx-mono); }
 
 .fx-drawer{ position:fixed; inset:0; z-index:1000; display:flex; justify-content:flex-end; background:rgba(21,23,26,.45); animation:fxFade .2s ease; }
 .fx-drawer-panel{ width:min(440px,100%); height:100%; display:flex; flex-direction:column; background:var(--white); box-shadow:-12px 0 32px rgba(21,23,26,.18); animation:fxDrawerIn .25s cubic-bezier(.22,.7,.3,1); }
@@ -291,12 +297,12 @@ const FX_CSS = `
   .fx-form-grid{ grid-template-columns:1fr; }
   .fx-grid2, .fx-grid3{ grid-template-columns:1fr; }
   .fx-quote-layout{ grid-template-columns:1fr; }
-  .fx-quotation{ padding:24px 18px; }
-  .fx-quote-header{ flex-direction:column; }
-  .fx-quote-heading{ text-align:left; }
-  .fx-quote-meta{ grid-template-columns:1fr 1fr; }
-  .fx-quote-recipient{ grid-template-columns:1fr; }
+  .fx-quote-header{ align-items:flex-start; flex-direction:column; }
+  .fx-quote-doc-ref{ text-align:left; }
+  .fx-quote-info-grid{ grid-template-columns:1fr; gap:16px; }
   .fx-quote-footer{ flex-direction:column; }
+  .fx-quote-mode{ flex:1; }
+  .fx-quote-mode button{ flex:1; }
   .fx-signatures{ grid-template-columns:1fr; gap:1.6rem; }
   .fx-stats{ grid-template-columns:1fr; }
   .fx-pick{ grid-template-columns:22px 1fr; gap:.75rem; }
@@ -336,6 +342,12 @@ const toDate = (v) => {
 const dateKey = (value) => {
   const d = toDate(value);
   return d ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` : '';
+};
+const dateOffsetKey = (value, days) => {
+  const d = toDate(value);
+  if (!d) return '';
+  d.setDate(d.getDate() + days);
+  return dateKey(d);
 };
 const calculatedHeldDays = (record) => {
   const start = toDate(record?.date_admitted || record?.received_on || record?.date_registered || record?.created_at);
@@ -421,7 +433,7 @@ const StatementDetailsPane = ({ receipt, setField, mode = 'statement' }) => {
       <div className="fx-card-head">
         <div>
           <h3 className="fx-card-title">{documentLabel} details</h3>
-          <p className="fx-card-sub">These print exactly as typed. Totals are computed live from the bill.</p>
+          <p className="fx-card-sub">These fields print on the quotation. Custom items and prices stay separate from the bill.</p>
         </div>
       </div>
 
@@ -439,6 +451,11 @@ const StatementDetailsPane = ({ receipt, setField, mode = 'statement' }) => {
           <div className="fx-field"><label htmlFor={`${prefix}StmtDate`}>{isQuotation ? 'Quotation date' : 'Statement date'}</label>
             <input id={`${prefix}StmtDate`} className="fx-input" type="date" value={receipt.stmtDate} onChange={(e) => setField('stmtDate', e.target.value)} />
           </div>
+          {isQuotation && (
+            <div className="fx-field"><label htmlFor={`${prefix}ValidUntil`}>Valid until</label>
+              <input id={`${prefix}ValidUntil`} className="fx-input" type="date" value={receipt.validUntil} onChange={(e) => setField('validUntil', e.target.value)} />
+            </div>
+          )}
           <div className="fx-field"><label htmlFor={`${prefix}ServiceDate`}>Service date</label>
             <input id={`${prefix}ServiceDate`} className="fx-input" type="date" value={receipt.serviceDate} onChange={(e) => setField('serviceDate', e.target.value)} />
           </div>
@@ -481,11 +498,75 @@ const StatementDetailsPane = ({ receipt, setField, mode = 'statement' }) => {
   );
 };
 
+const CustomQuoteItemsPane = ({ items, setItems, currency, onAdd, onRemove }) => {
+  const updateItem = (id, field, value) => {
+    setItems((current) => current.map((item) => (item.id === id ? { ...item, [field]: value } : item)));
+  };
+
+  return (
+    <div className="fx-card fx-no-print">
+      <div className="fx-card-body">
+        <div className="fx-card-head">
+          <div>
+            <h3 className="fx-card-title">Custom quotation items</h3>
+            <p className="fx-card-sub">These items affect this quotation only and do not change the bill.</p>
+          </div>
+          <button type="button" className="fx-btn fx-btn-ghost" onClick={onAdd}>
+            <IcoPlus w={13} /> Add item
+          </button>
+        </div>
+
+        <div className="fx-custom-quote-list">
+          {items.map((item, index) => {
+            const lineTotal = (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0);
+            return (
+              <div className="fx-custom-quote-line" key={item.id}>
+                <div className="fx-custom-quote-line-head">
+                  <span>Item {pad2(index + 1)}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span className="fx-custom-quote-line-total">{fmt2(lineTotal, currency)}</span>
+                    <button type="button" className="fx-icon-btn" title="Remove custom quotation item" aria-label={`Remove custom item ${index + 1}`} onClick={() => onRemove(item.id)}>
+                      <IcoTrash w={14} />
+                    </button>
+                  </div>
+                </div>
+                <div className="fx-form-grid">
+                  <div className="fx-field fx-full">
+                    <label htmlFor={`customQuoteName-${item.id}`}>Service or item</label>
+                    <input id={`customQuoteName-${item.id}`} className="fx-input" value={item.name} onChange={(event) => updateItem(item.id, 'name', event.target.value)} />
+                  </div>
+                  <div className="fx-field">
+                    <label htmlFor={`customQuoteQty-${item.id}`}>Quantity</label>
+                    <input id={`customQuoteQty-${item.id}`} className="fx-input" type="number" min="0" step="any" value={item.quantity} onChange={(event) => updateItem(item.id, 'quantity', event.target.value)} />
+                  </div>
+                  <div className="fx-field">
+                    <label htmlFor={`customQuotePrice-${item.id}`}>Unit price</label>
+                    <input id={`customQuotePrice-${item.id}`} className="fx-input" type="number" min="0" step="any" value={item.unitPrice} onChange={(event) => updateItem(item.id, 'unitPrice', event.target.value)} />
+                  </div>
+                  <div className="fx-field fx-full">
+                    <label htmlFor={`customQuoteDesc-${item.id}`}>Details (optional)</label>
+                    <input id={`customQuoteDesc-${item.id}`} className="fx-input" value={item.description} onChange={(event) => updateItem(item.id, 'description', event.target.value)} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {items.length === 0 && <div className="fx-empty">Add an item to prepare this custom quotation.</div>}
+      </div>
+    </div>
+  );
+};
+
 // ── Main component ─────────────────────────────────────────────────────────
 const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, deceasedId, deceased, nextOfKin, onDataChanged, branchSlug, refreshVersion = 0 }) => {
   const [payments, setPayments] = useState(initialPayments || []);
   const [chargeList, setChargeList] = useState(initialCharges || []);
   const [tab, setTab] = useState('charges');
+  const [quotationMode, setQuotationMode] = useState('automatic');
+  const [customQuoteLines, setCustomQuoteLines] = useState([]);
+  const [customQuoteInitialized, setCustomQuoteInitialized] = useState(false);
   const [viewCur, setViewCur] = useState('KES');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -547,6 +628,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     quotationRef: `QT-${quoteCaseRef}-${todayKey().replace(/-/g, '')}`,
     adjust: '',
     stmtDate: todayKey(),
+    validUntil: dateOffsetKey(todayKey(), 14),
     serviceDate: (initialCharges || [])[0]?.service_date || todayKey(),
     deceased: dName,
     years: lifeYears,
@@ -555,6 +637,15 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     quote: '',
   }));
   const setReceiptField = useCallback((k, v) => setReceipt((p) => ({ ...p, [k]: v })), []);
+  const customQuoteLineId = useRef(0);
+  const makeCustomQuoteLine = useCallback((values = {}) => ({
+    id: `custom-quote-${++customQuoteLineId.current}`,
+    name: '',
+    description: '',
+    quantity: '1',
+    unitPrice: '',
+    ...values,
+  }), []);
 
   useEffect(() => { setChargeList(initialCharges || []); }, [initialCharges]);
   useEffect(() => { setPayments(initialPayments || []); }, [initialPayments]);
@@ -727,29 +818,59 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     .map((c) => ({ c, b: sumBy(chargeList, c, chargeAmount) - sumBy(payments, c, (p) => p.amount) }))
     .filter((r) => r.b > 0.004);
 
-  const rc = receipt.currency;
+  const rc = quotationMode === 'automatic' ? viewCur : receipt.currency;
   const rcItems = chargeList.filter((c) => (c.currency || 'KES') === rc);
   const rcPays = payments.filter((p) => (p.currency || 'KES') === rc);
-  const subtotal = sumBy(rcItems, rc, chargeAmount);
+  const automaticQuoteLines = rcItems.map((charge, index) => ({
+    id: charge.charge_id ?? charge.id ?? `charge-${index}`,
+    name: charge.charge_type || 'Charge',
+    description: charge.description || '',
+    quantity: 1,
+    unitPrice: Number(chargeAmount(charge)) || 0,
+  }));
+  const quotationLines = quotationMode === 'custom' ? customQuoteLines : automaticQuoteLines;
+  const subtotal = quotationLines.reduce(
+    (sum, line) => sum + (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0),
+    0,
+  );
   const paid = sumBy(rcPays, rc, (p) => p.amount);
   const adjust = Math.max(0, parseFloat(receipt.adjust) || 0);
   const total = Math.max(0, subtotal - adjust);
   const balance = total - paid;
-  const paidMethods = [...new Set(rcPays.map((p) => p.payment_method).filter(Boolean))];
+  const depositApplied = Math.min(Math.max(0, paid), total);
   const monogram = (org.name || 'O').trim().charAt(0).toUpperCase();
   const quoteRecipient = firstText(nextOfKin?.full_name, nextOfKin?.name, nextOfKin?.contact_name, deceased?.next_of_kin_name, deceased?.contact_person);
   const quoteRelationship = firstText(nextOfKin?.relationship, nextOfKin?.relation, deceased?.next_of_kin_relationship);
   const quotePhone = firstText(nextOfKin?.phone_number, nextOfKin?.phone, nextOfKin?.contact_number, nextOfKin?.telephone, nextOfKin?.mobile, nextOfKin?.contact, deceased?.next_of_kin_phone, deceased?.contact_phone, deceased?.phone_number);
   const quoteEmail = firstText(nextOfKin?.email, nextOfKin?.email_address, deceased?.contact_email);
   const quoteAddress = firstText(nextOfKin?.address, nextOfKin?.postal_address, nextOfKin?.location, deceased?.contact_address);
-  const quoteStatus = balance <= 0.004 && paid > 0.004 ? 'Paid' : paid > 0.004 ? 'Partially paid' : 'Unpaid';
-  const orgContacts = [
-    org.branch ? { Icon: IcoPin, text: org.branch } : null,
-    org.address ? { Icon: IcoPin, text: org.address } : null,
-    org.phone ? { Icon: IcoPhone, text: org.phone } : null,
-    org.email ? { Icon: IcoMail, text: org.email } : null,
-    org.country ? { Icon: IcoGlobe, text: org.country } : null,
-  ].filter(Boolean);
+  const quoteDeceasedName = quotationMode === 'automatic' ? firstText(dName, receipt.deceased) : receipt.deceased;
+  const quoteLifeYears = quotationMode === 'automatic' ? firstText(lifeYears, receipt.years) : receipt.years;
+  const quoteServiceDate = quotationMode === 'automatic'
+    ? firstText(deceased?.service_date, deceased?.burial_date, deceased?.funeral_date, rcItems[0]?.service_date, receipt.serviceDate)
+    : receipt.serviceDate;
+  const quoteStatus = total > 0.004 && balance <= 0.004
+    ? 'Paid'
+    : paid > 0.004 && total > 0.004
+      ? 'Partially paid'
+      : 'Unpaid';
+
+  const selectQuotationMode = (mode) => {
+    if (mode === 'custom' && !customQuoteInitialized) {
+      const initialLines = automaticQuoteLines.map((line) => makeCustomQuoteLine({
+        name: line.name,
+        description: line.description,
+        quantity: String(line.quantity),
+        unitPrice: String(line.unitPrice),
+      }));
+      setCustomQuoteLines(initialLines.length ? initialLines : [makeCustomQuoteLine()]);
+      setCustomQuoteInitialized(true);
+      setReceipt((current) => ({ ...current, currency: viewCur }));
+    }
+    setQuotationMode(mode);
+  };
+  const addCustomQuoteLine = () => setCustomQuoteLines((current) => [...current, makeCustomQuoteLine()]);
+  const removeCustomQuoteLine = (id) => setCustomQuoteLines((current) => current.filter((line) => line.id !== id));
 
   // Picker subtotal counts ONLY ticked, not-yet-added rows (with custom
   // exceptions allowed since custom may repeat).
@@ -997,12 +1118,22 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
       <section className={'fx-panel fx-print-target' + (tab === 'quotation' ? ' active' : '')} role="tabpanel">
         <div className="fx-card fx-no-print" style={{ padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <div>
-            <h2 className="fx-card-title"><IcoReceipt w={15} /> Generate Quotation</h2>
-            <p className="fx-card-sub" style={{ margin: 0 }}>A clean, printable quotation based on this profile's recorded charges and payments.</p>
+            <h2 className="fx-card-title"><IcoReceipt w={15} /> Quotation</h2>
+            <p className="fx-card-sub" style={{ margin: 0 }}>Generated from the current bill. Use a custom quotation to edit items without changing the bill.</p>
           </div>
-          <button type="button" className="fx-btn fx-btn-ink" onClick={() => window.print()}>
-            <IcoPrinter w={14} /> Print / Save PDF
-          </button>
+          <div className="fx-quote-toolbar-side">
+            <div className="fx-quote-mode" role="group" aria-label="Quotation mode">
+              <button type="button" className={quotationMode === 'automatic' ? 'active' : ''} aria-pressed={quotationMode === 'automatic'} onClick={() => selectQuotationMode('automatic')}>
+                Auto from bill
+              </button>
+              <button type="button" className={quotationMode === 'custom' ? 'active' : ''} aria-pressed={quotationMode === 'custom'} onClick={() => selectQuotationMode('custom')}>
+                Custom quotation
+              </button>
+            </div>
+            <button type="button" className="fx-btn fx-btn-ink" onClick={() => window.print()}>
+              <IcoPrinter w={14} /> Print / Save PDF
+            </button>
+          </div>
         </div>
 
         <div className="fx-quote-layout">
@@ -1015,85 +1146,107 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
                 </div>
                 <div>
                   <h1 className="fx-quote-brand-name">{org.name || 'Funeral Services'}</h1>
-                  <div className="fx-quote-brand-meta">
-                    {org.branch && <div>{org.branch}</div>}
-                    {[org.phone, org.email, org.address].filter(Boolean).join(' · ')}
-                  </div>
+                  <div className="fx-quote-brand-meta">Funeral Home &amp; Crematorium</div>
                 </div>
               </div>
-              <div className="fx-quote-heading">
-                <h2>Quotation</h2>
-                <div>Funeral services &amp; arrangements</div>
-              </div>
+              <div className="fx-quote-doc-ref">Ref: {receipt.quotationRef || '—'}</div>
             </header>
 
-            <div className="fx-quote-meta">
-              <div className="fx-quote-meta-item"><span>Quotation reference</span><strong>{receipt.quotationRef || '—'}</strong></div>
-              <div className="fx-quote-meta-item"><span>Quotation date</span><strong>{longDate(receipt.stmtDate)}</strong></div>
-              <div className="fx-quote-meta-item"><span>Currency</span><strong>{rc}</strong></div>
-            </div>
-
-            <section className="fx-quote-recipient">
-              <div>
-                <div className="fx-quote-recipient-label">Prepared for</div>
-                <div className="fx-quote-recipient-name">{quoteRecipient || '—'}</div>
-                {quoteRelationship && <div className="fx-quote-recipient-detail">{quoteRelationship}</div>}
-                {quotePhone && <div className="fx-quote-recipient-detail">{quotePhone}</div>}
-                {quoteEmail && <div className="fx-quote-recipient-detail">{quoteEmail}</div>}
-                {quoteAddress && <div className="fx-quote-recipient-detail">{quoteAddress}</div>}
+            <div className="fx-quote-content">
+              <div className="fx-quote-info-grid">
+                <div className="fx-quote-info-block">
+                  <h3>Prepared For</h3>
+                  <strong>{quoteRecipient || '—'}</strong>
+                  {quoteAddress && <div>{quoteAddress}</div>}
+                  {quotePhone && <div>{quotePhone}</div>}
+                  {quoteEmail && <div>{quoteEmail}</div>}
+                  {quoteRelationship && <span className="fx-quote-badge">{quoteRelationship}</span>}
+                </div>
+                <div className="fx-quote-info-block">
+                  <h3>Deceased</h3>
+                  <strong>{quoteDeceasedName || '—'}</strong>
+                  {dDeath && <div>Date of passing: {longDate(dDeath)}</div>}
+                  {quoteLifeYears && <div>{quoteLifeYears}</div>}
+                  <div>Service date: {longDate(quoteServiceDate)}</div>
+                  {dAdmNo && <div>Admission no: {dAdmNo}</div>}
+                </div>
+                <div className="fx-quote-info-block">
+                  <h3>Quotation Details</h3>
+                  <div><strong>Date:</strong> {longDate(receipt.stmtDate)}</div>
+                  <div><strong>Valid until:</strong> {longDate(receipt.validUntil)}</div>
+                  <div><strong>Branch:</strong> {org.branch || branchSlug || '—'}</div>
+                  <div><strong>Currency:</strong> {rc}</div>
+                </div>
               </div>
-              <div>
-                <div className="fx-quote-recipient-label">Service details</div>
-                <div className="fx-quote-recipient-name">{longDate(receipt.serviceDate)}</div>
-                {dAdmNo && <div className="fx-quote-recipient-detail">Admission no. {dAdmNo}</div>}
-                {dDeath && <div className="fx-quote-recipient-detail">Date of passing: {longDate(dDeath)}</div>}
+
+              <h2 className="fx-quote-service-title">Funeral Services &amp; Merchandise</h2>
+              <div className="fx-quote-table-wrap">
+                <table className="fx-quote-table">
+                  <thead>
+                    <tr><th>Description</th><th>Qty</th><th>Unit Price ({rc})</th><th>Total ({rc})</th></tr>
+                  </thead>
+                  <tbody>
+                    {quotationLines.length === 0 && <tr><td colSpan={4}>No services or charges are currently listed.</td></tr>}
+                    {quotationLines.map((line, index) => {
+                      const lineTotal = (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0);
+                      return (
+                        <tr key={line.id ?? index}>
+                          <td>
+                            <span className="fx-quote-item-name">{line.name || 'Custom item'}</span>
+                            {line.description && <span className="fx-quote-item-description">{line.description}</span>}
+                          </td>
+                          <td>{line.quantity || '—'}</td>
+                          <td>{fmt2(line.unitPrice, rc)}</td>
+                          <td>{fmt2(lineTotal, rc)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-            </section>
 
-            <section className="fx-quote-memorial">
-              <div className="fx-quote-memorial-label">Arrangements in memory of</div>
-              <div className="fx-quote-memorial-name">{receipt.deceased || '—'}</div>
-              {receipt.years && <div className="fx-quote-recipient-detail">{receipt.years}</div>}
-            </section>
-
-            <div className="fx-quote-section-label" style={{ marginBottom: 8 }}>Quoted services and charges</div>
-            <div className="fx-quote-table-wrap">
-              <table className="fx-quote-table">
-                <thead><tr><th>Description</th><th>{rc} amount</th></tr></thead>
-                <tbody>
-                  {rcItems.length === 0 && <tr><td colSpan={2}>No services or charges are currently listed.</td></tr>}
-                  {rcItems.map((charge, index) => (
-                    <tr key={charge.charge_id ?? charge.id ?? index}>
-                      <td>
-                        <span className="fx-quote-item-name">{charge.charge_type || 'Charge'}</span>
-                        {charge.description && <span className="fx-quote-item-description">{charge.description}</span>}
-                      </td>
-                      <td>{fmt2(chargeAmount(charge), rc)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="fx-quote-summary">
-              <div className="fx-quote-summary-row"><span>Subtotal</span><strong>{fmt2(subtotal, rc)}</strong></div>
-              {adjust > 0 && <div className="fx-quote-summary-row"><span>Courtesy adjustment</span><strong>- {fmt2(adjust, rc)}</strong></div>}
-              <div className="fx-quote-summary-row grand"><span>Total quotation</span><strong>{fmt2(total, rc)}</strong></div>
-              <div className="fx-quote-summary-row paid"><span>Payments received</span><strong>{fmt2(paid, rc)}</strong></div>
-              <div className="fx-quote-summary-row"><span>Balance payable</span><strong>{fmt2(Math.max(0, balance), rc)}</strong></div>
-              <div className="fx-quote-summary-row"><span>Payment status</span><span className={'fx-quote-status' + (quoteStatus === 'Paid' ? ' paid' : '')}>{quoteStatus}</span></div>
+              <div className="fx-quote-summary-wrap">
+                <div className="fx-quote-summary">
+                  <div className="fx-quote-summary-row"><span>Subtotal</span><strong>{fmt2(subtotal, rc)}</strong></div>
+                  {adjust > 0 && <div className="fx-quote-summary-row"><span>Courtesy adjustment</span><strong>− {fmt2(adjust, rc)}</strong></div>}
+                  {depositApplied > 0 && <div className="fx-quote-summary-row paid"><span>Less: Deposit paid</span><strong>− {fmt2(depositApplied, rc)}</strong></div>}
+                  <div className="fx-quote-summary-row grand"><span>Total Due</span><strong>{fmt2(Math.max(0, balance), rc)}</strong></div>
+                </div>
+                <div style={{ display: 'grid', alignContent: 'center', gap: 8 }}>
+                  <span className={'fx-quote-status' + (quoteStatus === 'Paid' ? ' paid' : quoteStatus === 'Partially paid' ? ' partial' : '')}>{quoteStatus}</span>
+                  <span className="fx-quote-status-note">{balance > 0.004 ? 'Balance due before service' : 'No balance due'}</span>
+                </div>
+              </div>
             </div>
 
             <footer className="fx-quote-footer">
               <div>
                 {receipt.quote && <div className="fx-quote-footer-message">“{receipt.quote}”</div>}
-                {[org.name, org.phone, org.email, org.address].filter(Boolean).join(' · ')}
+                <h4>{org.branch || 'Contact details'}</h4>
+                {org.address && <div>{org.address}</div>}
+                {org.phone && <div>Tel: {org.phone}</div>}
+                {org.email && <div>Email: {org.email}</div>}
+                <div className="fx-quote-status-note">Official quotation · Valid until {longDate(receipt.validUntil)}</div>
               </div>
-              <div className="fx-quote-signature">{receipt.sigName || 'Authorized representative'}</div>
+              <div className="fx-quote-signature">
+                {receipt.sigName || 'Authorized representative'}
+                {receipt.sigTitle && <div>{receipt.sigTitle}</div>}
+              </div>
             </footer>
           </article>
 
-          <StatementDetailsPane receipt={receipt} setField={setReceiptField} mode="quotation" />
+          {quotationMode === 'custom' && (
+            <div>
+              <CustomQuoteItemsPane
+                items={customQuoteLines}
+                setItems={setCustomQuoteLines}
+                currency={rc}
+                onAdd={addCustomQuoteLine}
+                onRemove={removeCustomQuoteLine}
+              />
+              <StatementDetailsPane receipt={receipt} setField={setReceiptField} mode="quotation" />
+            </div>
+          )}
         </div>
       </section>
 
