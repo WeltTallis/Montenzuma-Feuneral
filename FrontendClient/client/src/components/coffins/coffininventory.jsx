@@ -474,6 +474,12 @@ const CoffinDashboard = () => {
     }
     const requestedQuantity = parseInt(d.quantity, 10) || 1;
     if (requestedQuantity <= 0) { toast.error('Quantity must be at least 1'); return; }
+    if (d.coffin_id && (!selectedCoffin || requestedQuantity > stock)) {
+      toast.error(stock > 0
+        ? `Only ${stock} of this coffin variant are available`
+        : 'This coffin variant is no longer available. Choose an in-stock variant or use Custom Order.');
+      return;
+    }
     const selectedMatchesSize = selectedCoffin && (
       requestedSize
         ? String(selectedCoffin.size || '').trim().toLowerCase() === requestedSize.toLowerCase()
@@ -797,7 +803,7 @@ const CoffinDashboard = () => {
   })();
   const bookableCoffins = coffins.filter((coffin) => {
     const matchesBranch = !coffin.branch_id || coffin.branch_id == (modal.data.branch_id || currentBranch);
-    return matchesBranch;
+    return matchesBranch && getCoffinStock(coffin) > 0;
   });
   const filteredBookingCoffins = bookableCoffins.filter((coffin) => {
     const query = bookingSearch.trim().toLowerCase();
@@ -4073,7 +4079,7 @@ const CoffinDashboard = () => {
                 </div>
                 {filteredBookingCoffins.length === 0 && (
                   <div style={{ color: S.textMuted, fontSize: 11, marginTop: 7 }}>
-                    No matching coffins found. Use the Custom Order button above to enter a made-to-order coffin.
+                    No available coffins match this search. Use the Custom Order button above to request a made-to-order coffin.
                   </div>
                 )}
               </div>
@@ -4269,7 +4275,7 @@ const CoffinDashboard = () => {
               const matchedVariant = branchCoffins.find((c) => {
                 const tMatch = String(c.type || c.name || '').trim().toLowerCase() === currentName;
                 const cMatch = String(c.color || '').trim().toLowerCase() === currentColor;
-                return tMatch && cMatch;
+                return tMatch && cMatch && getCoffinStock(c) > 0;
               });
 
               if (matchedVariant) {
@@ -4281,8 +4287,8 @@ const CoffinDashboard = () => {
                 return (
                   <div
                     style={{
-                      background: stock > 0 ? '#f0fdf4' : '#fff7ed',
-                      border: `1px solid ${stock > 0 ? '#86efac' : '#fdba74'}`,
+                      background: '#f0fdf4',
+                      border: '1px solid #86efac',
                       borderRadius: 8,
                       padding: '12px 14px',
                       display: 'flex',
@@ -4293,19 +4299,19 @@ const CoffinDashboard = () => {
                   >
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0, flex: 1 }}>
                       <i
-                        className={`fa-solid ${stock > 0 ? 'fa-circle-check' : 'fa-triangle-exclamation'}`}
-                        style={{ color: stock > 0 ? '#16a34a' : '#c2410c', fontSize: 16, marginTop: 2 }}
+                        className="fa-solid fa-circle-check"
+                        style={{ color: '#16a34a', fontSize: 16, marginTop: 2 }}
                       />
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
-                          <strong style={{ fontSize: 13, color: stock > 0 ? '#166534' : '#9a3412' }}>
-                            {stock > 0 ? 'Variant in stock locally' : 'Variant out of stock locally'}
+                          <strong style={{ fontSize: 13, color: '#166534' }}>
+                            Variant in stock locally
                           </strong>
                           <span style={{
                             borderRadius: 999,
                             padding: '3px 8px',
-                            background: stock > 0 ? '#dcfce7' : '#ffedd5',
-                            color: stock > 0 ? '#166534' : '#9a3412',
+                            background: '#dcfce7',
+                            color: '#166534',
                             fontSize: 10,
                             fontWeight: 800,
                           }}>
@@ -4371,7 +4377,7 @@ const CoffinDashboard = () => {
               const otherBranchMatch = coffins.find((c) => {
                 const tMatch = String(c.type || c.name || '').trim().toLowerCase() === currentName;
                 const cMatch = String(c.color || '').trim().toLowerCase() === currentColor;
-                return tMatch && cMatch && c.branch_id != currentBranch;
+                return tMatch && cMatch && getCoffinStock(c) > 0 && c.branch_id != currentBranch;
               });
 
               if (otherBranchMatch) {
