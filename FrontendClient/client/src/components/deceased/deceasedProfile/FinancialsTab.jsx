@@ -275,6 +275,19 @@ const FX_CSS = `
 .fx-quote-status.paid{ border-color:var(--verdigris); background:rgba(46,125,107,.08); color:var(--verdigris); }
 .fx-quote-status.partial{ border-color:#A98F6E; background:rgba(169,143,110,.08); color:#806948; }
 .fx-quote-status-note{ align-self:center; color:#8a7e6e; font-family:var(--fx-sans); font-size:.65rem; }
+.fx-quote-payment-qr{ display:flex; align-items:center; gap:16px; margin-top:18px; padding:14px; border:1px dashed #4A0E0E; border-radius:8px; background:#fff; font-family:var(--fx-sans); }
+.fx-quote-payment-qr svg{ flex:none; width:112px; height:auto; }
+.fx-quote-payment-copy{ min-width:0; color:#2e2e2e; font-size:.72rem; line-height:1.55; }
+.fx-quote-payment-copy strong{ display:block; margin-bottom:3px; color:#4A0E0E; font-size:.78rem; }
+.fx-quote-payment-copy a{ display:block; margin-top:5px; color:#2A3670; font-family:var(--fx-mono); font-size:.58rem; overflow-wrap:anywhere; }
+.fx-quote-send-panel{ margin-top:16px; padding:18px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+.fx-quote-send-head{ margin-bottom:12px; }
+.fx-quote-send-head h3{ margin:0; color:var(--ink); font-size:.9rem; }
+.fx-quote-send-head p{ margin:4px 0 0; color:var(--muted); font-size:.74rem; }
+.fx-quote-send-actions{ display:flex; flex-wrap:wrap; gap:8px; }
+.fx-quote-send-link{ display:flex; align-items:center; gap:8px; margin-top:12px; }
+.fx-quote-send-link .fx-input{ min-width:0; flex:1; font-family:var(--fx-mono); font-size:.68rem; }
+.fx-quote-send-note{ margin:10px 0 0; color:var(--muted); font-size:.7rem; }
 .fx-quote-footer{ display:flex; justify-content:space-between; gap:20px; margin:0; padding:18px clamp(20px,4vw,40px); border-top:1px dashed #4A0E0E; background:#fff; color:#2e2e2e; font-family:var(--fx-sans); font-size:.67rem; line-height:1.6; }
 .fx-quote-footer h4{ margin:0 0 5px; color:#4A0E0E; font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; }
 .fx-quote-footer-message{ margin-bottom:5px; color:#2e2e2e; font-family:Georgia,'Times New Roman',serif; font-size:.85rem; font-style:italic; }
@@ -309,6 +322,10 @@ const FX_CSS = `
   .fx-quote-doc-ref{ text-align:left; }
   .fx-quote-info-grid{ grid-template-columns:1fr; gap:16px; }
   .fx-quote-footer{ flex-direction:column; }
+  .fx-quote-payment-qr{ align-items:flex-start; flex-direction:column; }
+  .fx-quote-send-actions{ display:grid; grid-template-columns:1fr; }
+  .fx-quote-send-actions .fx-btn{ width:100%; }
+  .fx-quote-send-link{ align-items:stretch; flex-direction:column; }
   .fx-quote-mode{ flex:1; }
   .fx-quote-mode button{ flex:1; }
   .fx-signatures{ grid-template-columns:1fr; gap:1.6rem; }
@@ -693,12 +710,13 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   }, [deceasedId, headers]);
   useEffect(() => { loadPayments(); }, [loadPayments, refreshVersion]);
 
+  const paymentTenantSlug = String(branchSlug || getTenantSlug() || '').trim();
   const createPaymentLink = useCallback(async () => {
-    if (!deceasedId) return;
+    if (!deceasedId) return '';
     setPaymentLinkLoading(true);
     setPaymentLinkError('');
-    setPaymentLink('');
     try {
+      if (!paymentTenantSlug) throw new Error('Could not determine the tenant for this payment link.');
       const response = await axios.post(
         `${env.FULL_API_URL}/payments/${encodeURIComponent(deceasedId)}/payment-link`,
         {},
@@ -710,18 +728,23 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
       }
       setPaymentLink(result.token);
       setPaymentLinkExpiresAt(result.expiresAt || '');
+      return `${window.location.origin}/${encodeURIComponent(paymentTenantSlug)}/pay/${result.token}`;
     } catch (error) {
       console.error('Error creating deceased payment link:', error);
       setPaymentLinkError(error.response?.data?.message || error.message || 'Could not create the payment link.');
+      return '';
     } finally {
       setPaymentLinkLoading(false);
     }
-  }, [deceasedId, headers]);
+  }, [deceasedId, headers, paymentTenantSlug]);
 
-  const paymentTenantSlug = String(branchSlug || getTenantSlug() || '').trim();
   const paymentLinkUrl = paymentLink && paymentTenantSlug
     ? `${window.location.origin}/${encodeURIComponent(paymentTenantSlug)}/pay/${paymentLink}`
     : '';
+  const ensurePaymentLink = useCallback(async () => {
+    if (paymentLinkUrl) return paymentLinkUrl;
+    return createPaymentLink();
+  }, [createPaymentLink, paymentLinkUrl]);
   const copyPaymentLink = async () => {
     if (!paymentLinkUrl) return;
     try {
@@ -750,6 +773,52 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
       return;
     }
     await copyPaymentLink();
+  };
+  const copyQuotePaymentLink = async () => {
+    const url = await ensurePaymentLink();
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast.success('Payment link copied');
+    } catch (error) {
+      console.error('Could not copy payment link:', error);
+      showToast.error('Could not access the clipboard. Select and copy the link below.');
+    }
+  };
+  const shareQuoteViaWhatsApp = async () => {
+    if (paymentLinkLoading) return;
+    const whatsappWindow = window.open('about:blank', '_blank');
+    if (whatsappWindow) whatsappWindow.opener = null;
+    const url = await ensurePaymentLink();
+    if (!url) {
+      whatsappWindow?.close();
+      return;
+    }
+    const phone = String(quotePhone || '').replace(/\D/g, '');
+    const whatsappPhone = phone.startsWith('0') ? `254${phone.slice(1)}` : phone;
+    const message = [
+      `Hello${quoteRecipient ? ` ${quoteRecipient}` : ''},`,
+      '',
+      `Here is the quotation for ${quoteDeceasedName || 'the funeral service'}.`,
+      `Quotation reference: ${receipt.quotationRef || '—'}`,
+      `Quotation total: ${fmt2(total, rc)}`,
+      `Current bill balance: ${fmt0(kesBalanceDue, 'KES')}`,
+      `Secure M-Pesa payment link: ${url}`,
+    ].join('\n');
+    const recipient = whatsappPhone ? `/${whatsappPhone}` : '/';
+    const whatsappUrl = `https://wa.me${recipient}?text=${encodeURIComponent(message)}`;
+    if (!whatsappWindow) {
+      showToast.error('Allow pop-ups to open WhatsApp, or copy the payment link below.');
+      return;
+    }
+    whatsappWindow.location.href = whatsappUrl;
+  };
+  const openQuotePaymentQr = async () => {
+    const url = await ensurePaymentLink();
+    if (!url) return;
+    window.requestAnimationFrame(() => {
+      document.getElementById('fx-quote-payment-qr')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
   };
 
   const handleRecordPayment = async (e) => {
@@ -1315,6 +1384,16 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
                   <span className="fx-quote-status-note">{balance > 0.004 ? 'Balance due before service' : 'No balance due'}</span>
                 </div>
               </div>
+              {paymentLinkUrl && mpesaBalanceDue >= 1 && (
+                <div className="fx-quote-payment-qr" id="fx-quote-payment-qr">
+                  <QRCodeSVG value={paymentLinkUrl} size={112} level="M" aria-label="QR code for this deceased's M-Pesa payment page" />
+                  <div className="fx-quote-payment-copy">
+                    <strong>Scan to pay this account by M-Pesa</strong>
+                    <span>Current outstanding bill balance: {fmt0(kesBalanceDue, 'KES')}. The secure page verifies the live balance before payment.{paymentLinkExpiresAt ? ` Link expires ${shortDate(paymentLinkExpiresAt)}.` : ''}</span>
+                    <a href={paymentLinkUrl}>{paymentLinkUrl}</a>
+                  </div>
+                </div>
+              )}
             </div>
 
             <footer className="fx-quote-footer">
@@ -1346,6 +1425,37 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
             </div>
           )}
         </div>
+        <div className="fx-quote-send-panel fx-no-print">
+          <div className="fx-quote-send-head">
+            <h3>Send quotation &amp; collect payment</h3>
+            <p>Share the quotation summary and a secure payment link for {quoteDeceasedName || dName || 'this deceased'}.</p>
+          </div>
+          <div className="fx-quote-send-actions">
+            <button type="button" className="fx-btn fx-btn-primary" disabled={paymentLinkLoading || mpesaBalanceDue < 1} onClick={shareQuoteViaWhatsApp}>
+              {paymentLinkLoading ? 'Preparing link…' : 'Send via WhatsApp'}
+            </button>
+            <button type="button" className="fx-btn fx-btn-ghost" disabled={paymentLinkLoading || mpesaBalanceDue < 1} onClick={copyQuotePaymentLink}>
+              Copy payment link
+            </button>
+            <button type="button" className="fx-btn fx-btn-ghost" disabled={paymentLinkLoading || mpesaBalanceDue < 1} onClick={openQuotePaymentQr}>
+              {paymentLinkUrl ? 'View payment QR' : 'Generate payment QR'}
+            </button>
+            <button type="button" className="fx-btn fx-btn-ink" disabled={mpesaBalanceDue < 1} onClick={() => setShowStkPush(true)}>
+              Send M-Pesa STK · {fmt0(mpesaBalanceDue, 'KES')}
+            </button>
+          </div>
+          {paymentLinkLoading && <p className="fx-quote-send-note" role="status">Creating a secure deceased-specific payment link…</p>}
+          {paymentLinkError && <p className="fx-quote-send-note" role="alert" style={{ color: 'var(--red)' }}>{paymentLinkError}</p>}
+          {quotationMode === 'custom' && (
+            <p className="fx-quote-send-note">The payment link and QR collect the current bill balance; custom quotation edits do not change the bill.</p>
+          )}
+          {paymentLinkUrl && (
+            <div className="fx-quote-send-link">
+              <input className="fx-input" aria-label="Deceased-specific payment link" value={paymentLinkUrl} readOnly onFocus={(event) => event.target.select()} />
+              <button type="button" className="fx-btn fx-btn-ghost" onClick={copyPaymentLink}>Copy link</button>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* ═══ TAB 3 · PAYMENTS ═══ */}
@@ -1364,10 +1474,9 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
                       Request M-Pesa · {fmt0(mpesaBalanceDue, 'KES')}
                     </button>
                     <button type="button" className="fx-btn fx-btn-ghost" onClick={() => {
-                      setPaymentLink('');
                       setPaymentLinkError('');
                       setShowPaymentLinkModal(true);
-                      createPaymentLink();
+                      if (!paymentLinkUrl) createPaymentLink();
                     }}>
                       Share payment QR
                     </button>
