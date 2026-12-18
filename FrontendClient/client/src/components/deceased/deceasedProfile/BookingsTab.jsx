@@ -58,47 +58,47 @@ const Btn = styled.button`
 `;
 
 const Section = styled.div`
-  padding: 24px;
+  padding: 16px;
   border: 1px solid #e8e4de;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #ffffff;
-  box-shadow: 0 2px 8px rgba(30, 25, 20, 0.035);
+  box-shadow: 0 1px 4px rgba(30, 25, 20, 0.025);
   animation: ${fadeIn} 0.3s ease;
-  & + & { margin-top: 20px; }
-  @media (max-width: 600px) { padding: 18px; }
+  & + & { margin-top: 12px; }
+  @media (max-width: 600px) { padding: 12px; }
 `;
 
 const SectionTitle = styled.h3`
-  font-size: 1.15rem; font-weight: 750; color: #2d2a24;
-  margin: 0 0 1.25rem 0; padding-bottom: .75rem; border-bottom: 1px solid #edeae4;
+  font-size: 1.05rem; font-weight: 750; color: #2d2a24;
+  margin: 0 0 .85rem 0; padding-bottom: .55rem; border-bottom: 1px solid #edeae4;
 `;
 
 const SectionHead = styled.div`
-  font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
-  text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; margin-bottom: 8px; display: flex; align-items: center; gap: 7px;
   color: #51483d;
   span {
-    display: inline-flex; min-width: 26px; height: 22px; align-items: center; justify-content: center;
-    padding: 0 6px; border-radius: 6px; background: #f5f2ec; color: #7a5e3f;
+    display: inline-flex; min-width: 24px; height: 19px; align-items: center; justify-content: center;
+    padding: 0 5px; border-radius: 5px; background: #f5f2ec; color: #7a5e3f;
     font-size: 10px; font-variant-numeric: tabular-nums;
   }
 `;
 
 const DetailGrid = styled.div`
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0; margin-bottom: 1.5rem; overflow: hidden;
-  border: 1px solid #edeae4; border-radius: 10px; background: #fcfbf9;
+  gap: 0; margin-bottom: 1rem; overflow: hidden;
+  border: 1px solid #edeae4; border-radius: 8px; background: #ffffff;
   @media (max-width: 850px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 520px) { grid-template-columns: 1fr; }
 `;
 
 const DetailItem = styled.div`
   display: flex; flex-direction: column; justify-content: center; gap: 5px;
-  min-width: 0; min-height: 76px; padding: 12px 15px;
+  min-width: 0; min-height: 60px; padding: 9px 12px;
   border-right: 1px solid #edeae4; border-bottom: 1px solid #edeae4;
   &:nth-child(3n) { border-right: 0; }
   @media (max-width: 850px) { &:nth-child(3n) { border-right: 1px solid #edeae4; } &:nth-child(2n) { border-right: 0; } }
-  @media (max-width: 520px) { min-height: 64px; border-right: 0 !important; }
+  @media (max-width: 520px) { min-height: 54px; border-right: 0 !important; }
 `;
 
 const DetailLabel = styled.span`
@@ -107,7 +107,7 @@ const DetailLabel = styled.span`
 `;
 
 const DetailValue = styled.div`
-  font-size: 14px; font-weight: 650; color: #2d2a24; line-height: 1.4; word-break: break-word;
+  font-size: 13px; font-weight: 700; color: #2d2a24; line-height: 1.35; word-break: break-word;
   ${p => p.$muted && `color: #aaaaaa; font-weight: 400; font-style: italic; font-size: 13px;`}
 `;
 
@@ -124,22 +124,22 @@ const StatusDot = styled.span`
 `;
 
 const ModuleCard = styled.div`
-  padding: 1rem 1.1rem; display: flex; justify-content: space-between; align-items: center;
-  gap: 1rem; flex-wrap: wrap; border: 1px solid #edeae4; border-radius: 10px;
-  background: #ffffff; margin: 0 0 .75rem;
+  padding: .75rem .9rem; display: flex; justify-content: space-between; align-items: center;
+  gap: .75rem; flex-wrap: wrap; border: 1px solid #edeae4; border-radius: 8px;
+  background: #ffffff; margin: 0 0 .5rem;
   &:last-child { margin-bottom: 0; }
-  ${p => p.$dashed && `border-style: dashed; background: #fcfbf9;`}
+  ${p => p.$dashed && `border-style: dashed; background: #ffffff;`}
   @media (max-width: 768px) { flex-direction: column; align-items: flex-start; }
 `;
 
 const HearseBookingCard = styled(ModuleCard)`
   display: block;
-  padding: 1.1rem;
+  padding: .9rem;
 `;
 
 const CoffinAssignmentCard = styled(ModuleCard)`
   display: block;
-  padding: 1.25rem;
+  padding: 1rem;
 `;
 
 const CoffinAssignmentTop = styled.div`
@@ -148,20 +148,20 @@ const CoffinAssignmentTop = styled.div`
 `;
 
 const CoffinName = styled.h4`
-  margin: 0; font-size: 1.45rem; line-height: 1.2; font-weight: 800; color: #0a0a0a;
+  margin: 0; font-size: 1.2rem; line-height: 1.2; font-weight: 800; color: #0a0a0a;
 `;
 
 const CoffinDescription = styled.p`
-  margin: .45rem 0 0; font-size: 1rem; color: #555; line-height: 1.5;
+  margin: .35rem 0 0; font-size: .9rem; color: #555; line-height: 1.4; font-weight: 600;
 `;
 
 const CoffinPrice = styled.div`
-  margin-top: .85rem; font-size: 1.3rem; font-weight: 800; color: #0a0a0a;
+  margin-top: .6rem; font-size: 1.1rem; font-weight: 800; color: #0a0a0a;
 `;
 
 const CoffinFacts = styled.div`
   display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: .8rem 1.25rem; margin-top: 1.1rem; padding-top: 1rem;
+  gap: .6rem 1rem; margin-top: .75rem; padding-top: .75rem;
   border-top: 1px solid #f0f0f0;
 `;
 
@@ -173,25 +173,25 @@ const CoffinFact = styled.div`
 
 const ClothingSummaryCard = styled.div`
   display: grid; grid-template-columns: minmax(150px, .7fr) 1fr 1fr 1fr;
-  gap: 1rem; align-items: stretch; margin-bottom: 2rem; padding: 1.25rem;
+  gap: .5rem; align-items: stretch; margin-bottom: 1rem; padding: .75rem;
   border: 1px solid #e5e5e5; border-radius: 8px; background: #fff;
   @media (max-width: 800px) { grid-template-columns: repeat(2, 1fr); }
   @media (max-width: 500px) { grid-template-columns: 1fr; }
 `;
 
 const ClothingSummaryItem = styled.div`
-  min-width: 0; padding: .85rem 1rem; border-left: 1px solid #f0f0f0;
+  min-width: 0; padding: .6rem .7rem; border-left: 1px solid #f0f0f0;
   &:first-child { border-left: 0; background: #fafafa; border-radius: 6px; }
   @media (max-width: 800px) { border-left: 0; border-top: 1px solid #f0f0f0; &:nth-child(-n+2) { border-top: 0; } }
 `;
 
 const ClothingTotal = styled.div`
-  margin-top: .25rem; font-size: 2.2rem; line-height: 1; font-weight: 800; color: #0a0a0a;
+  margin-top: .2rem; font-size: 1.6rem; line-height: 1; font-weight: 800; color: #0a0a0a;
 `;
 
 const DroppedItemCard = styled.div`
-  display: grid; grid-template-columns: minmax(190px, .8fr) 1.5fr auto; gap: 1.25rem;
-  align-items: start; padding: 1.25rem; margin-bottom: .85rem;
+  display: grid; grid-template-columns: minmax(190px, .8fr) 1.5fr auto; gap: 1rem;
+  align-items: start; padding: .9rem; margin-bottom: .6rem;
   border: 1px solid #e7e7e7; border-radius: 8px; background: #fff;
   transition: border-color .15s ease, box-shadow .15s ease;
   &:hover { border-color: #cfcfcf; box-shadow: 0 4px 14px rgba(0,0,0,.04); }
@@ -240,7 +240,7 @@ const BookingPlate = styled.span`
 
 const BookingFacts = styled.div`
   display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-  gap: .8rem 1.25rem; margin-top: 1.1rem; padding-top: 1rem;
+  gap: .6rem 1rem; margin-top: .75rem; padding-top: .75rem;
   border-top: 1px solid #f0f0f0;
 `;
 
@@ -251,7 +251,7 @@ const BookingFact = styled.div`
 `;
 
 const BookingActions = styled.div`
-  display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem;
+  display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem;
 `;
 
 const ModuleInfo = styled.div`
@@ -267,7 +267,7 @@ const Amount = styled.span`
 
 const WarnBox = styled.div`
   background: #fffbeb; border: 1px solid #fef3c7; border-left: 4px solid #f59e0b;
-  border-radius: 0 4px 4px 0; padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+  border-radius: 0 4px 4px 0; padding: .7rem .85rem; margin-bottom: .75rem;
   p { margin: 0; font-size: 13px; color: #8a7a40; line-height: 1.5; }
   strong { color: #8a7a40; }
 `;
@@ -1096,7 +1096,7 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
           <ModuleCard key={booking.id}>
             <ModuleInfo>
               <h4>{booking.session_title}{booking.audience === 'private' ? ' — Private' : ''}</h4>
-              <p>{formatDate(booking.booking_date)} · {String(booking.start_time || '').slice(0, 5)} — {String(booking.end_time || '').slice(0, 5)} · {booking.location || booking.chapel_name || 'Location not set'}</p>
+              <p><strong>{formatDate(booking.booking_date)} · {String(booking.start_time || '').slice(0, 5)} — {String(booking.end_time || '').slice(0, 5)}</strong> · {booking.location || booking.chapel_name || 'Location not set'}</p>
               <p className="sub">{booking.audience === 'private' ? 'Private viewing' : 'Open viewing'}{booking.attendee_limit ? ` · Max ${booking.attendee_limit} attendees` : ' · No attendee limit'}{booking.officiant ? ` · Officiant: ${booking.officiant}` : ''}</p>
             </ModuleInfo>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
@@ -1142,7 +1142,6 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
             </div>
           </CoffinAssignmentTop>
           <CoffinFacts>
-            <CoffinFact><span>Status</span><strong>{assignedCoffin?.status || d.coffin_status || 'Not assigned'}</strong></CoffinFact>
             <CoffinFact><span>Assigned</span><strong>{formatDateStr(assignedCoffin?.assigned_date || d.coffin_assigned_date)}</strong></CoffinFact>
             <CoffinFact><span>RFID</span><strong>{assignedCoffin?.rfid || d.coffin_rfid || '—'}</strong></CoffinFact>
           </CoffinFacts>
@@ -1273,6 +1272,7 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
           <p><strong>Note:</strong> Add any special requirements for the service, viewing arrangements, or specific requests here.</p>
         </WarnBox>
         <TextArea
+          style={{ minHeight: 56 }}
           placeholder="Enter special requests (e.g., specific hymns, cultural requirements, accessibility needs, etc.)"
           value={specialRequests}
           onChange={(e) => setSpecialRequests(e.target.value)}
