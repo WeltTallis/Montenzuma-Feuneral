@@ -54,6 +54,8 @@ export const getAllDeceased = async (
             });
         }
 
+        await ensureCourtOrderHoldTable(dbName);
+
         const {
             search = "",
             q = "",
@@ -86,7 +88,7 @@ export const getAllDeceased = async (
             : (typeof q === "string" ? q : "");
 
         // REDIS CACHE KEY — year-only (no month: the month filter is removed).
-        const cacheKey = `deceased:list:${cacheScope}:page:${pageNumber}:limit:${limitNumber}:search:${searchTerm}:year:${yearFilter === null ? 'all' : yearFilter}`;
+        const cacheKey = `deceased:list:${cacheScope}:page:${pageNumber}:limit:${limitNumber}:search:${searchTerm}:year:${yearFilter === null ? 'all' : yearFilter}:court-order-hold-v1`;
         // Try to get from cache
         const cached = await redisService.serviceGet('deceased-service', tenantSlug, cacheKey);
 
@@ -104,7 +106,7 @@ export const getAllDeceased = async (
         const params: any[] = [];
 
         if (searchTerm) {
-            whereClause = `WHERE (full_name LIKE ? OR deceased_id LIKE ?)`;
+            whereClause = `WHERE (deceased.full_name LIKE ? OR deceased.deceased_id LIKE ?)`;
             const keyword = `%${searchTerm}%`;
             params.push(keyword, keyword);
         }
@@ -115,28 +117,32 @@ export const getAllDeceased = async (
         // dashboards/analytics that need the whole history.
         if (yearFilter !== null) {
             whereClause += whereClause
-                ? ` AND YEAR(COALESCE(date_admitted, created_at)) = ?`
-                : `WHERE YEAR(COALESCE(date_admitted, created_at)) = ?`;
+                ? ` AND YEAR(COALESCE(deceased.date_admitted, deceased.created_at)) = ?`
+                : `WHERE YEAR(COALESCE(deceased.date_admitted, deceased.created_at)) = ?`;
             params.push(yearFilter);
         }
 
-        const countQuery = `SELECT COUNT(*) total FROM deceased ${whereClause}`;
+        const countQuery = `SELECT COUNT(*) total FROM deceased AS deceased ${whereClause}`;
         const countResult = await safeTenantQuery(dbName, countQuery, params);
         const total = Number((countResult as any)[0]?.total || 0);
 
         // The list intentionally does NOT ship the raw `signature` column value.
 
         const listQuery = `
-            SELECT *,
+            SELECT deceased.*,
                 CASE
-                    WHEN signature IS NULL OR signature = '' THEN NULL
-                    WHEN signature LIKE 'data:%'
-                        THEN CONCAT('[inline-image:', CHAR_LENGTH(signature), ']')
-                    ELSE signature
-                END AS signature
-            FROM deceased
+                    WHEN deceased.signature IS NULL OR deceased.signature = '' THEN NULL
+                    WHEN deceased.signature LIKE 'data:%'
+                        THEN CONCAT('[inline-image:', CHAR_LENGTH(deceased.signature), ']')
+                    ELSE deceased.signature
+                END AS signature,
+                COALESCE(active_court_order_hold.is_on_hold, 0) AS is_court_order_hold
+            FROM deceased AS deceased
+            LEFT JOIN deceased_court_order_holds AS active_court_order_hold
+                ON active_court_order_hold.deceased_id = deceased.deceased_id
+                AND active_court_order_hold.is_on_hold = 1
             ${whereClause}
-            ORDER BY created_at DESC
+            ORDER BY deceased.created_at DESC
             LIMIT ? OFFSET ?
         `;
 

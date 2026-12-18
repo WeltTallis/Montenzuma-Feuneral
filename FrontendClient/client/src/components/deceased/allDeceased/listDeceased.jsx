@@ -56,6 +56,7 @@ const STATUS_CONFIG = {
   admitted: { label: 'In Care', c: C.cBlue, filter: 'admitted' },
   postmortem: { label: 'PM Requested', c: C.cOrange, filter: 'under care' },
   pending: { label: 'Scheduled', c: C.gray, filter: 'under care' },
+  'on hold': { label: 'On Hold', c: C.danger, filter: 'on hold' },
   released: { label: 'Released', c: C.success, filter: 'released' },
   completed: { label: 'PM Done', c: C.cPurple, filter: 'completed' },
   cancelled: { label: 'Cancelled', c: C.gray, filter: 'other' },
@@ -82,6 +83,7 @@ const getStatusInfo = (statusStr) => {
     pending: STATUS_CONFIG.pending,
     'pending release': STATUS_CONFIG.pending,
     'awaiting release': STATUS_CONFIG.pending,
+    'on hold': STATUS_CONFIG['on hold'],
     admitted: STATUS_CONFIG.admitted,
     booked: STATUS_CONFIG.admitted,
     postmortem: STATUS_CONFIG.postmortem,
@@ -116,6 +118,14 @@ const getStatusInfo = (statusStr) => {
     })
     : null;
   return fallback?.[1] || STATUS_CONFIG['under care'];
+};
+
+const getRecordStatusInfo = (record) => {
+  const isOnCourtOrderHold = record?.is_court_order_hold === true ||
+    Number(record?.is_court_order_hold) === 1;
+  return isOnCourtOrderHold
+    ? STATUS_CONFIG['on hold']
+    : getStatusInfo(record?.body_status || record?.admission_status || record?.release_status || record?.status || 'active');
 };
 
 const toDateString = (dateObj) => {
@@ -378,17 +388,15 @@ function dk(y, m, d) { return `${y}-${String(m + 1).padStart(2, '0')}-${String(d
 const DOWS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const MOS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/* Day-cell dots — same orange / blue / green palette the Operations dashboard
-   mini-calendar uses (dashboard/opsData.js TYPE_C:
-   intake → blue, release → green, postmortem → orange). Mapped from the
-   STATUS_CONFIG labels defined above so the strip agrees with the status
-   badges in the table. */
+/* Day-cell dots follow the list status badges; active court-order holds use
+   red so they remain distinct from the usual care, release, and postmortem states. */
 const EVENT_DOT_COLORS = {
   'In Care': '#2563EB',        // blue   — intake / still in care
   'Scheduled': '#2563EB',      // blue   — in care, appointment pending
   'Released': '#10B981',       // green  — release
   'PM Requested': '#F59E0B',   // orange — postmortem
   'PM Done': '#F59E0B',        // orange — postmortem
+  'On Hold': C.danger,
   'Cancelled': '#9CA3AF',      // gray
   'Maintenance': '#9CA3AF',    // gray
 };
@@ -605,8 +613,9 @@ const DeceasedList = () => {
     const searchTerm = search.toLowerCase();
     if (search && !name.includes(searchTerm) && !id.includes(searchTerm) && !adm.includes(searchTerm)) return false;
     if (statusFilter) {
-      const { filter } = getStatusInfo(r.body_status || r.status);
-      if (statusFilter === 'under care') { if (filter !== 'under care' && filter !== 'admitted') return false; }
+      const { filter } = getRecordStatusInfo(r);
+      if (statusFilter === 'on hold') { if (filter !== 'on hold') return false; }
+      else if (statusFilter === 'under care') { if (filter !== 'under care' && filter !== 'admitted') return false; }
       else if (statusFilter === 'admitted') { if (filter !== 'admitted' && filter !== 'under care') return false; }
       else if (statusFilter === 'other') { if (filter !== 'other') return false; }
       else if (statusFilter !== filter) { return false; }
@@ -740,9 +749,8 @@ const DeceasedList = () => {
       if (!admitted) return null;
       const date = new Date(admitted);
       if (isNaN(date.getTime())) return null;
-      // Colour the day-cell dot from the record's status — orange / blue /
-      // green exactly like the Operations dashboard calendar.
-      const statusInfo = getStatusInfo(r.body_status || r.admission_status || r.release_status || r.status || 'active');
+      // Colour the day-cell dot from the record's displayed status.
+      const statusInfo = getRecordStatusInfo(r);
       return {
         date: date,
         title: r.full_name || r.name || 'Deceased',
@@ -773,6 +781,7 @@ const DeceasedList = () => {
             <FilterWrapper>
               <FilterSelect value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
                 <option value="">All Statuses</option>
+                <option value="on hold">On Hold</option>
                 <option value="under care">Under Care</option>
                 <option value="admitted">Admitted</option>
                 <option value="released">Released</option>
@@ -861,7 +870,7 @@ const DeceasedList = () => {
                         const adm = r.admission_number || r.admission_no || '—';
                         const admitted = r.date_admitted || r.created_at || r.admission_date;
                         const duration = getDurationForRecord(r, admitted);
-                        const statusInfo = getStatusInfo(r.body_status || r.admission_status || r.release_status || r.status || 'active');
+                        const statusInfo = getRecordStatusInfo(r);
                         const sex = r.sex || r.gender || '';
                         const isFemale = sex.toLowerCase() === 'female';
                         return (
@@ -889,7 +898,7 @@ const DeceasedList = () => {
                     const adm = r.admission_number || r.admission_no || '—';
                     const admitted = r.date_admitted || r.created_at || r.admission_date;
                     const duration = getDurationForRecord(r, admitted);
-                    const statusInfo = getStatusInfo(r.body_status || r.admission_status || r.release_status || r.status || 'active');
+                    const statusInfo = getRecordStatusInfo(r);
                     const sex = r.sex || r.gender || '';
                     const isFemale = sex.toLowerCase() === 'female';
                     return (

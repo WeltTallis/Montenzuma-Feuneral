@@ -1,5 +1,6 @@
 import { ensureCourtOrderHoldTable } from '../../../shared/courtOrderHold';
 import { getTenantDB, resolveDatabase } from '../../../shared/dbConfig';
+import redisService from '../../../packages/shared-services/dist/redisService';
 import { runDeceasedMigrations } from '../services/migrationRunner';
 import { tableColumns } from '../utils/tenantSchema';
 import { Request, Response } from 'express';
@@ -226,6 +227,11 @@ export const setCourtOrderHold = async (req: Request, res: Response): Promise<Re
       [deceased.deceased_id]
     );
     await connection.commit();
+    try {
+      await redisService.clearServiceCache('deceased-service', tenantSlug);
+    } catch (cacheError: any) {
+      console.warn('Failed to invalidate deceased list cache after court-order hold update:', cacheError?.message || cacheError);
+    }
     return res.status(200).json({
       success: true,
       message: isOnHold ? 'Court-order hold placed' : 'Court-order hold lifted',
