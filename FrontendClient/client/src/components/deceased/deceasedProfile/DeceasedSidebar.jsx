@@ -92,19 +92,6 @@ const ChargeRow = styled.div`
   &:last-of-type { border-bottom: none; }
   strong { color: ${p => (p.$highlight ? C.danger : C.black)}; font-weight: 700; }
 `;
-// Rendered as a <p> (not a <div>) so the ChargeRow `&:last-of-type` rule above
-// keeps targeting the last charge row instead of latching onto this note.
-const ChargeNote = styled.p`
-  margin: 10px 0 0;
-  padding: 9px 11px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: ${C.mid};
-  background: ${C.bgSection};
-  border: 1px solid ${C.borderLight};
-  border-radius: 6px;
-  strong { color: ${C.black}; font-weight: 700; }
-`;
 const SidebarSection = styled.div`
   margin-bottom: 28px;
   h3 {
@@ -115,40 +102,6 @@ const SidebarSection = styled.div`
     margin-bottom: 16px;
     letter-spacing: 0.05em;
   }
-`;
-
-const NotifItem = styled.div`
-  display: flex;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid ${C.borderLight};
-  &:last-of-type { border-bottom: none; }
-`;
-
-const NotifIcon = styled.div`
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  font-size: 16px;
-  font-weight: bold;
-  background: ${p => p.$warning ? C.warningBg : C.infoBg};
-  color: ${p => p.$warning ? C.warning : C.info};
-`;
-
-const NotifText = styled.div`
-  font-size: 13px;
-  color: ${C.mid};
-  line-height: 1.4;
-`;
-
-const NotifTime = styled.div`
-  font-size: 11px;
-  color: ${C.lightGray};
-  margin-top: 2px;
 `;
 
 /* ─── Horizontal mortuary progress stepper ─── */
@@ -291,19 +244,6 @@ const QrId = styled.div`
   font-weight: 700;
   text-align: center;
   color: ${C.info};
-`;
-
-const StorageBadge = styled.strong`
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 4px;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: white !important;
-  background-color: ${p => (p.$released ? C.success : C.warning)} !important;
-  box-shadow: ${p => p.$released ? '0 0 8px rgba(16, 185, 129, 0.4)' : '0 0 8px rgba(245, 158, 11, 0.4)'} !important;
 `;
 
 const BookingHeader = styled.div`
@@ -489,7 +429,6 @@ const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age, bookings, onBo
   const name = deceased?.full_name || deceased?.name || 'Unknown';
   const sex = deceased?.sex || deceased?.gender || '';
   const isFemale = sex.toLowerCase() === 'female';
-  const documentCount = Array.isArray(deceased?.documents) ? deceased.documents.length : 0;
   const releaseData = deceased?.releaseData || null;
   const admittedAt = withDateTime(
     deceased?.date_admitted || deceased?.created_at,
@@ -535,13 +474,6 @@ const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age, bookings, onBo
   const billingUnits = isHourly ? hoursInCare : daysInCare;
   const unitLabel = isHourly ? 'hour' : 'day';
 
-  // Provenance — the backend resolves a deceased-specific row first and only
-  // falls back to the home default when the record has none of its own. These
-  // flags MUST survive every client-side merge of the charges payload or the
-  // label below lies and reports "Deceased-specific" for an inherited rate.
-  const usesHomeDefault = deceased?.charges?.source === 'home_default' || deceased?.charges?.is_default === true;
-  const chargeSource = usesHomeDefault ? 'Home default' : 'Deceased-specific';
-
   // The configured currency, never a hard-coded "KES" — a USD record used to be
   // displayed with a shilling prefix while the summary maths stayed unchanged.
   const chargeCurrency = deceased?.charges?.currency || 'KES';
@@ -580,20 +512,6 @@ const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age, bookings, onBo
           <AdmissionBadge>Admission: {admissionNo || '—'}</AdmissionBadge>
         </div>
       </SidebarHeader>
-
-      <SidebarSection>
-        <h3>Documents & Storage</h3>
-        <ChargeRow>
-          <span>Documents Uploaded</span>
-          <strong>{documentCount} file{documentCount !== 1 ? 's' : ''}</strong>
-        </ChargeRow>
-        <ChargeRow>
-          <span>Body Storage Status</span>
-          <StorageBadge $released={isBodyReleased}>
-            {isBodyReleased ? '✓ Released' : 'In Storage'}
-          </StorageBadge>
-        </ChargeRow>
-      </SidebarSection>
 
       <SidebarSection>
         <BookingHeader>
@@ -666,10 +584,6 @@ const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age, bookings, onBo
       <SidebarSection>
         <h3>Care Charges</h3>
         <ChargeRow>
-          <span>Basis</span>
-          <strong>{isHourly ? 'Per hour' : 'Per day'}</strong>
-        </ChargeRow>
-        <ChargeRow>
           <span>{isHourly || daysInCare === 0 ? 'Hours in care' : 'Days in care'}</span>
           <strong>
             {isHourly
@@ -681,34 +595,10 @@ const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age, bookings, onBo
           <span>{isHourly ? 'Hourly rate' : 'Daily rate'}</span>
           <strong>{activeRate ? `${chargeCurrency} ${fmtMoney(activeRate)} / ${unitLabel}` : 'Not set'}</strong>
         </ChargeRow>
-        {/* Provenance: shown only when a rate is actually in play. Labelling an
-            unconfigured record "Deceased-specific" was misleading, and labelling
-            an inherited one the same way was plain wrong. */}
-        <ChargeRow>
-          <span>Rate source</span>
-          <strong>{activeRate ? chargeSource : 'Not configured'}</strong>
-        </ChargeRow>
         <ChargeRow $highlight>
           <span>Estimated care total</span>
           <strong>{`${chargeCurrency} ${fmtMoney(estimatedCareTotal)}`}</strong>
         </ChargeRow>
-        {usesHomeDefault && (
-          <ChargeNote>
-            Billing from your <strong>home default</strong> rate. Open <strong>Charge Settings</strong> to
-            set a rate for this deceased only — the home default is changed in Settings → Care Charges.
-          </ChargeNote>
-        )}
-      </SidebarSection>
-
-      <SidebarSection>
-        <h3>Notifications</h3>
-        <NotifItem>
-          <NotifIcon $info>i</NotifIcon>
-          <div>
-            <NotifText>Record status: {isBodyReleased ? 'Released' : bodyStatus}</NotifText>
-            <NotifTime>Updated {formatDate(deceased?.updated_at)}</NotifTime>
-          </div>
-        </NotifItem>
       </SidebarSection>
 
       <SidebarSection>
