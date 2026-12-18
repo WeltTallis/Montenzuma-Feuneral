@@ -68,6 +68,27 @@ const Section = styled.div`
   @media (max-width: 600px) { padding: 12px; }
 `;
 
+const BookingSections = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  > ${Section} {
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  > ${Section} + ${Section} {
+    margin-top: 0;
+  }
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
 const SectionTitle = styled.h3`
   font-size: 1.05rem; font-weight: 750; color: #2d2a24;
   margin: 0 0 .85rem 0; padding-bottom: .55rem; border-bottom: 1px solid #edeae4;
@@ -1043,6 +1064,7 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
         </>
       )}
       {/* ════ CHAPEL / BODY VIEWING ════ */}
+      <BookingSections>
       <Section>
         <SectionTitle>Body Viewing & Chapel Service</SectionTitle>
         {(() => {
@@ -1148,47 +1170,6 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
         </CoffinAssignmentCard>
       </Section>
 
-      {/* ════ FLOWERS ════ */}
-      <Section>
-        <SectionTitle>Flower Bookings</SectionTitle>
-        <SectionHead><span>{String(flowerBookings.length).padStart(2, '0')}</span> Flower orders linked to this deceased</SectionHead>
-        {flowerLoading ? (
-          <div style={{ padding: 20, textAlign: 'center', color: '#aaaaaa' }}>Loading flower bookings...</div>
-        ) : flowerError ? (
-          <ModuleCard $dashed>
-            <ModuleInfo><h4>Flower bookings unavailable</h4><p>{flowerError}</p></ModuleInfo>
-            <Btn $sm onClick={fetchFlowerBookings}>Retry</Btn>
-          </ModuleCard>
-        ) : flowerBookings.length > 0 ? (
-          flowerBookings.map((booking, i) => (
-              <ModuleCard key={booking.id || i}>
-                <ModuleInfo>
-                  <h4>{booking.flower_type || 'Flower Booking'}</h4>
-                  <p>
-                    {booking.service_type || ''} · <Amount>KES {parseFloat(booking.amount || 0).toLocaleString()}</Amount>
-                  </p>
-                  <p className="sub">
-                    Delivery: {formatDate(booking.delivery_date)} at {booking.delivery_time || '—'} · Status: {booking.status || 'pending'}
-                  </p>
-                </ModuleInfo>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                  <Status $variant={getStatusVariant(booking.status)}>
-                    <StatusDot $variant={getStatusVariant(booking.status)} />
-                    {booking.status || 'Pending'}
-                  </Status>
-                </div>
-              </ModuleCard>
-          ))
-        ) : (
-          <ModuleCard $dashed>
-            <ModuleInfo>
-              <h4 className="dim">No flower bookings linked</h4>
-              <p>Flower bookings for this deceased will appear here when recorded.</p>
-            </ModuleInfo>
-          </ModuleCard>
-        )}
-      </Section>
-
       {/* ════ HEARSE ════ */}
       <Section>
         <SectionTitle>Hearse Booking</SectionTitle>
@@ -1225,6 +1206,48 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
           <ModuleCard $dashed><ModuleInfo><h4 className="dim">No hearse booking linked</h4><p>Bookings created with this deceased profile will appear here.</p></ModuleInfo></ModuleCard>
         )}
       </Section>
+
+      {/* ════ FLOWERS ════ */}
+      <Section>
+        <SectionTitle>Flower Bookings</SectionTitle>
+        <SectionHead><span>{String(flowerBookings.length).padStart(2, '0')}</span> Flower orders linked to this deceased</SectionHead>
+        {flowerLoading ? (
+          <div style={{ padding: 20, textAlign: 'center', color: '#aaaaaa' }}>Loading flower bookings...</div>
+        ) : flowerError ? (
+          <ModuleCard $dashed>
+            <ModuleInfo><h4>Flower bookings unavailable</h4><p>{flowerError}</p></ModuleInfo>
+            <Btn $sm onClick={fetchFlowerBookings}>Retry</Btn>
+          </ModuleCard>
+        ) : flowerBookings.length > 0 ? (
+          flowerBookings.map((booking, i) => (
+            <ModuleCard key={booking.id || i}>
+              <ModuleInfo>
+                <h4>{booking.flower_type || 'Flower Booking'}</h4>
+                <p>
+                  {booking.service_type || ''} · <Amount>KES {parseFloat(booking.amount || 0).toLocaleString()}</Amount>
+                </p>
+                <p className="sub">
+                  Delivery: {formatDate(booking.delivery_date)} at {booking.delivery_time || '—'} · Status: {booking.status || 'pending'}
+                </p>
+              </ModuleInfo>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                <Status $variant={getStatusVariant(booking.status)}>
+                  <StatusDot $variant={getStatusVariant(booking.status)} />
+                  {booking.status || 'Pending'}
+                </Status>
+              </div>
+            </ModuleCard>
+          ))
+        ) : (
+          <ModuleCard $dashed>
+            <ModuleInfo>
+              <h4 className="dim">No flower bookings linked</h4>
+              <p>Flower bookings for this deceased will appear here when recorded.</p>
+            </ModuleInfo>
+          </ModuleCard>
+        )}
+      </Section>
+      </BookingSections>
 
       {/* ════ CLOTHING ════ */}
       <Section>
