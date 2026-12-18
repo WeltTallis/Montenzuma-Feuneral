@@ -1,5 +1,5 @@
 import { toDateKey, formatTimeAmPm } from '../../utils/dates/parseDates';
-import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import interactionPlugin from '@fullcalendar/interaction';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -8,6 +8,8 @@ import styled from 'styled-components';
 import { Calendar, Clock, BarChart3, MapPin, Home, Car, Building, MessageSquare } from '../../utils/icons/icons';
 import { STATUS_CONFIG } from './statusColors';
 import { BR, BRANCH_SLUG_TO_NAME, getBookingRoute } from './viewerShared';
+
+const HearseWeekView = lazy(() => import('./HearseWeekView'));
 
 export { STATUS_CONFIG };
 
@@ -1423,6 +1425,10 @@ const HearseCalendar = ({
   onMonthChange,
 }) => {
   const [calendarView, setCalendarView] = useState('dayGridMonth');
+  const [weekCursor, setWeekCursor] = useState(() => {
+    const date = selectedDate ? new Date(`${String(selectedDate).slice(0, 10)}T00:00:00`) : new Date();
+    return Number.isNaN(date.getTime()) ? new Date() : date;
+  });
   const [dayViewDate, setDayViewDate] = useState(null);
   const [availableDriversOpen, setAvailableDriversOpen] = useState(false);
 
@@ -1479,16 +1485,46 @@ const HearseCalendar = ({
     return map;
   }, [bookings]);
 
+  const weekDays = useMemo(() => {
+    const start = new Date(weekCursor);
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    start.setHours(0, 0, 0, 0);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(start);
+      date.setDate(start.getDate() + index);
+      return date;
+    });
+  }, [weekCursor]);
+
+  const goToWeek = useCallback((delta) => {
+    const next = new Date(weekCursor);
+    next.setDate(next.getDate() + delta * 7);
+    setWeekCursor(next);
+    onMonthChange?.(next.getMonth(), next.getFullYear());
+  }, [weekCursor, onMonthChange]);
+
+  const goToCalendarToday = useCallback(() => {
+    const today = new Date();
+    if (calendarView === 'timeGridWeek') setWeekCursor(today);
+    onMonthChange?.(today.getMonth(), today.getFullYear());
+  }, [calendarView, onMonthChange]);
+
+  const enterWeekView = useCallback(() => {
+    const selected = selectedDate ? new Date(`${String(selectedDate).slice(0, 10)}T00:00:00`) : null;
+    const target = selected && !Number.isNaN(selected.getTime())
+      && selected.getFullYear() === visibleMonth.getFullYear()
+      && selected.getMonth() === visibleMonth.getMonth()
+      ? selected
+      : visibleMonth;
+    setWeekCursor(target);
+    setCalendarView('timeGridWeek');
+  }, [selectedDate, visibleMonth]);
+
   const goToMonthV3 = useCallback((delta) => {
     const d = new Date(visibleMonth);
     d.setMonth(d.getMonth() + delta);
     onMonthChange?.(d.getMonth(), d.getFullYear());
   }, [visibleMonth, onMonthChange]);
-
-  const goToTodayV3 = useCallback(() => {
-    const d = new Date();
-    onMonthChange?.(d.getMonth(), d.getFullYear());
-  }, [onMonthChange]);
 
   const todayDowV3 = useMemo(() => {
     const now = new Date();
@@ -2326,17 +2362,52 @@ const HearseCalendar = ({
         <CalendarWrapper ref={wrapperRef}>
           <MonthToolbar data-version="v4-merged">
             <div className="toolbar-left">
-              <button className="btn" onClick={() => goToMonthV3(-1)} aria-label="Previous month">&#8249; Prev</button>
-              <button className="btn dark" onClick={goToTodayV3}>Today</button>
-              <button className="btn" onClick={() => goToMonthV3(1)} aria-label="Next month">Next &#8250;</button>
+              <button
+                className="btn"
+                onClick={() => calendarView === 'timeGridWeek' ? goToWeek(-1) : goToMonthV3(-1)}
+                aria-label={calendarView === 'timeGridWeek' ? 'Previous week' : 'Previous month'}
+              >&#8249; Prev</button>
+              <button className="btn dark" onClick={goToCalendarToday}>Today</button>
+              <button
+                className="btn"
+                onClick={() => calendarView === 'timeGridWeek' ? goToWeek(1) : goToMonthV3(1)}
+                aria-label={calendarView === 'timeGridWeek' ? 'Next week' : 'Next month'}
+              >Next &#8250;</button>
               <span className="title">
-                {visibleMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                {calendarView === 'timeGridWeek'
+                  ? `${weekDays[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${weekDays[6].toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                  : visibleMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
               </span>
             </div>
             <div className="toolbar-right">
-              <button className="btn active">Month</button>
+              <button
+                className={`btn${calendarView === 'dayGridMonth' ? ' active' : ''}`}
+                aria-pressed={calendarView === 'dayGridMonth'}
+                onClick={() => setCalendarView('dayGridMonth')}
+              >Month</button>
+              <button
+                className={`btn${calendarView === 'timeGridWeek' ? ' active' : ''}`}
+                aria-pressed={calendarView === 'timeGridWeek'}
+                onClick={enterWeekView}
+              >Week</button>
             </div>
           </MonthToolbar>
+          {calendarView === 'timeGridWeek' ? (
+            <Suspense fallback={<div style={{ padding: 24, textAlign: 'center', color: '#667085' }}>Loading hearse week…</div>}>
+              <HearseWeekView
+                bookings={bookings}
+                weekCursor={weekCursor}
+                selectedDate={selectedDate}
+                todayKey={todayKey}
+                onSelectDay={selectDay}
+                onItemClick={onItemClick}
+                getTimeInfo={getTimeInfo}
+                getBookingRoute={getBookingRoute}
+                resolveBranchName={resolveBranchName}
+                getBranchBookingColor={getBranchBookingColor}
+              />
+            </Suspense>
+          ) : (
           <MonthTable>
             <thead>
               <tr>
@@ -2391,6 +2462,7 @@ const HearseCalendar = ({
               ))}
             </tbody>
           </MonthTable>
+          )}
 
         </CalendarWrapper>
       )}

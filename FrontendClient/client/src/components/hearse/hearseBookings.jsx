@@ -1182,15 +1182,17 @@ const HearseBookings = () => {
       : now.getMonth();
     const first = new Date(y, m, 1);
     const last = new Date(y, m + 1, 0);
+    first.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+    last.setDate(last.getDate() + (6 - ((last.getDay() + 6) % 7)));
     return { from: formatDateStr(first), to: formatDateStr(last) };
   }, [viewYear, viewMonth, now]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      // Only the visible month is requested. Branches and the fleet do not
-      // change month-to-month, so they are still fetched once per call but the
-      // (large) bookings payload is now bounded to ~30 days.
+      // Fetch the visible month plus its partial boundary weeks. Branches and
+      // the fleet do not change month-to-month, so the bookings payload stays
+      // bounded to the dates displayed by the calendar.
       const [bks, brs, hrs, drs] = await Promise.all([
         api.getBookings({ from: monthRange.from, to: monthRange.to }),
         api.getBranches(),
