@@ -58,38 +58,56 @@ const Btn = styled.button`
 `;
 
 const Section = styled.div`
+  padding: 24px;
+  border: 1px solid #e8e4de;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(30, 25, 20, 0.035);
   animation: ${fadeIn} 0.3s ease;
-  & + & { margin-top: 36px; padding-top: 30px; border-top: 1px solid #ededed; }
+  & + & { margin-top: 20px; }
+  @media (max-width: 600px) { padding: 18px; }
 `;
 
 const SectionTitle = styled.h3`
-  font-size: 1.3rem; font-weight: 800; color: #0a0a0a;
-  margin: 0 0 1.5rem 0; padding-bottom: .75rem; border-bottom: 1px solid #ededed;
+  font-size: 1.15rem; font-weight: 750; color: #2d2a24;
+  margin: 0 0 1.25rem 0; padding-bottom: .75rem; border-bottom: 1px solid #edeae4;
 `;
 
 const SectionHead = styled.div`
-  font-size: 13px; font-weight: 800; letter-spacing: 0.08em;
-  text-transform: uppercase; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;
-  width: fit-content; padding-bottom: 4px; border-bottom: 2px solid #0a0a0a; color: #0a0a0a;
-  span { opacity: 0.5; font-size: 10px; }
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  color: #51483d;
+  span {
+    display: inline-flex; min-width: 26px; height: 22px; align-items: center; justify-content: center;
+    padding: 0 6px; border-radius: 6px; background: #f5f2ec; color: #7a5e3f;
+    font-size: 10px; font-variant-numeric: tabular-nums;
+  }
 `;
 
 const DetailGrid = styled.div`
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1.5rem 2rem; margin-bottom: 2.5rem;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0; margin-bottom: 1.5rem; overflow: hidden;
+  border: 1px solid #edeae4; border-radius: 10px; background: #fcfbf9;
+  @media (max-width: 850px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 520px) { grid-template-columns: 1fr; }
 `;
 
 const DetailItem = styled.div`
-  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: 5px;
+  min-width: 0; min-height: 76px; padding: 12px 15px;
+  border-right: 1px solid #edeae4; border-bottom: 1px solid #edeae4;
+  &:nth-child(3n) { border-right: 0; }
+  @media (max-width: 850px) { &:nth-child(3n) { border-right: 1px solid #edeae4; } &:nth-child(2n) { border-right: 0; } }
+  @media (max-width: 520px) { min-height: 64px; border-right: 0 !important; }
 `;
 
 const DetailLabel = styled.span`
-  font-size: 11px; font-weight: 800; letter-spacing: 0.1em;
-  text-transform: uppercase; color: #888888;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: #8b8175;
 `;
 
 const DetailValue = styled.div`
-  font-size: 16px; font-weight: 600; color: #0a0a0a; word-break: break-word;
+  font-size: 14px; font-weight: 650; color: #2d2a24; line-height: 1.4; word-break: break-word;
   ${p => p.$muted && `color: #aaaaaa; font-weight: 400; font-style: italic; font-size: 13px;`}
 `;
 
@@ -106,27 +124,22 @@ const StatusDot = styled.span`
 `;
 
 const ModuleCard = styled.div`
-  padding: 1.25rem 0; display: flex; justify-content: space-between; align-items: center;
-  gap: 1rem; flex-wrap: wrap; border-bottom: 1px solid #f0f0f0;
-  &:last-child { border-bottom: none; }
-  ${p => p.$dashed && `border: 1px dashed #e0e0e0; background: #fafafa; padding: 1rem; border-radius: 4px; margin-top: 1rem;`}
+  padding: 1rem 1.1rem; display: flex; justify-content: space-between; align-items: center;
+  gap: 1rem; flex-wrap: wrap; border: 1px solid #edeae4; border-radius: 10px;
+  background: #ffffff; margin: 0 0 .75rem;
+  &:last-child { margin-bottom: 0; }
+  ${p => p.$dashed && `border-style: dashed; background: #fcfbf9;`}
   @media (max-width: 768px) { flex-direction: column; align-items: flex-start; }
 `;
 
 const HearseBookingCard = styled(ModuleCard)`
   display: block;
-  padding: 1.25rem;
-  border: 1px solid #e8e8e8;
-  border-radius: 8px;
-  margin-top: 1rem;
+  padding: 1.1rem;
 `;
 
 const CoffinAssignmentCard = styled(ModuleCard)`
   display: block;
-  padding: 1.5rem;
-  border: 1px solid #e5e5e5;
-  border-radius: 8px;
-  background: #fff;
+  padding: 1.25rem;
 `;
 
 const CoffinAssignmentTop = styled.div`
