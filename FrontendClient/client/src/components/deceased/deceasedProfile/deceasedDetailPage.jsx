@@ -10,7 +10,7 @@ import apiClient from '../../../api/axios';
 import ScanDocumentModal from '../../scanner/ScanDocumentModal';
 import DeceasedProfileHeader from './DeceasedProfileHeader';
 import CourtOrderHoldModal from './CourtOrderHoldModal';
-import DeceasedBookingSidebar from './DeceasedBookingSidebar';
+import DeceasedSidebar from './DeceasedSidebar';
 import { showToast } from '../../../utils/toast';
 import { ToastContainer } from 'react-toastify';
 import env from '../../../utils/config/env';
@@ -774,9 +774,11 @@ const DeceasedDetailPage = () => {
             </TabContent>
           </MainContent>
 
-          <DeceasedBookingSidebar
+          <DeceasedSidebar
             deceased={deceased}
             age={deceased?.age}
+            postmortem={postmortem}
+            bodyStatus={deceased?.body_status || deceased?.admission_status || deceased?.release_status || 'In Storage'}
             bookings={profileBookings}
             onBookingAction={requestProfileBooking}
           />

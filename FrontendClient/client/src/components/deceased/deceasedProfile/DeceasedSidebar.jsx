@@ -306,12 +306,185 @@ const StorageBadge = styled.strong`
   box-shadow: ${p => p.$released ? '0 0 8px rgba(16, 185, 129, 0.4)' : '0 0 8px rgba(245, 158, 11, 0.4)'} !important;
 `;
 
-const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age }) => {
+const BookingHeader = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  h3 { margin: 0 0 16px; }
+`;
+
+const BookingBackButton = styled.button`
+  padding: 0;
+  border: 0;
+  background: none;
+  color: ${C.info};
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+`;
+
+const BookingRow = styled.button`
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px dashed ${C.borderLight};
+  background: transparent;
+  color: ${C.mid};
+  font: inherit;
+  text-align: left;
+  cursor: ${p => p.$disabled ? 'default' : 'pointer'};
+  &:disabled { opacity: 0.75; }
+  &:last-of-type { border-bottom: none; }
+  &:not(:disabled):hover { background: ${C.bgSection}; }
+  &:focus-visible { outline: 2px solid ${C.info}; outline-offset: 2px; }
+`;
+
+const BookingMark = styled.span`
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: ${p => p.$state === 'present' ? C.successBg : p.$state === 'missing' ? C.dangerBg : C.bgSection};
+  color: ${p => p.$state === 'present' ? C.success : p.$state === 'missing' ? C.danger : C.gray};
+  font-weight: 700;
+`;
+
+const BookingCopy = styled.span`
+  min-width: 0;
+  flex: 1;
+  strong { display: block; color: ${C.black}; font-size: 13px; }
+  small { display: block; margin-top: 2px; color: ${C.gray}; font-size: 11px; line-height: 1.35; }
+`;
+
+const BookingDetails = styled.div`
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid ${C.borderLight};
+  border-radius: 8px;
+  background: ${C.bgSection};
+`;
+
+const BookingDetailCard = styled.div`
+  & + & { margin-top: 14px; padding-top: 12px; border-top: 1px solid ${C.borderLight}; }
+  h4 { margin: 0 0 8px; color: ${C.black}; font-size: 13px; }
+`;
+
+const BookingDetailRow = styled.div`
+  display: grid;
+  grid-template-columns: minmax(72px, .75fr) 1.25fr;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid ${C.borderLight};
+  font-size: 11px;
+  line-height: 1.4;
+  &:first-of-type { border-top: 0; }
+  span { color: ${C.gray}; }
+  strong { min-width: 0; overflow-wrap: anywhere; color: ${C.mid}; font-weight: 600; white-space: pre-wrap; }
+`;
+
+const BOOKING_SERVICES = [
+  { key: 'flowers', label: 'Flowers' },
+  { key: 'chapel', label: 'Chapel' },
+  { key: 'coffin', label: 'Coffin' },
+];
+
+const bookingText = (value) => {
+  if (value == null || value === '') return '';
+  if (typeof value === 'string' || typeof value === 'number') return String(value);
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  return '';
+};
+
+const bookingDate = (value) => {
+  const formatted = formatDate(value);
+  return formatted === '—' ? '' : formatted;
+};
+
+const flowerBookingItems = (booking) => {
+  let arrangements = booking.arrangements;
+  if (typeof arrangements === 'string') {
+    try {
+      arrangements = JSON.parse(arrangements);
+    } catch {
+      return arrangements;
+    }
+  }
+  if (!Array.isArray(arrangements)) return '';
+  return arrangements.map((item) => {
+    if (typeof item === 'string') return item;
+    const name = item?.name || item?.title || '';
+    const quantity = Number(item?.quantity) || 1;
+    const colors = Array.isArray(item?.colors) ? item.colors.join(', ') : '';
+    return `${name}${quantity > 1 ? ` ×${quantity}` : ''}${colors ? ` · ${colors}` : ''}`;
+  }).filter(Boolean).join('\n');
+};
+
+const bookingDetails = (service, booking) => {
+  if (service === 'chapel') {
+    return [
+      ['Session', booking.session_title],
+      ['Date', bookingDate(booking.booking_date)],
+      ['Time', [booking.start_time, booking.end_time].filter(Boolean).map(value => String(value).slice(0, 5)).join(' – ')],
+      ['Chapel', booking.chapel_name || booking.location],
+      ['Next of kin', booking.next_of_kin_name],
+      ['Relationship', booking.next_of_kin_relationship],
+      ['Phone', booking.next_of_kin_phone],
+      ['Email', booking.next_of_kin_email],
+      ['Extension', booking.extension_enabled === true || Number(booking.extension_enabled) === 1 ? '2 hours' : 'No'],
+      ['Status', booking.status],
+      ['Notes', booking.notes],
+    ];
+  }
+  if (service === 'coffin') {
+    return [
+      ['Coffin', booking.coffin_name || booking.name],
+      ['Color', booking.color],
+      ['Size', booking.size],
+      ['Price', booking.price == null ? '' : `KES ${Number(booking.price).toLocaleString()}`],
+      ['RFID', booking.rfid],
+      ['Assigned', bookingDate(booking.assigned_date || booking.assignment_date)],
+      ['Status', booking.status],
+    ];
+  }
+  return [
+    ['Arrangement', booking.flower_type || booking.arrangement_name],
+    ['Items', flowerBookingItems(booking)],
+    ['Quantity', booking.quantity],
+    ['Color', [booking.primary_color, booking.accent_color].filter(Boolean).join(' · ')],
+    ['Service date', bookingDate(booking.funeral_date || booking.date)],
+    ['Service time', booking.service_time || (typeof booking.notes === 'string' ? booking.notes.match(/\[SERVICE-TIME:([^\]]+)\]/)?.[1] : '')],
+    ['Family contact', booking.customer || booking.booked_by],
+    ['Phone', booking.customer_phone || booking.phone],
+    ['Branch', booking.branch],
+    ['Dedication', booking.ribbon_message],
+    ['Status', booking.status],
+    ['Notes', booking.special_instructions || booking.notes],
+  ];
+};
+
+const bookingTitle = (service, booking) => {
+  if (service === 'chapel') return booking.session_title || booking.chapel_name || 'Chapel booking';
+  if (service === 'coffin') return booking.coffin_name || booking.name || 'Coffin assignment';
+  return booking.flower_type || booking.arrangement_name || 'Flower booking';
+};
+
+const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age, bookings, onBookingAction }) => {
+  const [selectedBookingService, setSelectedBookingService] = React.useState(null);
   const [, setClockTick] = React.useState(0);
   React.useEffect(() => {
     const timer = setInterval(() => setClockTick(Date.now()), 60 * 1000);
     return () => clearInterval(timer);
   }, []);
+  React.useEffect(() => {
+    setSelectedBookingService(null);
+  }, [deceased?.deceased_id, deceased?.deceasedId, deceased?.id]);
 
   const name = deceased?.full_name || deceased?.name || 'Unknown';
   const sex = deceased?.sex || deceased?.gender || '';
@@ -391,6 +564,8 @@ const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age }) => {
   const profileUrl = typeof window !== 'undefined' && tenantSlug && deceasedId
     ? `${window.location.origin}/${encodeURIComponent(tenantSlug)}/deceased?id=${encodeURIComponent(deceasedId)}`
     : '';
+  const selectedBooking = BOOKING_SERVICES.find(service => service.key === selectedBookingService);
+  const selectedBookings = selectedBooking ? bookings?.[selectedBooking.key]?.bookings || [] : [];
 
   // ─── QR code encodes the profile URL keyed by the deceased ID ──────
   // Scanning the QR tag attached to the body opens this deceased's
@@ -418,6 +593,74 @@ const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age }) => {
             {isBodyReleased ? '✓ Released' : 'In Storage'}
           </StorageBadge>
         </ChargeRow>
+      </SidebarSection>
+
+      <SidebarSection>
+        <BookingHeader>
+          <h3>{selectedBooking ? `${selectedBooking.label} bookings` : 'Bookings'}</h3>
+          {selectedBooking && (
+            <BookingBackButton type="button" onClick={() => setSelectedBookingService(null)}>
+              ← Back
+            </BookingBackButton>
+          )}
+        </BookingHeader>
+        {!selectedBooking ? BOOKING_SERVICES.map(service => {
+          const bookingState = bookings?.[service.key] || { status: 'loading', bookings: [] };
+          const count = bookingState.bookings?.length || 0;
+          const state = bookingState.status === 'loading' || bookingState.status === 'error'
+            ? 'unknown'
+            : count ? 'present' : 'missing';
+          const statusText = bookingState.status === 'loading'
+            ? 'Checking bookings…'
+            : bookingState.status === 'error'
+              ? 'Could not load booking status'
+              : count
+                ? `${count} booking${count === 1 ? '' : 's'} · click to view`
+                : 'No booking · click to book';
+          return (
+            <BookingRow
+              key={service.key}
+              type="button"
+              $disabled={state === 'unknown'}
+              disabled={state === 'unknown'}
+              onClick={() => {
+                if (state === 'present') setSelectedBookingService(service.key);
+                else if (state === 'missing') onBookingAction?.(service.key);
+              }}
+            >
+              <BookingMark $state={state} aria-hidden="true">
+                {state === 'present' ? '✓' : state === 'missing' ? '×' : '…'}
+              </BookingMark>
+              <BookingCopy>
+                <strong>{service.label}</strong>
+                <small>{statusText}</small>
+              </BookingCopy>
+            </BookingRow>
+          );
+        }) : (
+          <>
+            {selectedBookings.map((booking, index) => {
+              const details = bookingDetails(selectedBooking.key, booking)
+                .filter(([, value]) => bookingText(value));
+              return (
+                <BookingDetails key={booking.id || booking.booking_id || index}>
+                  <BookingDetailCard>
+                    <h4>{bookingTitle(selectedBooking.key, booking)}</h4>
+                    {details.length ? details.map(([label, value]) => (
+                      <BookingDetailRow key={label}>
+                        <span>{label}</span>
+                        <strong>{bookingText(value)}</strong>
+                      </BookingDetailRow>
+                    )) : <small>No additional details have been recorded.</small>}
+                  </BookingDetailCard>
+                </BookingDetails>
+              );
+            })}
+            <BookingBackButton type="button" onClick={() => onBookingAction?.(selectedBooking.key)}>
+              + Add another {selectedBooking.label.toLowerCase()} booking
+            </BookingBackButton>
+          </>
+        )}
       </SidebarSection>
 
       <SidebarSection>
