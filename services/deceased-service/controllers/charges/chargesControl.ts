@@ -314,16 +314,7 @@ export const initializeCareCharge = async (req: TenantRequest, res: Response): P
             normalizedType === 'Daily Storage' ? 'daily care' : 'hourly care',
         ]);
         const existing = (existingRows as any[])[0];
-        if (existing) {
-            if (Boolean(Number(existing.is_deleted))) {
-                return res.status(200).json({
-                    success: true,
-                    data: null,
-                    created: false,
-                    skipped: true,
-                    message: 'Care charge was previously removed; it was not added again',
-                });
-            }
+        if (existing && !Boolean(Number(existing.is_deleted))) {
             return res.status(200).json({
                 success: true,
                 data: mapChargeRow(existing),

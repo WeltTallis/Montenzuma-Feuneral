@@ -190,11 +190,23 @@ const FX_CSS = `
 .fx-waiver-title{ font-weight:700; color:var(--verdigris); font-size:.85rem; }
 .fx-waiver-desc{ font-size:.75rem; color:var(--muted); margin-top:3px; line-height:1.5; }
 
-.fx-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-bottom:18px; }
-.fx-stat{ padding:14px 16px; border:1px solid var(--line); border-radius:6px; background:var(--white); }
+.fx-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:18px; }
+.fx-stat{ position:relative; overflow:hidden; padding:16px 17px 15px; border:1px solid #e7e8e4; border-radius:11px; background:linear-gradient(155deg,#fff 0%,#fbfcfb 100%); box-shadow:0 3px 12px rgba(21,23,26,.055); transition:transform .16s ease, box-shadow .16s ease; }
+.fx-stat:hover{ transform:translateY(-2px); box-shadow:0 7px 18px rgba(21,23,26,.09); }
+.fx-stat::before{ content:''; position:absolute; inset:0 0 auto; height:3px; background:var(--verdigris); }
+.fx-stat-total::before{ background:var(--maroon); }
+.fx-stat-count::before{ background:var(--pen); }
+.fx-stat-largest::before{ background:var(--brass); }
+.fx-stat-paid::before{ background:#16a34a; }
+.fx-stat-balance::before{ background:var(--red); }
 .fx-stat-label{ font-family:var(--fx-mono); font-size:.6rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
-.fx-stat-val{ font-family:var(--fx-mono); font-size:1.35rem; font-weight:700; margin-top:4px; color:var(--ink); }
-.fx-stat-sub{ font-size:.72rem; color:var(--muted); margin-top:2px; }
+.fx-stat-val{ font-family:var(--fx-mono); font-size:clamp(1.05rem,1.4vw,1.3rem); font-weight:700; margin-top:6px; color:var(--ink); }
+.fx-stat-sub{ font-size:.72rem; color:var(--muted); margin-top:3px; }
+.fx-stat-balance.due{ background:linear-gradient(155deg,#fff 0%,#fff8f6 100%); border-color:#f0d7d1; }
+.fx-stat-paid.settled,.fx-stat-balance.settled{ color:#fff; border-color:#15803d; background:linear-gradient(145deg,#15803d 0%,#16a34a 100%); box-shadow:0 6px 16px rgba(22,163,74,.2); }
+.fx-stat-paid.settled::before,.fx-stat-balance.settled::before{ background:rgba(255,255,255,.55); }
+.fx-stat-paid.settled .fx-stat-label,.fx-stat-paid.settled .fx-stat-val,.fx-stat-paid.settled .fx-stat-sub,
+.fx-stat-balance.settled .fx-stat-label,.fx-stat-balance.settled .fx-stat-val,.fx-stat-balance.settled .fx-stat-sub{ color:#fff; }
 .fx-payment-actions{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 .fx-payment-link-qr{ display:grid; justify-items:center; gap:12px; padding:16px; border:1px solid var(--line); border-radius:8px; background:#fff; }
 .fx-payment-link-qr svg{ max-width:100%; height:auto; }
@@ -822,9 +834,10 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
         setAddedIds((current) => ({ ...current, storage: true }));
       } else if (response.data?.skipped) {
         setAddedIds((current) => ({ ...current, storage: false }));
+        showToast.error(response.data.message || 'The care charge was not added to the bill');
       }
       if (response.data?.created) {
-        showToast.success('Daily care charge added to the bill');
+        showToast.success(`${careChargeSummary.isHourly ? 'Hourly' : 'Daily'} care charge added to the bill`);
         onDataChanged?.();
       }
     }).catch((error) => {
@@ -1221,27 +1234,27 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
       {/* ═══ TAB 1 · ITEMIZED CHARGES ═══ */}
       <section className={'fx-panel' + (tab === 'charges' ? ' active' : '')} role="tabpanel">
         <div className="fx-stats fx-no-print">
-          <div className="fx-stat">
+          <div className="fx-stat fx-stat-total">
             <div className="fx-stat-label">Total billed</div>
             <div className="fx-stat-val">{fmt0(billed, viewCur)}</div>
             <div className="fx-stat-sub">{shownCharges.length} item{shownCharges.length === 1 ? '' : 's'} on the bill</div>
           </div>
-          <div className="fx-stat">
+          <div className="fx-stat fx-stat-count">
             <div className="fx-stat-label">Items on bill</div>
             <div className="fx-stat-val">{shownCharges.length}</div>
             <div className="fx-stat-sub">line items numbered like the statement</div>
           </div>
-          <div className="fx-stat">
+          <div className="fx-stat fx-stat-largest">
             <div className="fx-stat-label">Largest item</div>
             <div className="fx-stat-val">{shownCharges.length ? fmt0(largest, viewCur) : '—'}</div>
             <div className="fx-stat-sub">{biggestRow ? (biggestRow.charge_type || 'Charge') : 'no items yet'}</div>
           </div>
-          <div className="fx-stat">
+          <div className={'fx-stat fx-stat-paid' + (settlementStatus === 'Paid' ? ' settled' : '')}>
             <div className="fx-stat-label">Paid</div>
             <div className="fx-stat-val">{fmt0(paidForCurrency, viewCur)}</div>
-            <div className="fx-stat-sub">confirmed payments received</div>
+            <div className="fx-stat-sub">{settlementStatus === 'Paid' ? 'Fully paid · confirmed payments' : 'confirmed payments received'}</div>
           </div>
-          <div className="fx-stat">
+          <div className={'fx-stat fx-stat-balance' + (settlementStatus === 'Paid' ? ' settled' : balanceDueForCurrency > 0.004 ? ' due' : '')}>
             <div className="fx-stat-label">Balance due</div>
             <div className="fx-stat-val">{fmt0(balanceDueForCurrency, viewCur)}</div>
             <div className="fx-stat-sub">{settlementStatus}</div>
