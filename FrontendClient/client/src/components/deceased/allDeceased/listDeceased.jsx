@@ -529,41 +529,84 @@ const DeceasedList = () => {
   const [unavailableMessage, setUnavailableMessage] = useState('');
   const [showStkPush, setShowStkPush] = useState(false);
   const exportCleanupRef = useRef(null);
+  const deceasedFetchesRef = useRef(new Map());
+  const fetchSequenceRef = useRef(0);
+  const latestFetchRef = useRef(0);
+  const lastFetchErrorRef = useRef('');
+  const autoRefreshTimerRef = useRef(null);
+  const lastAutoRefreshAtRef = useRef(Date.now());
 
-  const fetchDeceased = useCallback(async () => {
-    setLoading(true); setServiceUnavailable(false); setUnavailableMessage('');
-    try {
-      const tenantSlug = getTenantSlug();
-      const token = getAuthToken ? getAuthToken() : localStorage.getItem('token') || '';
-      // The deceased-service resolves its database from these branch-scope headers.
-      const headers = { ...getBranchScopeHeaders(tenantSlug) };
-      if (token) headers.Authorization = `Bearer ${token}`;
-      const collected = []; let pageNum = 1; const pageSize = 200; let totalPages = 2;
-      // `_t` + no-store: never let the browser (or an intermediary) answer this
-      // read with a cached page — a just-registered body must appear here the
-      // moment the list loads.
-      const bust = Date.now();
-      while (pageNum <= totalPages && pageNum <= 12) {
-        // Year-only fetch — NO month param travels on this list.
-        const ymParams = { year: String(calYear) };
-        const params = { ...ymParams, page: pageNum, limit: pageSize, _t: bust };
-        if (search) params.search = search;
-        if (setSearchParamsRef.current) { setSearchParamsRef.current({ year: String(calYear), page: pageNum, limit: pageSize }, { replace: true }); }
-        const res = await axios.get(`${BASE_URL}/deceased-all`, { params, headers, cache: 'no-store' });
-        const data = res.data?.data || res.data || [];
-        const rows = Array.isArray(data) ? data : [];
-        collected.push(...rows);
-        const pagination = res.data?.pagination;
-        if (pagination?.totalPages) { totalPages = Math.min(Number(pagination.totalPages) || 1, 12); }
-        if (rows.length < pageSize) break;
-        pageNum += 1;
+  const fetchDeceased = useCallback(() => {
+    const requestKey = `${calYear}:${search}`;
+    const existingRequest = deceasedFetchesRef.current.get(requestKey);
+    if (existingRequest) {
+      latestFetchRef.current = existingRequest.id;
+      setLoading(true);
+      setServiceUnavailable(false);
+      setUnavailableMessage('');
+      return existingRequest.promise;
+    }
+
+    const requestId = ++fetchSequenceRef.current;
+    latestFetchRef.current = requestId;
+    setLoading(true);
+    setServiceUnavailable(false);
+    setUnavailableMessage('');
+    lastFetchErrorRef.current = '';
+
+    const request = (async () => {
+      try {
+        const tenantSlug = getTenantSlug();
+        const token = getAuthToken ? getAuthToken() : localStorage.getItem('token') || '';
+        // The deceased-service resolves its database from these branch-scope headers.
+        const headers = { ...getBranchScopeHeaders(tenantSlug) };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const collected = []; let pageNum = 1; const pageSize = 200; let totalPages = 2;
+        // `_t` + no-store: never let the browser (or an intermediary) answer this
+        // read with a cached page — a just-registered body must appear here the
+        // moment the list loads.
+        const bust = Date.now();
+        while (pageNum <= totalPages && pageNum <= 12) {
+          // Year-only fetch — NO month param travels on this list.
+          const ymParams = { year: String(calYear) };
+          const params = { ...ymParams, page: pageNum, limit: pageSize, _t: bust };
+          if (search) params.search = search;
+          if (setSearchParamsRef.current) { setSearchParamsRef.current({ year: String(calYear), page: pageNum, limit: pageSize }, { replace: true }); }
+          const res = await axios.get(`${BASE_URL}/deceased-all`, { params, headers, cache: 'no-store' });
+          const data = res.data?.data || res.data || [];
+          const rows = Array.isArray(data) ? data : [];
+          collected.push(...rows);
+          const pagination = res.data?.pagination;
+          if (pagination?.totalPages) { totalPages = Math.min(Number(pagination.totalPages) || 1, 12); }
+          if (rows.length < pageSize) break;
+          pageNum += 1;
+        }
+        if (latestFetchRef.current === requestId) setRecords(collected);
+        return true;
+      } catch (err) {
+        const status = err.response?.status;
+        const payload = err.response?.data;
+        const responseMessage = typeof payload === 'string'
+          ? payload
+          : payload?.message || payload?.error || payload?.details || (payload ? JSON.stringify(payload) : '');
+        const errorMessage = `${status ? `HTTP ${status}: ` : ''}${responseMessage || err.friendlyMessage || err.message || 'Unknown error'}`;
+        console.error('Failed to load deceased records:', { status, response: payload, message: err.message });
+        if (latestFetchRef.current === requestId) {
+          lastFetchErrorRef.current = errorMessage;
+          setServiceUnavailable(true);
+          setUnavailableMessage(errorMessage);
+        }
+        return false;
+      } finally {
+        if (latestFetchRef.current === requestId) setLoading(false);
+        if (deceasedFetchesRef.current.get(requestKey)?.id === requestId) {
+          deceasedFetchesRef.current.delete(requestKey);
+        }
       }
-      setRecords(collected); return true;
-    } catch (err) {
+    })();
 
-      if (err.friendlyMessage) { setServiceUnavailable(true); setUnavailableMessage(err.friendlyMessage); }
-      return false;
-    } finally { setLoading(false); }
+    deceasedFetchesRef.current.set(requestKey, { id: requestId, promise: request });
+    return request;
   }, [search, calYear]);
 
   useEffect(() => { fetchDeceased(); }, [fetchDeceased]);
@@ -573,18 +616,29 @@ const DeceasedList = () => {
   // 2) Returning to a tab that has been in the background re-reads the list.
   // Both keep this page honest without hammering the API on every focus.
   useEffect(() => {
-    const refreshedAtRef = { current: Date.now() };
-    const refresh = () => { refreshedAtRef.current = Date.now(); fetchDeceased(); };
+    const scheduleRefresh = () => {
+      if (autoRefreshTimerRef.current) clearTimeout(autoRefreshTimerRef.current);
+      autoRefreshTimerRef.current = setTimeout(() => {
+        autoRefreshTimerRef.current = null;
+        if (Date.now() - lastAutoRefreshAtRef.current < 2000) return;
+        lastAutoRefreshAtRef.current = Date.now();
+        fetchDeceased();
+      }, 350);
+    };
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
-      if (Date.now() - refreshedAtRef.current < 30 * 1000) return;
-      refresh();
+      if (Date.now() - lastAutoRefreshAtRef.current < 30 * 1000) return;
+      scheduleRefresh();
     };
-    window.addEventListener(DECEASED_CHANGED_EVENT, refresh);
+    window.addEventListener(DECEASED_CHANGED_EVENT, scheduleRefresh);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      window.removeEventListener(DECEASED_CHANGED_EVENT, refresh);
+      window.removeEventListener(DECEASED_CHANGED_EVENT, scheduleRefresh);
       document.removeEventListener('visibilitychange', onVisible);
+      if (autoRefreshTimerRef.current) {
+        clearTimeout(autoRefreshTimerRef.current);
+        autoRefreshTimerRef.current = null;
+      }
     };
   }, [fetchDeceased]);
 
@@ -594,8 +648,8 @@ const DeceasedList = () => {
     try {
       const ok = await fetchDeceased();
       if (ok) { showToast.success('Deceased records refreshed'); }
-      else { showToast.error('Failed to refresh records. Please try again.'); }
-    } catch (err) { console.error('Error refreshing:', err); showToast.error('Failed to refresh records. Please try again.'); }
+      else { showToast.error(lastFetchErrorRef.current || 'Failed to refresh records. Please try again.'); }
+    } catch (err) { console.error('Error refreshing:', err); showToast.error(lastFetchErrorRef.current || err.message || 'Failed to refresh records. Please try again.'); }
     finally { setRefreshing(false); }
   }, [fetchDeceased, refreshing]);
 
@@ -850,7 +904,7 @@ const DeceasedList = () => {
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', padding: '16px 24px', background: 'white', borderRadius: '8px', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', maxWidth: '100%', boxSizing: 'border-box' }}>
                 <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: C.warningBg, color: C.warning, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', fontWeight: '700', flexShrink: 0 }}><i className="fas fa-exclamation"></i></div>
                 <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: 600, color: C.dark, marginBottom: '4px' }}>Service Temporarily Unavailable</div>
+                  <div style={{ fontWeight: 600, color: C.dark, marginBottom: '4px' }}>Unable to load deceased records</div>
                   <div style={{ fontSize: '13px', color: C.gray }}>{unavailableMessage}</div>
                 </div>
               </div>
@@ -862,7 +916,7 @@ const DeceasedList = () => {
               <thead><tr><th>Deceased Name</th><th>Admission No.</th><th>Date Admitted</th><th>Time in Morgue</th><th>Status</th><th>Action</th></tr></thead>
               <tbody>
                 {loading ? (<tr><td colSpan={6}><LoadingState><div className="spinner" /> Loading records...</LoadingState></td></tr>)
-                  : serviceUnavailable ? (<tr><td colSpan={6}><EmptyRow>Unable to load records at this time. Please try again later.</EmptyRow></td></tr>)
+                  : serviceUnavailable ? (<tr><td colSpan={6}><EmptyRow>{unavailableMessage || 'Unable to load records at this time.'}</EmptyRow></td></tr>)
                     : filteredRecords.length === 0 ? (<tr><td colSpan={6}><EmptyRow>No records found matching your filters.</EmptyRow></td></tr>)
                       : filteredRecords.map(r => {
                         const name = r.full_name || r.name || 'Unknown';
@@ -890,7 +944,7 @@ const DeceasedList = () => {
 
           <MobileCardContainer>
             {loading ? (<LoadingState><div className="spinner" /> Loading records...</LoadingState>)
-              : serviceUnavailable ? (<MobileCard style={{ cursor: 'default', textAlign: 'center' }}>Unable to load records at this time. Please try again later.</MobileCard>)
+              : serviceUnavailable ? (<MobileCard style={{ cursor: 'default', textAlign: 'center' }}>{unavailableMessage || 'Unable to load records at this time.'}</MobileCard>)
                 : filteredRecords.length === 0 ? (<MobileCard style={{ cursor: 'default', textAlign: 'center' }}>No records found matching your filters.</MobileCard>)
                   : filteredRecords.map(r => {
                     const name = r.full_name || r.name || 'Unknown';
