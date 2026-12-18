@@ -728,7 +728,7 @@ export const updateDeceasedStatus = async (req: Request, res: Response): Promise
             try {
                 await connection.beginTransaction();
                 const [deceasedRows] = await connection.execute(
-                    `SELECT deceased_id, admission_number FROM deceased WHERE ${whereField} = ? LIMIT 1 FOR UPDATE`,
+                    `SELECT deceased_id, admission_number FROM deceased WHERE ${whereField} LIMIT 1 FOR UPDATE`,
                     [whereValue]
                 );
                 const deceased = (deceasedRows as any[])[0];

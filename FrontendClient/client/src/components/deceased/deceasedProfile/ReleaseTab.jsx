@@ -201,11 +201,12 @@ const formatReleaseMoment = (release) => {
   return release?.created_at ? formatDateTime(release.created_at) : '';
 };
 
-const ReleaseTab = ({ deceased, deceasedId, refreshVersion = 0, branchSlug }) => {
+const ReleaseTab = ({ deceased, deceasedId, refreshVersion = 0, branchSlug, courtOrderHold }) => {
   const navigate = useNavigate();
   const d = deceased || {};
   const admissionNumber = d.admission_number || d.admission_no || deceasedId;
   const deceasedName = d.full_name || d.name_of_deceased || d.name || d.fullname || '';
+  const isOnCourtOrderHold = Boolean(courtOrderHold?.isOnHold);
   const [releaseData, setReleaseData] = useState(d?.releaseData || null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -322,9 +323,11 @@ const ReleaseTab = ({ deceased, deceasedId, refreshVersion = 0, branchSlug }) =>
         }}>
           <i className="fas fa-clock" style={{ color: C.gray, fontSize: 16 }}></i>
           <div style={{ flex: 1, minWidth: 200, fontSize: 13, color: C.gray }}>
-            {isLoading ? 'Refreshing release details…' : 'No body release has been recorded for this deceased yet.'}
+            {isLoading ? 'Refreshing release details…' : isOnCourtOrderHold
+              ? `ON HOLD · RELEASE BLOCKED BY COURT ORDER${courtOrderHold?.courtOrderReference ? ` · Ref: ${courtOrderHold.courtOrderReference}` : ''}`
+              : 'No body release has been recorded for this deceased yet.'}
           </div>
-          {!isLoading && (
+          {!isLoading && !isOnCourtOrderHold && (
             <Btn $primary onClick={handleFinalizeRelease}>
               <i className="fas fa-door-open" style={{ fontSize: 12 }}></i> Start Release
             </Btn>

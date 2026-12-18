@@ -23,6 +23,21 @@ export const ensureCourtOrderHoldTable = async (dbName: string): Promise<void> =
       INDEX idx_court_order_hold_status (is_on_hold)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
+  await safeTenantExecute(dbName, `
+    CREATE TABLE IF NOT EXISTS deceased_court_order_hold_events (
+      event_id BIGINT NOT NULL AUTO_INCREMENT,
+      deceased_id VARCHAR(100) NOT NULL,
+      admission_number VARCHAR(100) NOT NULL,
+      event_type VARCHAR(20) NOT NULL,
+      court_order_reference VARCHAR(255) NULL,
+      notes TEXT NULL,
+      acted_by VARCHAR(255) NULL,
+      occurred_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (event_id),
+      INDEX idx_court_hold_events_deceased (deceased_id, occurred_at),
+      INDEX idx_court_hold_events_admission (admission_number)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
 
   initializedDatabases.add(dbName);
 };

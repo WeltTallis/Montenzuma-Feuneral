@@ -11,6 +11,13 @@ const normalizedHold = (row: any) => ({
   placedAt: row?.placed_at || null,
   liftedBy: row?.lifted_by || '',
   liftedAt: row?.lifted_at || null,
+  history: Array.isArray(row?.history) ? row.history.map((event: any) => ({
+    eventType: event.event_type,
+    courtOrderReference: event.court_order_reference || '',
+    notes: event.notes || '',
+    actedBy: event.acted_by || '',
+    occurredAt: event.occurred_at || null,
+  })) : [],
 });
 
 const requestContext = async (req: Request) => {
@@ -41,13 +48,17 @@ const findDeceased = async (dbName: string, id: string, connection?: any) => {
   return null;
 };
 
-const getHoldRow = async (dbName: string, deceasedId: string) => {
+const getHoldRecord = async (dbName: string, deceasedId: string) => {
   const pool = await getTenantDB(dbName);
   const [rows] = await pool.execute(
     'SELECT * FROM deceased_court_order_holds WHERE deceased_id = ? LIMIT 1',
     [deceasedId]
   );
-  return (rows as any[])[0] || null;
+  const [history] = await pool.execute(
+    'SELECT * FROM deceased_court_order_hold_events WHERE deceased_id = ? ORDER BY occurred_at DESC, event_id DESC',
+    [deceasedId]
+  );
+  return { ...(rows as any[])[0], history };
 };
 
 export const getCourtOrderHold = async (req: Request, res: Response): Promise<Response> => {
@@ -62,7 +73,7 @@ export const getCourtOrderHold = async (req: Request, res: Response): Promise<Re
     const deceased = await findDeceased(dbName, id);
     if (!deceased) return res.status(404).json({ success: false, message: 'Deceased record not found' });
 
-    const hold = await getHoldRow(dbName, deceased.deceased_id);
+    const hold = await getHoldRecord(dbName, deceased.deceased_id);
     return res.status(200).json({ success: true, data: normalizedHold(hold) });
   } catch (error: any) {
     console.error('Error fetching court-order hold:', error);
@@ -143,25 +154,52 @@ export const setCourtOrderHold = async (req: Request, res: Response): Promise<Re
         holdNotes || null,
         actor,
       ]);
+      await connection.execute(`
+        INSERT INTO deceased_court_order_hold_events (
+          deceased_id, admission_number, event_type, court_order_reference, notes, acted_by, occurred_at
+        ) VALUES (?, ?, 'placed', ?, ?, ?, NOW())
+      `, [deceased.deceased_id, deceased.admission_number, reference || null, holdNotes || null, actor]);
     } else {
       const user = (req as any).user || {};
       const actor = String(user.full_name || user.fullName || user.name || user.username || user.email || user.userId || user.id || 'unknown').slice(0, 255);
-      await connection.execute(`
+      const [liftResult] = await connection.execute(`
         UPDATE deceased_court_order_holds
         SET is_on_hold = 0, lifted_by = ?, lifted_at = NOW()
         WHERE deceased_id = ? AND is_on_hold = 1
       `, [actor, deceased.deceased_id]);
+      if (Number((liftResult as any).affectedRows) > 0) {
+        const [currentRows] = await connection.execute(
+          'SELECT court_order_reference, notes FROM deceased_court_order_holds WHERE deceased_id = ? LIMIT 1',
+          [deceased.deceased_id]
+        );
+        const current = (currentRows as any[])[0] || {};
+        await connection.execute(`
+          INSERT INTO deceased_court_order_hold_events (
+            deceased_id, admission_number, event_type, court_order_reference, notes, acted_by, occurred_at
+          ) VALUES (?, ?, 'lifted', ?, ?, ?, NOW())
+        `, [
+          deceased.deceased_id,
+          deceased.admission_number,
+          current.court_order_reference || null,
+          current.notes || null,
+          actor,
+        ]);
+      }
     }
 
     const [rows] = await connection.execute(
       'SELECT * FROM deceased_court_order_holds WHERE deceased_id = ? LIMIT 1',
       [deceased.deceased_id]
     );
+    const [history] = await connection.execute(
+      'SELECT * FROM deceased_court_order_hold_events WHERE deceased_id = ? ORDER BY occurred_at DESC, event_id DESC',
+      [deceased.deceased_id]
+    );
     await connection.commit();
     return res.status(200).json({
       success: true,
       message: isOnHold ? 'Court-order hold placed' : 'Court-order hold lifted',
-      data: normalizedHold((rows as any[])[0]),
+      data: normalizedHold({ ...(rows as any[])[0], history }),
     });
   } catch (error: any) {
     if (connection) await connection.rollback().catch(() => undefined);

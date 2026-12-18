@@ -30,6 +30,11 @@ async function ensureTable(dbName: string): Promise<void> {
       officiant VARCHAR(200) NULL,
       expected_attendees INT UNSIGNED NULL,
       attendee_limit INT UNSIGNED NULL,
+      next_of_kin_name VARCHAR(200) NULL,
+      next_of_kin_relationship VARCHAR(120) NULL,
+      next_of_kin_phone VARCHAR(40) NULL,
+      next_of_kin_email VARCHAR(254) NULL,
+      extension_enabled TINYINT(1) NOT NULL DEFAULT 0,
       status VARCHAR(30) NOT NULL DEFAULT 'scheduled',
       notes TEXT NULL,
       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -37,6 +42,23 @@ async function ensureTable(dbName: string): Promise<void> {
       INDEX idx_viewing_deceased_date (deceased_id, booking_date)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `, []);
+  const optionalColumns = [
+    ['next_of_kin_name', 'VARCHAR(200) NULL'],
+    ['next_of_kin_relationship', 'VARCHAR(120) NULL'],
+    ['next_of_kin_phone', 'VARCHAR(40) NULL'],
+    ['next_of_kin_email', 'VARCHAR(254) NULL'],
+    ['extension_enabled', 'TINYINT(1) NOT NULL DEFAULT 0'],
+  ] as const;
+  for (const [column, definition] of optionalColumns) {
+    const existing = await safeTenantQuery(dbName, `SHOW COLUMNS FROM ${TABLE} LIKE ?`, [column]) as any[];
+    if (!existing.length) {
+      try {
+        await safeTenantExecute(dbName, `ALTER TABLE ${TABLE} ADD COLUMN ${column} ${definition}`, []);
+      } catch (error: any) {
+        if (error?.code !== 'ER_DUP_FIELDNAME' && error?.errno !== 1060) throw error;
+      }
+    }
+  }
   initializedDatabases.add(dbName);
 }
 
@@ -51,6 +73,11 @@ const normalize = (body: any) => ({
   officiant: String(body.officiant || '').trim() || null,
   expected_attendees: body.expected_attendees === '' || body.expected_attendees == null ? null : Number(body.expected_attendees),
   attendee_limit: body.attendee_limit === '' || body.attendee_limit == null ? null : Number(body.attendee_limit),
+  next_of_kin_name: String(body.next_of_kin_name || '').trim() || null,
+  next_of_kin_relationship: String(body.next_of_kin_relationship || '').trim() || null,
+  next_of_kin_phone: String(body.next_of_kin_phone || '').trim() || null,
+  next_of_kin_email: String(body.next_of_kin_email || '').trim() || null,
+  extension_enabled: body.extension_enabled === true || body.extension_enabled === 1 || body.extension_enabled === '1',
   status: ['scheduled', 'confirmed', 'pending', 'cancelled', 'completed'].includes(body.status) ? body.status : 'scheduled',
   notes: String(body.notes || '').trim() || null,
 });
@@ -88,10 +115,13 @@ export async function createViewingBooking(req: Request, res: Response) {
     await ensureTable(dbName);
     const result: any = await safeTenantExecute(dbName, `
       INSERT INTO ${TABLE} (deceased_id, session_title, audience, booking_date, start_time, end_time,
-        location, chapel_name, officiant, expected_attendees, attendee_limit, status, notes)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        location, chapel_name, officiant, expected_attendees, attendee_limit, next_of_kin_name,
+        next_of_kin_relationship, next_of_kin_phone, next_of_kin_email, extension_enabled, status, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [req.params.id, input.session_title, input.audience, input.booking_date, input.start_time, input.end_time,
-      input.location, input.chapel_name, input.officiant, input.expected_attendees, input.attendee_limit, input.status, input.notes]);
+      input.location, input.chapel_name, input.officiant, input.expected_attendees, input.attendee_limit,
+      input.next_of_kin_name, input.next_of_kin_relationship, input.next_of_kin_phone, input.next_of_kin_email,
+      input.extension_enabled ? 1 : 0, input.status, input.notes]);
     const id = result?.insertId || result?.[0]?.insertId;
     const rows = id ? await safeTenantQuery(dbName, `SELECT * FROM ${TABLE} WHERE id = ?`, [id]) : [];
     return res.status(201).json({ success: true, data: rows?.[0] || { ...input, deceased_id: req.params.id, id } });
@@ -118,10 +148,12 @@ export async function updateViewingBooking(req: Request, res: Response) {
       const validationError = validate(input);
       if (validationError) return res.status(400).json({ success: false, message: validationError });
       await safeTenantExecute(dbName, `UPDATE ${TABLE} SET session_title = ?, audience = ?, booking_date = ?, start_time = ?, end_time = ?,
-        location = ?, chapel_name = ?, officiant = ?, expected_attendees = ?, attendee_limit = ?, status = ?, notes = ?
+        location = ?, chapel_name = ?, officiant = ?, expected_attendees = ?, attendee_limit = ?, next_of_kin_name = ?,
+        next_of_kin_relationship = ?, next_of_kin_phone = ?, next_of_kin_email = ?, extension_enabled = ?, status = ?, notes = ?
         WHERE id = ? AND deceased_id = ?`, [input.session_title, input.audience, input.booking_date, input.start_time, input.end_time,
-        input.location, input.chapel_name, input.officiant, input.expected_attendees, input.attendee_limit, input.status, input.notes,
-        req.params.bookingId, req.params.id]);
+        input.location, input.chapel_name, input.officiant, input.expected_attendees, input.attendee_limit, input.next_of_kin_name,
+        input.next_of_kin_relationship, input.next_of_kin_phone, input.next_of_kin_email, input.extension_enabled ? 1 : 0,
+        input.status, input.notes, req.params.bookingId, req.params.id]);
     }
     const rows = await safeTenantQuery(dbName, `SELECT * FROM ${TABLE} WHERE id = ? AND deceased_id = ?`, [req.params.bookingId, req.params.id]);
     return res.json({ success: true, data: rows?.[0] || null });

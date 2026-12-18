@@ -708,6 +708,23 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     }
   };
 
+  const handlePaymentClick = (payment) => {
+    const details = [
+      `Date: ${shortDate(payment.payment_date || payment.created_at)}`,
+      `Method: ${payment.payment_method || '—'}`,
+      `Reference: ${payment.reference || '—'}`,
+      `Description: ${payment.description || payment.notes || '—'}`,
+      `Amount: ${fmt2(payment.amount, payment.currency)}`,
+      `Recorded by: ${payment.recorded_by || '—'}`,
+      `Deceased: ${deceased?.full_name || deceased?.name || 'Unknown'}`,
+      `Admission: ${dAdmNo || '—'}`,
+    ].join('\\n');
+    if (window.confirm(`Payment Details:\n\n${details}\n\nPress OK to confirm this payment is linked to the deceased record.`)) {
+      loadPayments();
+      if (onDataChanged) onDataChanged();
+    }
+  };
+
 
   // ── Derived ───────────────────────────────────────────────────────────────
   const chargeAmount = (c) => c.amount ?? c.charge_amount;
@@ -852,6 +869,42 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
         </div>
       </div>
 
+      {/* ═══ CHARGES STATS (always show first) ═══ */}
+      <div className="fx-stats fx-no-print">
+        <div className="fx-stat brass">
+          <div className="fx-stat-ico"><IcoReceipt w={16} sw={2} /></div>
+          <span className="fx-stat-label">Total billed</span>
+          <div className="fx-stat-val">{fmt0(billed, viewCur)}</div>
+          <span className="fx-stat-sub">
+            {shownCharges.length ? `${shownCharges.length} item${shownCharges.length === 1 ? '' : 's'} on the bill` : 'nothing billed'}
+          </span>
+        </div>
+        <div className="fx-stat blue">
+          <div className="fx-stat-ico"><IcoList w={16} sw={2} /></div>
+          <span className="fx-stat-label">Items on bill</span>
+          <div className="fx-stat-val">{shownCharges.length}</div>
+          <span className="fx-stat-sub">line items, numbered like the statement</span>
+        </div>
+        <div className="fx-stat amber">
+          <div className="fx-stat-ico"><IcoTrend w={16} sw={2} /></div>
+          <span className="fx-stat-label">Largest item</span>
+          <div className="fx-stat-val">{shownCharges.length ? fmt0(largest, viewCur) : '—'}</div>
+          <span className="fx-stat-sub">{biggestRow ? (biggestRow.charge_type || 'Charge') : 'no items yet'}</span>
+        </div>
+        <div className="fx-stat green">
+          <div className="fx-stat-ico"><IcoCard w={16} sw={2} /></div>
+          <span className="fx-stat-label">Total paid</span>
+          <div className="fx-stat-val">{fmt0(paid, viewCur)}</div>
+          <span className="fx-stat-sub">{shownPayments.length} payment{shownPayments.length === 1 ? '' : 's'} recorded</span>
+        </div>
+        <div className="fx-stat red">
+          <div className="fx-stat-ico"><IcoTrend w={16} sw={2} /></div>
+          <span className="fx-stat-label">Balance remaining</span>
+          <div className="fx-stat-val">{fmt0(Math.max(0, balance), viewCur)}</div>
+          <span className="fx-stat-sub">{balance > 0.004 ? 'Outstanding' : 'Settled'}</span>
+        </div>
+      </div>
+
       {/* ═══ TAB 1 · PAYMENTS ═══ */}
       <section className={'fx-panel' + (tab === 'payments' ? ' active' : '')} role="tabpanel">
         <div className="fx-card fx-panel-card">
@@ -875,13 +928,13 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
               <thead>
                 <tr>
                   <th>Date</th><th>Method</th><th>Insurance</th><th>Reference</th>
-                  <th>Description</th><th>Amount</th><th>Recorded by</th>
+                  <th>Description</th><th>Amount</th><th>Recorded by</th><th className="fx-cell-actions"></th>
                 </tr>
               </thead>
               <tbody>
                 {shownPayments.length === 0 && (
                   <tr>
-                    <td colSpan={7}>
+                    <td colSpan={8}>
                       <div className="fx-empty">
                         <IcoCard w={22} style={{ margin: '0 auto 8px', opacity: .45 }} />
                         No payments recorded in {viewCur} yet.
@@ -890,7 +943,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
                   </tr>
                 )}
                 {shownPayments.map((p, i) => (
-                  <tr key={p.payment_id || p.id || i}>
+                  <tr key={p.payment_id || p.id || i} onClick={() => handlePaymentClick(p)}>
                     <td data-label="Date">{shortDate(p.payment_date || p.created_at)}</td>
                     <td data-label="Method">
                       <span className={'fx-pill ' + pillClass(p.payment_method)}>
@@ -909,6 +962,11 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
                     <td data-label="Recorded by">
                       <span className="fx-by" title={p.recorded_by || ''}>{p.recorded_by || '—'}</span>
                     </td>
+                    <td className="fx-cell-actions" data-label="">
+                      <button type="button" className="fx-icon-btn" onClick={(e) => { e.stopPropagation(); handlePaymentClick(p); }}>
+                        <IcoList w={14} />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -919,29 +977,6 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
 
       {/* ═══ TAB 2 · ITEMIZED CHARGES ═══ */}
       <section className={'fx-panel' + (tab === 'charges' ? ' active' : '')} role="tabpanel">
-        <div className="fx-stats">
-          <div className="fx-stat brass">
-            <div className="fx-stat-ico"><IcoReceipt w={16} sw={2} /></div>
-            <span className="fx-stat-label">Total billed</span>
-            <div className="fx-stat-val">{fmt0(statNow.billed, viewCur)}</div>
-            <span className="fx-stat-sub">
-              {shownCharges.length ? `${shownCharges.length} item${shownCharges.length === 1 ? '' : 's'} on the bill` : 'nothing billed'}
-            </span>
-          </div>
-          <div className="fx-stat blue">
-            <div className="fx-stat-ico"><IcoList w={16} sw={2} /></div>
-            <span className="fx-stat-label">Items on bill</span>
-            <div className="fx-stat-val">{Math.round(statNow.count)}</div>
-            <span className="fx-stat-sub">line items, numbered like the statement</span>
-          </div>
-          <div className="fx-stat amber">
-            <div className="fx-stat-ico"><IcoTrend w={16} sw={2} /></div>
-            <span className="fx-stat-label">Largest item</span>
-            <div className="fx-stat-val">{shownCharges.length ? fmt0(largest, viewCur) : '—'}</div>
-            <span className="fx-stat-sub">{biggestRow ? (biggestRow.charge_type || 'Charge') : 'no items yet'}</span>
-          </div>
-        </div>
-
         <div className="fx-card fx-panel-card">
           <div className="fx-panel-head">
             <div>

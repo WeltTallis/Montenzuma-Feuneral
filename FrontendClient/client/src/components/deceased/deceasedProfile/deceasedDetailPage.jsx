@@ -10,7 +10,7 @@ import apiClient from '../../../api/axios';
 import ScanDocumentModal from '../../scanner/ScanDocumentModal';
 import DeceasedProfileHeader from './DeceasedProfileHeader';
 import CourtOrderHoldModal from './CourtOrderHoldModal';
-import DeceasedSidebar from './DeceasedSidebar';
+import DeceasedBookingSidebar from './DeceasedBookingSidebar';
 import { showToast } from '../../../utils/toast';
 import { ToastContainer } from 'react-toastify';
 import env from '../../../utils/config/env';
@@ -268,9 +268,38 @@ const DeceasedDetailPage = () => {
   const [charges, setCharges] = useState([]);
   const [requests, setRequests] = useState([]);
   const [courtOrderHold, setCourtOrderHold] = useState(null);
+  const [profileBookings, setProfileBookings] = useState({
+    flowers: { status: 'loading', bookings: [] },
+    chapel: { status: 'loading', bookings: [] },
+    coffin: { status: 'loading', bookings: [] },
+  });
+  const [bookingRequest, setBookingRequest] = useState(null);
+  const bookingRequestId = useRef(0);
 
   const [showCourtOrderHoldModal, setShowCourtOrderHoldModal] = useState(false);
   const [showScanModal, setShowScanModal] = useState(false);
+
+  const requestProfileBooking = useCallback((service) => {
+    setActiveTab('bookings');
+    bookingRequestId.current += 1;
+    setBookingRequest({ id: bookingRequestId.current, service });
+  }, []);
+
+  const acknowledgeBookingRequest = useCallback((requestId) => {
+    setBookingRequest((current) => current?.id === requestId ? null : current);
+  }, []);
+
+  const updateProfileBookings = useCallback((summary) => {
+    setProfileBookings(summary);
+  }, []);
+
+  useEffect(() => {
+    setProfileBookings({
+      flowers: { status: 'loading', bookings: [] },
+      chapel: { status: 'loading', bookings: [] },
+      coffin: { status: 'loading', bookings: [] },
+    });
+  }, [deceasedId]);
 
   // Ref to track mounted state (avoids setState on unmount)
   const mounted = useRef(true);
@@ -714,7 +743,7 @@ const DeceasedDetailPage = () => {
               </TabPane>
 
               <TabPane $active={activeTab === 'release'}>
-                <ReleaseTab deceased={deceased} deceasedId={deceasedId} refreshVersion={refreshVersion} branchSlug={profileBranchSlug} />
+                <ReleaseTab deceased={deceased} deceasedId={deceasedId} refreshVersion={refreshVersion} branchSlug={profileBranchSlug} courtOrderHold={courtOrderHold} />
               </TabPane>
 
               <TabPane $active={activeTab === 'postmortem'}>
@@ -730,7 +759,13 @@ const DeceasedDetailPage = () => {
               </TabPane>
 
               <TabPane $active={activeTab === 'bookings'}>
-                <BookingsTab deceased={{ ...deceased, deceased_id: documentDeceasedId }} nextOfKin={nextOfKin} />
+                <BookingsTab
+                  deceased={{ ...deceased, deceased_id: documentDeceasedId }}
+                  nextOfKin={nextOfKin}
+                  bookingRequest={bookingRequest}
+                  onBookingRequestHandled={acknowledgeBookingRequest}
+                  onBookingSummaryChange={updateProfileBookings}
+                />
               </TabPane>
 
               <TabPane $active={activeTab === 'embalming_consent'}>
@@ -739,14 +774,11 @@ const DeceasedDetailPage = () => {
             </TabContent>
           </MainContent>
 
-          <DeceasedSidebar
+          <DeceasedBookingSidebar
             deceased={deceased}
-            postmortem={postmortem}
-            bodyStatus={deceased?.body_status || deceased?.status || 'In Morgue'}
-            totalCharges={totalCharges}
-            totalPaid={totalPaid}
-            balance={balance}
             age={deceased?.age}
+            bookings={profileBookings}
+            onBookingAction={requestProfileBooking}
           />
         </ProfileLayout>
 
@@ -763,6 +795,7 @@ const DeceasedDetailPage = () => {
           <CourtOrderHoldModal
             isOpen={showCourtOrderHoldModal}
             deceasedId={deceasedId}
+            deceased={deceased}
             branchSlug={profileBranchSlug}
             hold={courtOrderHold}
             onClose={() => setShowCourtOrderHoldModal(false)}

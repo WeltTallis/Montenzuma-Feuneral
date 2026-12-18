@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getTenantSlug, getAuthToken } from '../../../utils/globalAuth';
 import { todayKey } from '../../../utils/dates/parseDates';
 import styled, { keyframes } from 'styled-components';
@@ -9,6 +9,7 @@ import CoffinSelectionModal from '../../coffins/coffinselectModal';
 import apiClient from '../../../api/axios';
 import BookNewHearseModal from '../../hearse/BookNewHearseModal';
 import { getBranches as getCachedBranches } from '../../../utils/globalAuth';
+import FlowerBookingForm from '../../florists/FlowerBookingForm';
 
 
 const fadeIn = keyframes`from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); }`;
@@ -233,28 +234,6 @@ const DroppedItemFact = styled.div`
   em { color: #666; font-style: italic; }
 `;
 
-const ChapelTimeWrap = styled.div`position: relative;`;
-const ChapelTimeTrigger = styled.button`
-  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .6rem;
-  padding: 10px 12px; border: 1px solid ${p => p.$open ? '#0a0a0a' : '#e0e0e0'}; border-radius: 4px;
-  background: #fff; color: ${p => p.$selected ? '#1a1a1a' : '#999'}; font: inherit; text-align: left; cursor: pointer;
-  &:focus { outline: none; box-shadow: 0 0 0 3px rgba(10,10,10,.06); }
-`;
-const ChapelTimePicker = styled.div`
-  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 230px; padding: 14px;
-  border: 1px solid #dedede; border-radius: 8px; background: #fff; box-shadow: 0 10px 25px rgba(0,0,0,.12);
-`;
-const ChapelTimeValue = styled.div`
-  margin: 2px 0 12px; font-size: 1.35rem; font-weight: 800; color: #111;
-  span { margin-left: 4px; font-size: .8rem; color: #777; }
-`;
-const ChapelTimeControls = styled.div`display: grid; grid-template-columns: 1fr 1fr; gap: 8px;`;
-const ChapelTimeAction = styled.button`
-  margin-top: 12px; width: 100%; padding: 8px 10px; border: 1px solid ${p => p.$primary ? '#111' : '#e0e0e0'};
-  border-radius: 4px; background: ${p => p.$primary ? '#111' : '#fff'}; color: ${p => p.$primary ? '#fff' : '#333'};
-  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
-`;
-
 const HearseBookingTop = styled.div`
   display: flex; justify-content: space-between; align-items: flex-start;
   gap: 1rem; flex-wrap: wrap;
@@ -346,14 +325,26 @@ const BtnGroup = styled.div`
 // Modal Components
 const ModalOverlay = styled.div`
   display: ${p => p.$open ? 'flex' : 'none'}; position: fixed; inset: 0;
-  background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 200;
-  align-items: center; justify-content: center; padding: 20px; animation: ${fadeIn} 0.2s ease;
+  background: ${p => p.$drawer ? 'rgba(24, 27, 31, 0.38)' : 'rgba(0,0,0,0.6)'};
+  backdrop-filter: blur(4px); z-index: 200;
+  align-items: center; justify-content: ${p => p.$drawer ? 'flex-end' : 'center'};
+  padding: ${p => p.$drawer ? '0' : '20px'}; animation: ${fadeIn} 0.2s ease;
 `;
 
 const ModalBox = styled.div`
-  background: #ffffff; border-radius: 8px; width: 100%; max-width: 500px;
-  max-height: 85vh; overflow-y: auto; animation: ${slideUp} 0.25s ease;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  background: ${p => p.$drawer ? '#f8f6f1' : '#ffffff'};
+  border-radius: ${p => p.$drawer ? '0' : '8px'};
+  width: 100%; max-width: ${p => p.$drawer ? '620px' : '500px'};
+  height: ${p => p.$drawer ? '100dvh' : 'auto'};
+  max-height: ${p => p.$drawer ? '100dvh' : '85vh'};
+  overflow-y: auto; animation: ${p => p.$drawer ? 'chapelDrawerIn .28s ease' : `${slideUp} 0.25s ease`};
+  box-shadow: ${p => p.$drawer ? '-18px 0 48px rgba(0,0,0,.14)' : '0 10px 30px rgba(0,0,0,0.1)'};
+  @keyframes chapelDrawerIn { from { transform: translateX(32px); opacity: .7; } to { transform: translateX(0); opacity: 1; } }
+  ${p => p.$drawer && `
+    @media (max-width: 620px) { max-width: 100%; }
+    label { color: #77736d; font-size: 10px; letter-spacing: .12em; }
+    input, select, textarea { background: #fff; border: 0; border-bottom: 1px dotted #29415e; border-radius: 0; }
+  `}
 `;
 
 const ModalHead = styled.div`
@@ -397,6 +388,54 @@ const FormRow = styled.div`
   @media (max-width: 768px) { grid-template-columns: 1fr; }
 `;
 
+const FlowerFormBackdrop = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(26, 22, 21, 0.38);
+`;
+
+const ChapelSectionDivider = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 12px;
+  color: #788493;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  &::after { content: ''; height: 1px; flex: 1; background: #d7dce2; }
+`;
+
+const ChapelExtensionRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 16px 0;
+  padding: 14px 0;
+  border-top: 1px solid #ece9e2;
+  border-bottom: 1px solid #ece9e2;
+  color: #343c45;
+  font-size: 13px;
+  small { display: block; margin-top: 3px; color: #8b7a68; font-size: 11px; }
+  input { width: 18px; height: 18px; accent-color: #9d1f50; }
+`;
+
+const ChapelMessagePreview = styled.div`
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #e8e4de;
+  background: #faf9f7;
+  color: #49443f;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  .preview-label { margin-bottom: 8px; color: #6b7280; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .preview-note { margin-top: 10px; color: #8b7a68; font-size: 10px; }
+`;
+
 // Toast
 const ToastContainer = styled.div`
   position: fixed; top: 16px; right: 16px; z-index: 300; display: flex; flex-direction: column; gap: 8px;
@@ -423,21 +462,45 @@ const CAT_ICONS = {
   jewelry: 'fa-gem', personal: 'fa-suitcase'
 };
 
-const BookingsTab = ({ deceased, nextOfKin }) => {
+const emptyFlowerBooking = {
+  arrangement_type: '', flower_designs: '', initials: '', coffin_type: '',
+  color_preference: '', any_color: true, ribbon_message: '', size: '', quantity: 1,
+  funeral_date: '', service_time: '', route: '', vehicle_plate: '', contact_name: '',
+  remarks: '', deceased_name: '', phone: '', branch: '', date: todayKey(),
+  time: '10:00', priority: 'Normal', sample_uploads: [],
+};
+
+const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHandled, onBookingSummaryChange }) => {
   const d = deceased || {};
+  const deceasedRecordId = d.deceased_id || d.deceasedId || d.id;
+  const currentDeceasedId = useRef(deceasedRecordId);
+  currentDeceasedId.current = deceasedRecordId;
   const [activeTab, setActiveTab] = useState('chapel');
   const [flowerBookings, setFlowerBookings] = useState([]);
+  const [flowerLoading, setFlowerLoading] = useState(true);
+  const [flowerError, setFlowerError] = useState('');
+  const [flowerFormOpen, setFlowerFormOpen] = useState(false);
+  const [flowerSaving, setFlowerSaving] = useState(false);
+  const [newFlowerBooking, setNewFlowerBooking] = useState(() => ({
+    ...emptyFlowerBooking,
+    deceased_name: d.full_name || d.name || '',
+    contact_name: nextOfKin?.full_name || nextOfKin?.name || d.contact_person || '',
+    phone: nextOfKin?.contact || nextOfKin?.phone || nextOfKin?.phone_number || '',
+    email: nextOfKin?.email || nextOfKin?.email_address || '',
+  }));
   const [hearseBookings, setHearseBookings] = useState([]);
   const [chapelBookings, setChapelBookings] = useState([]);
   const [chapelLoading, setChapelLoading] = useState(true);
   const [chapelError, setChapelError] = useState('');
   const [chapelSaving, setChapelSaving] = useState(false);
   const [editingChapel, setEditingChapel] = useState(null);
-  const [chapelTimePicker, setChapelTimePicker] = useState(null);
-  const [chapelTimeDraft, setChapelTimeDraft] = useState({ hour: '9', minute: '00', period: 'AM' });
-  const emptyChapelForm = { session_title: '', audience: 'public', booking_date: '', start_time: '', end_time: '', location: '', chapel_name: '', officiant: '', expected_attendees: '', attendee_limit: '', status: 'scheduled', notes: '' };
+  const emptyChapelForm = {
+    session_title: 'Chapel booking', audience: 'public', booking_date: '', start_time: '', end_time: '',
+    location: '', chapel_name: 'Main Chapel', officiant: '', expected_attendees: '', attendee_limit: '',
+    next_of_kin_name: '', next_of_kin_relationship: '', next_of_kin_phone: '', next_of_kin_email: '',
+    extension_enabled: false, status: 'scheduled', notes: '',
+  };
   const [chapelForm, setChapelForm] = useState(emptyChapelForm);
-  const [loading, setLoading] = useState(true);
   const [specialRequests, setSpecialRequests] = useState('');
   const [clothingItems, setClothingItems] = useState([]);
   const [toasts, setToasts] = useState([]);
@@ -456,12 +519,15 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       assigned_date: assignment.assigned_date || assignment.assignment_date || null,
     };
   });
+  const [coffinLoading, setCoffinLoading] = useState(true);
+  const [coffinError, setCoffinError] = useState('');
   const [hearseModalOpen, setHearseModalOpen] = useState(false);
   const [editingHearseBooking, setEditingHearseBooking] = useState(null);
   const [hearseModalLoading, setHearseModalLoading] = useState(false);
   const [hearseModalError, setHearseModalError] = useState('');
   const [hearseFleet, setHearseFleet] = useState([]);
   const [hearseBranches, setHearseBranches] = useState([]);
+  const bookingActionHandlers = useRef({});
 
   // Clothing form state
   const [clothForm, setClothForm] = useState({
@@ -486,21 +552,138 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
   }, []);
 
   const fetchFlowerBookings = async () => {
-    setLoading(true);
+    const requestDeceasedId = deceasedRecordId;
+    setFlowerLoading(true);
+    setFlowerError('');
     try {
       const slug = getTenantSlug();
       const headers = { 'x-tenant-slug': slug };
-      const res = await axios.get(`/api/v1/restpoint/florist/bookings`, {
+      const deceasedName = d.full_name || d.name || '';
+      if (!deceasedName) throw new Error('The deceased name is not available for matching flower bookings.');
+      const res = await axios.get('/api/v1/restpoint/florist/bookings', {
         headers,
-        params: { deceased_id: d.deceased_id || d.deceasedId || d.id, search: d.full_name || d.name || '' }
+        params: { deceased_id: requestDeceasedId, search: deceasedName, limit: 100 }
       });
-      if (res.data?.data) {
-        setFlowerBookings(Array.isArray(res.data.data) ? res.data.data : []);
-      }
-    } catch (e) {
+      if (String(currentDeceasedId.current || '') !== String(requestDeceasedId || '')) return;
+      const rows = Array.isArray(res.data?.data) ? res.data.data
+        : Array.isArray(res.data?.data?.bookings) ? res.data.data.bookings
+          : Array.isArray(res.data?.bookings) ? res.data.bookings : [];
+      const normalizedName = deceasedName.trim().toLocaleLowerCase();
+      setFlowerBookings(rows.filter((booking) =>
+        String(booking.deceased_name || '').trim().toLocaleLowerCase() === normalizedName
+      ));
+    } catch (error) {
+      if (String(currentDeceasedId.current || '') !== String(requestDeceasedId || '')) return;
       setFlowerBookings([]);
+      setFlowerError(errorText(error, 'Could not load flower bookings.'));
     } finally {
-      setLoading(false);
+      if (String(currentDeceasedId.current || '') === String(requestDeceasedId || '')) setFlowerLoading(false);
+    }
+  };
+
+  const openFlowerForm = () => {
+    setNewFlowerBooking({
+      ...emptyFlowerBooking,
+      deceased_name: d.full_name || d.name || '',
+      contact_name: nextOfKin?.full_name || nextOfKin?.name || d.contact_person || '',
+      phone: nextOfKin?.contact || nextOfKin?.phone || nextOfKin?.phone_number || d.phone_number || '',
+      email: nextOfKin?.email || nextOfKin?.email_address || '',
+      branch: displayText(d.branch_name || d.branch),
+    });
+    setFlowerFormOpen(true);
+  };
+
+  const submitFlowerBooking = async (event) => {
+    event.preventDefault();
+    if (flowerSaving) return;
+    const deceasedName = newFlowerBooking.deceased_name.trim();
+    const requestedItems = newFlowerBooking.arrangement_type
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    if (!deceasedName) {
+      showToast('error', 'Enter the deceased name before creating the flower booking.');
+      return;
+    }
+    if (!requestedItems.length) {
+      showToast('error', 'Enter at least one requested flower item.');
+      return;
+    }
+
+    setFlowerSaving(true);
+    try {
+      const clean = (value) => String(value || '').replace(/\|/g, '/').replace(/[[\]]/g, '').trim();
+      const colors = newFlowerBooking.any_color
+        ? []
+        : newFlowerBooking.color_preference.split(',').map((color) => color.trim()).filter(Boolean);
+      const quantity = Math.max(1, Number(newFlowerBooking.quantity) || 1);
+      const designs = newFlowerBooking.flower_designs.split(',').map((value) => value.trim()).filter(Boolean);
+      const notes = [
+        `[TYPES:${requestedItems.map(clean).join('|')}]`,
+        `[WHEN:${newFlowerBooking.date || todayKey()} ${newFlowerBooking.time || '10:00'}]`,
+        designs.length ? `[DESIGN:${designs.map(clean).join(', ')}]` : '',
+        newFlowerBooking.initials.trim() ? `[INITIALS:${clean(newFlowerBooking.initials)}]` : '',
+        newFlowerBooking.coffin_type.trim() ? `[COFFIN:${clean(newFlowerBooking.coffin_type)}]` : '',
+        newFlowerBooking.service_time ? `[SERVICE-TIME:${clean(newFlowerBooking.service_time)}]` : '',
+        newFlowerBooking.contact_name.trim() ? `[CONTACT:${clean(newFlowerBooking.contact_name)}]` : '',
+      ].filter(Boolean).join(' ');
+      const payload = {
+        arrangement_name: requestedItems.join(', '),
+        arrangement_type: requestedItems.join(', '),
+        flower_type: requestedItems.join(', '),
+        flower_description: designs.join(', '),
+        arrangements: requestedItems.map((name) => ({
+          arrangement_id: null,
+          name,
+          colors,
+          quantity,
+        })),
+        quantity: requestedItems.length * quantity,
+        deceased_name: deceasedName,
+        deceased_gender: d.sex || d.gender || null,
+        booked_by: newFlowerBooking.contact_name || nextOfKin?.full_name || nextOfKin?.name || 'System',
+        phone: newFlowerBooking.phone || undefined,
+        email: newFlowerBooking.email || undefined,
+        branch: newFlowerBooking.branch || undefined,
+        funeral_home: newFlowerBooking.branch || undefined,
+        date: newFlowerBooking.date || todayKey(),
+        time: newFlowerBooking.time || '10:00',
+        funeral_date: newFlowerBooking.funeral_date || null,
+        ribbon_color: colors[0] || null,
+        primary_color: colors[0] || (newFlowerBooking.any_color ? 'Any color (florist choice)' : null),
+        accent_color: colors.slice(1).join(', ') || null,
+        ribbon_message: newFlowerBooking.ribbon_message || null,
+        special_instructions: newFlowerBooking.remarks || null,
+        notes: notes || null,
+      };
+      const createResponse = await axios.post('/api/v1/restpoint/florist/bookings', payload, {
+        headers: { 'x-tenant-slug': getTenantSlug() },
+      });
+      setFlowerFormOpen(false);
+      await fetchFlowerBookings();
+      const saved = createResponse.data?.data;
+      const bookingId = saved?.id || saved?.booking_id;
+      const sampleFiles = newFlowerBooking.sample_uploads || [];
+      if (sampleFiles.length && bookingId) {
+        const formData = new FormData();
+        sampleFiles.forEach((file) => formData.append('images', file));
+        try {
+          await axios.post(`/api/v1/restpoint/florist/bookings/${encodeURIComponent(bookingId)}/samples`, formData, {
+            headers: { 'x-tenant-slug': getTenantSlug() },
+          });
+          showToast('success', 'Flower booking created with reference photos.');
+        } catch (error) {
+          showToast('error', `Flower booking was created, but the reference photos could not be saved: ${errorText(error, 'Upload failed.')}`);
+        }
+      } else if (sampleFiles.length) {
+        showToast('error', 'Flower booking was created, but its reference photos could not be linked.');
+      } else {
+        showToast('success', 'Flower booking created.');
+      }
+    } catch (error) {
+      showToast('error', errorText(error, 'Could not create the flower booking.'));
+    } finally {
+      setFlowerSaving(false);
     }
   };
 
@@ -590,14 +773,18 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
     }
   };
 
-  const deceasedRecordId = d.deceased_id || d.deceasedId || d.id;
   const fetchCoffinAssignment = async () => {
+    const requestDeceasedId = deceasedRecordId;
+    setCoffinLoading(true);
+    setCoffinError('');
     if (!deceasedRecordId) {
       setAssignedCoffin(null);
+      setCoffinLoading(false);
       return;
     }
     try {
       const res = await apiClient.get(`/coffins/assigned/${encodeURIComponent(deceasedRecordId)}`);
+      if (String(currentDeceasedId.current || '') !== String(requestDeceasedId || '')) return;
       const assignment = res.data?.assignment || res.data?.data?.assignment || res.data?.data || null;
       if (assignment) {
         setAssignedCoffin({
@@ -609,13 +796,19 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
           status: 'Assigned',
           assigned_date: assignment.assigned_date || null,
         });
+      } else {
+        setAssignedCoffin(null);
       }
     } catch (error) {
-      // Keep the profile available when an older deployment has not yet exposed this endpoint.
+      if (String(currentDeceasedId.current || '') !== String(requestDeceasedId || '')) return;
       console.warn('Could not load persisted coffin assignment:', error?.message || error);
+      setCoffinError(errorText(error, 'Could not load coffin assignment.'));
+    } finally {
+      if (String(currentDeceasedId.current || '') === String(requestDeceasedId || '')) setCoffinLoading(false);
     }
   };
   const fetchChapelBookings = async () => {
+    const requestDeceasedId = deceasedRecordId;
     if (!deceasedRecordId) {
       setChapelBookings([]);
       setChapelLoading(false);
@@ -625,13 +818,15 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
     setChapelError('');
     try {
       const res = await apiClient.get(`/deceased/${encodeURIComponent(deceasedRecordId)}/viewing-bookings`);
+      if (String(currentDeceasedId.current || '') !== String(requestDeceasedId || '')) return;
       const list = res.data?.data?.bookings || res.data?.data || res.data?.bookings || [];
       setChapelBookings(Array.isArray(list) ? list : []);
     } catch (error) {
+      if (String(currentDeceasedId.current || '') !== String(requestDeceasedId || '')) return;
       setChapelError(errorText(error, 'Could not load viewing bookings.'));
       setChapelBookings([]);
     } finally {
-      setChapelLoading(false);
+      if (String(currentDeceasedId.current || '') === String(requestDeceasedId || '')) setChapelLoading(false);
     }
   };
 
@@ -643,40 +838,59 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       booking_date: String(booking.booking_date || '').slice(0, 10), start_time: String(booking.start_time || '').slice(0, 5),
       end_time: String(booking.end_time || '').slice(0, 5), location: booking.location || '', chapel_name: booking.chapel_name || '',
       officiant: booking.officiant || '', expected_attendees: booking.expected_attendees ?? '', attendee_limit: booking.attendee_limit ?? '',
+      next_of_kin_name: booking.next_of_kin_name || '',
+      next_of_kin_relationship: booking.next_of_kin_relationship || '',
+      next_of_kin_phone: booking.next_of_kin_phone || '',
+      next_of_kin_email: booking.next_of_kin_email || '',
+      extension_enabled: booking.extension_enabled === true || Number(booking.extension_enabled) === 1,
       status: booking.status || 'scheduled', notes: booking.notes || '',
-    } : { ...emptyChapelForm });
+    } : {
+      ...emptyChapelForm,
+      booking_date: todayKey(),
+      next_of_kin_name: nextOfKin?.full_name || nextOfKin?.name || '',
+      next_of_kin_relationship: nextOfKin?.relationship || '',
+      next_of_kin_phone: nextOfKin?.contact || nextOfKin?.phone || nextOfKin?.phone_number || '',
+      next_of_kin_email: nextOfKin?.email || nextOfKin?.email_address || '',
+    });
     setModal('chapel');
   };
 
-  const openChapelTimePicker = (field) => {
-    const value = chapelForm[field] || '09:00';
-    const [rawHour, rawMinute] = value.slice(0, 5).split(':').map(Number);
-    setChapelTimeDraft({ hour: String(rawHour % 12 || 12), minute: String(rawMinute || 0).padStart(2, '0'), period: rawHour >= 12 ? 'PM' : 'AM' });
-    setChapelTimePicker(field);
-  };
+  bookingActionHandlers.current = { openChapelForm, openFlowerForm, onBookingRequestHandled };
+  useEffect(() => {
+    if (!bookingRequest) return;
+    const handlers = bookingActionHandlers.current;
+    if (bookingRequest.service === 'chapel') handlers.openChapelForm?.();
+    if (bookingRequest.service === 'coffin') setShowCoffinPicker(true);
+    if (bookingRequest.service === 'flowers') handlers.openFlowerForm?.();
+    handlers.onBookingRequestHandled?.(bookingRequest.id);
+  }, [bookingRequest]);
 
-  const confirmChapelTime = () => {
-    let hour = Number(chapelTimeDraft.hour) % 12;
-    if (chapelTimeDraft.period === 'PM') hour += 12;
-    setChapelForm((previous) => ({ ...previous, [chapelTimePicker]: `${String(hour).padStart(2, '0')}:${chapelTimeDraft.minute}` }));
-    setChapelTimePicker(null);
-  };
-
-  const formatChapelTime = (value) => {
-    if (!value) return '';
-    const [rawHour, rawMinute] = value.slice(0, 5).split(':').map(Number);
-    return `${rawHour % 12 || 12}:${String(rawMinute || 0).padStart(2, '0')} ${rawHour >= 12 ? 'PM' : 'AM'}`;
+  const chapelEndTime = (startTime, extension) => {
+    if (!/^\d{2}:\d{2}$/.test(startTime || '')) return '';
+    const [hour, minute] = startTime.split(':').map(Number);
+    const endMinutes = (hour * 60) + minute + (extension ? 180 : 60);
+    return `${String(Math.floor(endMinutes / 60) % 24).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}`;
   };
 
   const saveChapelBooking = async (event) => {
     event.preventDefault();
     if (!deceasedRecordId) return setChapelError('This deceased record has no ID, so a booking cannot be attached.');
+    const [startHour, startMinute] = (chapelForm.start_time || '').split(':').map(Number);
+    const durationMinutes = chapelForm.extension_enabled ? 180 : 60;
+    if (!Number.isFinite(startHour) || !Number.isFinite(startMinute) || (startHour * 60) + startMinute + durationMinutes >= 24 * 60) {
+      return setChapelError('Choose a start time that allows the booking to finish before midnight.');
+    }
     setChapelSaving(true);
     setChapelError('');
     try {
       const url = `/deceased/${encodeURIComponent(deceasedRecordId)}/viewing-bookings`;
-      if (editingChapel?.id) await apiClient.put(`${url}/${editingChapel.id}`, chapelForm);
-      else await apiClient.post(url, chapelForm);
+      const payload = {
+        ...chapelForm,
+        session_title: chapelForm.session_title || 'Chapel booking',
+        end_time: chapelEndTime(chapelForm.start_time, chapelForm.extension_enabled),
+      };
+      if (editingChapel?.id) await apiClient.put(`${url}/${editingChapel.id}`, payload);
+      else await apiClient.post(url, payload);
       setModal(null);
       await fetchChapelBookings();
       showToast('success', editingChapel ? 'Viewing booking updated' : 'Viewing booking saved');
@@ -774,10 +988,63 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
     return new Date(dt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
+  useEffect(() => {
+    onBookingSummaryChange?.({
+      flowers: {
+        status: flowerLoading ? 'loading' : flowerError ? 'error' : 'ready',
+        bookings: flowerBookings.filter((booking) => !['cancelled', 'canceled'].includes(String(booking.status || '').toLowerCase())),
+        error: flowerError,
+      },
+      chapel: {
+        status: chapelLoading ? 'loading' : chapelError ? 'error' : 'ready',
+        bookings: chapelBookings.filter((booking) => !['cancelled', 'canceled'].includes(String(booking.status || '').toLowerCase())),
+        error: chapelError,
+      },
+      coffin: {
+        status: coffinLoading ? 'loading' : coffinError ? 'error' : 'ready',
+        bookings: assignedCoffin ? [assignedCoffin] : [],
+        error: coffinError,
+      },
+    });
+  }, [
+    onBookingSummaryChange,
+    flowerBookings, flowerLoading, flowerError,
+    chapelBookings, chapelLoading, chapelError,
+    assignedCoffin, coffinLoading, coffinError,
+  ]);
+
+  const chapelMessagePreview = (() => {
+    if (!chapelForm.booking_date || !chapelForm.start_time || !chapelForm.next_of_kin_name || !chapelForm.next_of_kin_phone) {
+      return 'Add the date, time, next of kin name, and phone number to preview the message.';
+    }
+    const date = new Date(`${chapelForm.booking_date}T00:00:00`).toLocaleDateString('en-GB', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    });
+    const [hour, minute] = chapelForm.start_time.split(':').map(Number);
+    const time = `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`;
+    const extension = chapelForm.extension_enabled ? ' (including a 2-hour extension)' : '';
+    const relationship = chapelForm.next_of_kin_relationship ? ` (${chapelForm.next_of_kin_relationship})` : '';
+    return `Dear ${chapelForm.next_of_kin_name}${relationship},\n\nThe chapel has been booked for ${d.full_name || d.name || 'your loved one'} on ${date} at ${time}${extension}.\n\nPlease arrive 15 minutes early. Contact the chapel office if you need to reschedule.`;
+  })();
+
   const TOAST_ICONS = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
 
   return (
     <Wrapper>
+      {flowerFormOpen && (
+        <>
+          <FlowerFormBackdrop onClick={() => setFlowerFormOpen(false)} aria-hidden="true" />
+          <FlowerBookingForm
+            newBooking={newFlowerBooking}
+            setNewBooking={setNewFlowerBooking}
+            submitBooking={submitFlowerBooking}
+            placingOrder={flowerSaving}
+            editingBookingId={null}
+            evCountByDate={{}}
+            onClose={() => setFlowerFormOpen(false)}
+          />
+        </>
+      )}
       {/* Navigation Tabs */}
       <NavBar role="tablist">
         {TABS.map(tab => (
@@ -904,8 +1171,13 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
       <Section $active={activeTab === 'flowers'} role="tabpanel">
         <SectionTitle>Flower Bookings</SectionTitle>
         <SectionHead><span>{String(flowerBookings.length).padStart(2, '0')}</span> Flower orders linked to this deceased</SectionHead>
-        {loading ? (
+        {flowerLoading ? (
           <div style={{ padding: 20, textAlign: 'center', color: '#aaaaaa' }}>Loading flower bookings...</div>
+        ) : flowerError ? (
+          <ModuleCard $dashed>
+            <ModuleInfo><h4>Flower bookings unavailable</h4><p>{flowerError}</p></ModuleInfo>
+            <Btn $sm onClick={fetchFlowerBookings}>Retry</Btn>
+          </ModuleCard>
         ) : flowerBookings.length > 0 ? (
           flowerBookings.map((booking, i) => (
               <ModuleCard key={booking.id || i}>
@@ -1027,76 +1299,128 @@ const BookingsTab = ({ deceased, nextOfKin }) => {
 
       {/* ════ MODALS ════ */}
 
-      {/* Modal: Reschedule Chapel */}
-      <ModalOverlay $open={modal === 'chapel'} onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
-        <ModalBox role="dialog">
-          <ModalHead>
-            <h3>{editingChapel ? 'Edit viewing session' : 'Schedule chapel / viewing'}</h3>
-            <ModalClose onClick={closeModal}><i className="fas fa-times"></i></ModalClose>
+      {/* Chapel booking drawer */}
+      <ModalOverlay $open={modal === 'chapel'} $drawer onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
+        <ModalBox $drawer role="dialog" aria-modal="true" aria-labelledby="chapel-booking-title">
+          <ModalHead style={{ padding: '22px 28px', borderBottom: '1px solid #e8e4de', background: '#fff' }}>
+            <h3 id="chapel-booking-title" style={{ fontFamily: 'Georgia, serif', fontSize: 24, fontWeight: 500, color: '#342b2d' }}>
+              <i className="fas fa-church" style={{ color: '#8a1b46', marginRight: 10 }}></i>
+              Chapel <span style={{ color: '#9b9187', fontSize: 16 }}>· booking</span>
+            </h3>
+            <ModalClose aria-label="Close chapel booking" onClick={closeModal}><i className="fas fa-times"></i></ModalClose>
           </ModalHead>
           <form onSubmit={saveChapelBooking}>
-            <ModalBody>
-              <FormGroup>
-                <FormLabel>Session name</FormLabel>
-                <FormInput required value={chapelForm.session_title} onChange={(e) => setChapelForm((p) => ({ ...p, session_title: e.target.value }))} placeholder="e.g. Family viewing" />
-              </FormGroup>
+            <ModalBody style={{ padding: '22px 28px' }}>
               <FormRow>
                 <FormGroup>
-                  <FormLabel>Audience</FormLabel>
-                  <FormSelect value={chapelForm.audience} onChange={(e) => setChapelForm((p) => ({ ...p, audience: e.target.value }))}>
-                    <option value="private">Private / family</option><option value="public">Open to all</option>
-                  </FormSelect>
+                  <FormLabel>Date</FormLabel>
+                  <FormInput type="date" required value={chapelForm.booking_date} onChange={(e) => setChapelForm((p) => ({ ...p, booking_date: e.target.value }))} />
                 </FormGroup>
                 <FormGroup>
-                  <FormLabel>Status</FormLabel>
-                  <FormSelect value={chapelForm.status} onChange={(e) => setChapelForm((p) => ({ ...p, status: e.target.value }))}>
-                    <option value="scheduled">Scheduled</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option>
-                  </FormSelect>
+                  <FormLabel>Time</FormLabel>
+                  <FormInput type="time" required value={chapelForm.start_time} onChange={(e) => setChapelForm((p) => ({ ...p, start_time: e.target.value }))} />
+                </FormGroup>
+              </FormRow>
+
+              <ChapelSectionDivider>Family details</ChapelSectionDivider>
+              <FormRow>
+                <FormGroup>
+                  <FormLabel>Next of kin name</FormLabel>
+                  <FormInput required value={chapelForm.next_of_kin_name} onChange={(e) => setChapelForm((p) => ({ ...p, next_of_kin_name: e.target.value }))} placeholder="e.g. Mary Wanjiku" />
+                </FormGroup>
+                <FormGroup>
+                  <FormLabel>Relationship</FormLabel>
+                  <FormInput value={chapelForm.next_of_kin_relationship} onChange={(e) => setChapelForm((p) => ({ ...p, next_of_kin_relationship: e.target.value }))} placeholder="e.g. Daughter" />
                 </FormGroup>
               </FormRow>
               <FormRow>
-                <FormGroup><FormLabel>Date</FormLabel><FormInput type="date" required value={chapelForm.booking_date} onChange={(e) => setChapelForm((p) => ({ ...p, booking_date: e.target.value }))} /></FormGroup>
-                <FormGroup><FormLabel>Chapel / room</FormLabel><FormInput value={chapelForm.chapel_name} onChange={(e) => setChapelForm((p) => ({ ...p, chapel_name: e.target.value }))} placeholder="Main Chapel" /></FormGroup>
+                <FormGroup>
+                  <FormLabel>Phone number</FormLabel>
+                  <FormInput type="tel" required value={chapelForm.next_of_kin_phone} onChange={(e) => setChapelForm((p) => ({ ...p, next_of_kin_phone: e.target.value }))} placeholder="e.g. 0712 345 678" />
+                </FormGroup>
+                <FormGroup>
+                  <FormLabel>Email (optional)</FormLabel>
+                  <FormInput type="email" value={chapelForm.next_of_kin_email} onChange={(e) => setChapelForm((p) => ({ ...p, next_of_kin_email: e.target.value }))} placeholder="e.g. mary@example.com" />
+                </FormGroup>
               </FormRow>
-              <FormRow>
-                {['start_time', 'end_time'].map((field) => (
-                  <FormGroup key={field}>
-                    <FormLabel>{field === 'start_time' ? 'Start time' : 'End time'}</FormLabel>
-                    <ChapelTimeWrap>
-                      <ChapelTimeTrigger type="button" $open={chapelTimePicker === field} $selected={Boolean(chapelForm[field])} onClick={() => openChapelTimePicker(field)}>
-                        <span><i className="fas fa-clock" style={{ marginRight: 8 }}></i>{chapelForm[field] ? formatChapelTime(chapelForm[field]) : 'Select time'}</span>
-                        <i className="fas fa-chevron-right" style={{ fontSize: 11 }}></i>
-                      </ChapelTimeTrigger>
-                      {chapelTimePicker === field && (
-                        <ChapelTimePicker role="dialog" aria-label={`Select ${field === 'start_time' ? 'start' : 'end'} time`}>
-                          <DetailLabel>{field === 'start_time' ? 'Start time' : 'End time'}</DetailLabel>
-                          <ChapelTimeValue>{chapelTimeDraft.hour}:{chapelTimeDraft.minute}<span>{chapelTimeDraft.period}</span></ChapelTimeValue>
-                          <ChapelTimeControls>
-                            <FormSelect value={chapelTimeDraft.hour} onChange={(e) => setChapelTimeDraft((p) => ({ ...p, hour: e.target.value }))}>{Array.from({ length: 12 }, (_, i) => String(i + 1)).map((hour) => <option key={hour}>{hour}</option>)}</FormSelect>
-                            <FormSelect value={chapelTimeDraft.minute} onChange={(e) => setChapelTimeDraft((p) => ({ ...p, minute: e.target.value }))}>{Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0')).map((minute) => <option key={minute}>{minute}</option>)}</FormSelect>
-                          </ChapelTimeControls>
-                          <div style={{ display: 'flex', gap: 6 }}>{['AM', 'PM'].map((period) => <ChapelTimeAction key={period} type="button" $primary={chapelTimeDraft.period === period} onClick={() => setChapelTimeDraft((p) => ({ ...p, period }))}>{period}</ChapelTimeAction>)}</div>
-                          <ChapelTimeAction type="button" $primary onClick={confirmChapelTime}>Done</ChapelTimeAction>
-                        </ChapelTimePicker>
-                      )}
-                    </ChapelTimeWrap>
+
+              <ChapelExtensionRow>
+                <span>Need extra time?<small>2-hour extension</small></span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(chapelForm.extension_enabled)}
+                  onChange={(e) => setChapelForm((p) => ({ ...p, extension_enabled: e.target.checked }))}
+                  aria-label="Add a two-hour chapel extension"
+                />
+              </ChapelExtensionRow>
+              {chapelForm.extension_enabled && (
+                <p style={{ margin: '-6px 0 16px', color: '#8b7a68', fontSize: 12 }}>
+                  A 2-hour extension will be added to the standard 1-hour booking.
+                </p>
+              )}
+
+              <ChapelSectionDivider>Message to next of kin</ChapelSectionDivider>
+              <ChapelMessagePreview>
+                <div className="preview-label">Message preview · not sent automatically</div>
+                {chapelMessagePreview}
+                <div className="preview-note">
+                  Recipient: {chapelForm.next_of_kin_name || 'next of kin'}{chapelForm.next_of_kin_phone ? ` · ${chapelForm.next_of_kin_phone}` : ''}
+                </div>
+              </ChapelMessagePreview>
+
+              <details style={{ marginTop: 18 }}>
+                <summary style={{ cursor: 'pointer', color: '#29415e', fontSize: 12, fontWeight: 700 }}>Additional booking details</summary>
+                <div style={{ marginTop: 14 }}>
+                  <FormRow>
+                    <FormGroup>
+                      <FormLabel>Chapel / room</FormLabel>
+                      <FormInput value={chapelForm.chapel_name} onChange={(e) => setChapelForm((p) => ({ ...p, chapel_name: e.target.value }))} placeholder="Main Chapel" />
+                    </FormGroup>
+                    <FormGroup>
+                      <FormLabel>Viewing location</FormLabel>
+                      <FormInput value={chapelForm.location} onChange={(e) => setChapelForm((p) => ({ ...p, location: e.target.value }))} placeholder="Viewing Room A" />
+                    </FormGroup>
+                  </FormRow>
+                  <FormRow>
+                    <FormGroup>
+                      <FormLabel>Audience</FormLabel>
+                      <FormSelect value={chapelForm.audience} onChange={(e) => setChapelForm((p) => ({ ...p, audience: e.target.value }))}>
+                        <option value="private">Private / family</option><option value="public">Open to all</option>
+                      </FormSelect>
+                    </FormGroup>
+                    <FormGroup>
+                      <FormLabel>Officiant</FormLabel>
+                      <FormInput value={chapelForm.officiant} onChange={(e) => setChapelForm((p) => ({ ...p, officiant: e.target.value }))} />
+                    </FormGroup>
+                  </FormRow>
+                  <FormRow>
+                    <FormGroup><FormLabel>Expected attendees</FormLabel><FormInput type="number" min="0" value={chapelForm.expected_attendees} onChange={(e) => setChapelForm((p) => ({ ...p, expected_attendees: e.target.value }))} /></FormGroup>
+                    <FormGroup><FormLabel>Attendee limit</FormLabel><FormInput type="number" min="0" value={chapelForm.attendee_limit} onChange={(e) => setChapelForm((p) => ({ ...p, attendee_limit: e.target.value }))} /></FormGroup>
+                  </FormRow>
+                  <FormGroup style={{ marginBottom: 0 }}>
+                    <FormLabel>Notes</FormLabel>
+                    <TextArea style={{ minHeight: 70 }} value={chapelForm.notes} onChange={(e) => setChapelForm((p) => ({ ...p, notes: e.target.value }))} />
                   </FormGroup>
-                ))}
-              </FormRow>
-              <FormRow>
-                <FormGroup><FormLabel>Viewing location</FormLabel><FormInput value={chapelForm.location} onChange={(e) => setChapelForm((p) => ({ ...p, location: e.target.value }))} placeholder="Viewing Room A" /></FormGroup>
-                <FormGroup><FormLabel>Officiant</FormLabel><FormInput value={chapelForm.officiant} onChange={(e) => setChapelForm((p) => ({ ...p, officiant: e.target.value }))} /></FormGroup>
-              </FormRow>
-              <FormRow>
-                <FormGroup><FormLabel>Expected attendees</FormLabel><FormInput type="number" min="0" value={chapelForm.expected_attendees} onChange={(e) => setChapelForm((p) => ({ ...p, expected_attendees: e.target.value }))} /></FormGroup>
-                <FormGroup><FormLabel>Attendee limit (optional)</FormLabel><FormInput type="number" min="0" value={chapelForm.attendee_limit} onChange={(e) => setChapelForm((p) => ({ ...p, attendee_limit: e.target.value }))} /></FormGroup>
-              </FormRow>
-              <FormGroup style={{ marginBottom: 0 }}><FormLabel>Notes</FormLabel><TextArea style={{ minHeight: 70 }} value={chapelForm.notes} onChange={(e) => setChapelForm((p) => ({ ...p, notes: e.target.value }))} /></FormGroup>
+                </div>
+              </details>
               {chapelError && <FormError role="alert">{chapelError}</FormError>}
             </ModalBody>
-            <ModalFooter>
-              <Btn type="button" onClick={closeModal}>Cancel</Btn>
-              <Btn type="submit" $primary disabled={chapelSaving}><i className="fas fa-check"></i> {chapelSaving ? 'Saving…' : editingChapel ? 'Save changes' : 'Schedule session'}</Btn>
+            <ModalFooter style={{ padding: '14px 28px', borderTop: '1px solid #e8e4de', background: '#fff' }}>
+              <Btn type="button" onClick={() => {
+                setEditingChapel(null);
+                setChapelError('');
+                setChapelForm({
+                  ...emptyChapelForm,
+                  booking_date: todayKey(),
+                  next_of_kin_name: nextOfKin?.full_name || nextOfKin?.name || '',
+                  next_of_kin_relationship: nextOfKin?.relationship || '',
+                  next_of_kin_phone: nextOfKin?.contact || nextOfKin?.phone || nextOfKin?.phone_number || '',
+                  next_of_kin_email: nextOfKin?.email || nextOfKin?.email_address || '',
+                });
+              }}>Clear</Btn>
+              <Btn type="submit" $primary disabled={chapelSaving}>
+                <i className="fas fa-check"></i> {chapelSaving ? 'Saving…' : editingChapel ? 'Save changes' : 'Book chapel'}
+              </Btn>
             </ModalFooter>
           </form>
         </ModalBox>
