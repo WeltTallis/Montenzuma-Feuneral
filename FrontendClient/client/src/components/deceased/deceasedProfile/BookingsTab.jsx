@@ -44,35 +44,6 @@ const Wrapper = styled.div`
   position: relative;
 `;
 
-const NavBar = styled.div`
-  display: flex;
-  overflow-x: auto;
-  scrollbar-width: none;
-  border-bottom: 2px solid #f0f0f0;
-  margin-bottom: 2rem;
-  &::-webkit-scrollbar { display: none; }
-`;
-
-const NavTab = styled.button`
-  padding: 1rem 0;
-  margin-right: 2.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: ${p => p.$active ? '#0a0a0a' : '#888888'};
-  cursor: pointer;
-  border: none;
-  border-bottom: 2px solid ${p => p.$active ? '#0a0a0a' : 'transparent'};
-  margin-bottom: -2px;
-  background: none;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: inherit;
-  &:hover { color: #1a1a1a; }
-`;
-
 const Btn = styled.button`
   padding: 8px 16px; border-radius: 4px; font-weight: 600; font-size: 13px;
   cursor: pointer; border: 1px solid #e0e0e0; background: white; color: #1a1a1a;
@@ -87,8 +58,8 @@ const Btn = styled.button`
 `;
 
 const Section = styled.div`
-  display: ${p => p.$active ? 'block' : 'none'};
   animation: ${fadeIn} 0.3s ease;
+  & + & { margin-top: 36px; padding-top: 30px; border-top: 1px solid #ededed; }
 `;
 
 const SectionTitle = styled.h3`
@@ -332,7 +303,7 @@ const ModalOverlay = styled.div`
 `;
 
 const ModalBox = styled.div`
-  background: ${p => p.$drawer ? '#f8f6f1' : '#ffffff'};
+  background: #ffffff;
   border-radius: ${p => p.$drawer ? '0' : '8px'};
   width: 100%; max-width: ${p => p.$drawer ? '620px' : '500px'};
   height: ${p => p.$drawer ? '100dvh' : 'auto'};
@@ -448,15 +419,6 @@ const Toast = styled.div`
   animation: ${p => p.$out ? toastOut : toastIn} 0.25s ease forwards; font-weight: 500;
 `;
 
-const TABS = [
-  { key: 'chapel', label: 'Chapel / Viewing', icon: 'fa-church' },
-  { key: 'coffin', label: 'Coffin', icon: 'fa-box' },
-  { key: 'flowers', label: 'Flowers', icon: 'fa-seedling' },
-  { key: 'hearse', label: 'Hearse', icon: 'fa-car-side' },
-  { key: 'clothing', label: 'Clothing', icon: 'fa-shirt' },
-  { key: 'requests', label: 'Special Requests', icon: 'fa-clipboard-list' },
-];
-
 const CAT_ICONS = {
   clothing: 'fa-shirt', footwear: 'fa-shoe-prints', accessory: 'fa-bow-tie',
   jewelry: 'fa-gem', personal: 'fa-suitcase'
@@ -475,7 +437,6 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
   const deceasedRecordId = d.deceased_id || d.deceasedId || d.id;
   const currentDeceasedId = useRef(deceasedRecordId);
   currentDeceasedId.current = deceasedRecordId;
-  const [activeTab, setActiveTab] = useState('chapel');
   const [flowerBookings, setFlowerBookings] = useState([]);
   const [flowerLoading, setFlowerLoading] = useState(true);
   const [flowerError, setFlowerError] = useState('');
@@ -489,8 +450,6 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
     email: nextOfKin?.email || nextOfKin?.email_address || '',
   }));
   const [hearseBookings, setHearseBookings] = useState([]);
-  const [hearseLoading, setHearseLoading] = useState(true);
-  const [hearseError, setHearseError] = useState('');
   const [chapelBookings, setChapelBookings] = useState([]);
   const [chapelLoading, setChapelLoading] = useState(true);
   const [chapelError, setChapelError] = useState('');
@@ -691,23 +650,13 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
 
   const fetchHearseBookings = async () => {
     const deceasedId = d.deceased_id || d.deceasedId || d.id;
-    if (!deceasedId) {
-      setHearseBookings([]);
-      setHearseError('');
-      setHearseLoading(false);
-      return;
-    }
-    setHearseLoading(true);
-    setHearseError('');
+    if (!deceasedId) return setHearseBookings([]);
     try {
       const res = await axios.get('/api/v1/restpoint/hearse-bookings', {
         headers: { 'x-tenant-slug': getTenantSlug() },
         params: { deceased_id: deceasedId },
       });
-      if (String(currentDeceasedId.current || '') !== String(deceasedId || '')) return;
-      const rows = Array.isArray(res.data?.bookings) ? res.data.bookings
-        : Array.isArray(res.data?.data?.bookings) ? res.data.data.bookings
-          : Array.isArray(res.data?.data) ? res.data.data : [];
+      const rows = res.data?.bookings || res.data?.data || [];
       // The profile must never display tenant-wide/fleet bookings. Keep only
       // rows explicitly attached to this deceased record, even if an older
       // backend deployment ignores the deceased_id query parameter.
@@ -715,12 +664,8 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
         ? rows.filter((booking) => String(booking.deceased_id ?? booking.deceasedId ?? '') === String(deceasedId))
         : [];
       setHearseBookings(relatedRows);
-    } catch (error) {
-      if (String(currentDeceasedId.current || '') !== String(deceasedId || '')) return;
-      setHearseError(errorText(error, 'Could not load hearse bookings.'));
+    } catch {
       setHearseBookings([]);
-    } finally {
-      if (String(currentDeceasedId.current || '') === String(deceasedId || '')) setHearseLoading(false);
     }
   };
 
@@ -871,14 +816,13 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
     setModal('chapel');
   };
 
-  bookingActionHandlers.current = { openChapelForm, openFlowerForm, openHearseBooking, onBookingRequestHandled };
+  bookingActionHandlers.current = { openChapelForm, openFlowerForm, onBookingRequestHandled };
   useEffect(() => {
     if (!bookingRequest) return;
     const handlers = bookingActionHandlers.current;
     if (bookingRequest.service === 'chapel') handlers.openChapelForm?.();
     if (bookingRequest.service === 'coffin') setShowCoffinPicker(true);
     if (bookingRequest.service === 'flowers') handlers.openFlowerForm?.();
-    if (bookingRequest.service === 'hearse') handlers.openHearseBooking?.();
     handlers.onBookingRequestHandled?.(bookingRequest.id);
   }, [bookingRequest]);
 
@@ -1022,18 +966,12 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
         bookings: assignedCoffin ? [assignedCoffin] : [],
         error: coffinError,
       },
-      hearse: {
-        status: hearseLoading ? 'loading' : hearseError ? 'error' : 'ready',
-        bookings: hearseBookings.filter((booking) => !['cancelled', 'canceled'].includes(String(booking.status || '').toLowerCase())),
-        error: hearseError,
-      },
     });
   }, [
     onBookingSummaryChange,
     flowerBookings, flowerLoading, flowerError,
     chapelBookings, chapelLoading, chapelError,
     assignedCoffin, coffinLoading, coffinError,
-    hearseBookings, hearseLoading, hearseError,
   ]);
 
   const chapelMessagePreview = (() => {
@@ -1068,23 +1006,8 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
           />
         </>
       )}
-      {/* Navigation Tabs */}
-      <NavBar role="tablist">
-        {TABS.map(tab => (
-          <NavTab
-            key={tab.key}
-            $active={activeTab === tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            role="tab"
-          >
-            <i className={`fas ${tab.icon}`} style={{ fontSize: 12 }}></i>
-            {tab.label}
-          </NavTab>
-        ))}
-      </NavBar>
-
       {/* ════ CHAPEL / BODY VIEWING ════ */}
-      <Section $active={activeTab === 'chapel'} role="tabpanel">
+      <Section>
         <SectionTitle>Body Viewing & Chapel Service</SectionTitle>
         {(() => {
           const primary = chapelBookings.find((booking) => !['cancelled', 'completed'].includes(String(booking.status || '').toLowerCase()));
@@ -1100,7 +1023,7 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
           </DetailItem>
           <DetailItem>
             <DetailLabel>Chapel</DetailLabel>
-            <DetailValue>{primary?.chapel_name || '—'}</DetailValue>
+            <DetailValue>{primary?.chapel_name || (primary?.chapel === true ? 'Yes' : primary?.chapel) || primary?.location || '—'}</DetailValue>
           </DetailItem>
           <DetailItem>
             <DetailLabel>Chapel Status</DetailLabel>
@@ -1154,7 +1077,7 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
       </Section>
 
       {/* ════ COFFIN ════ */}
-      <Section $active={activeTab === 'coffin'} role="tabpanel">
+      <Section>
         <SectionTitle>Coffin Booking</SectionTitle>
         <SectionHead><span>01</span> Assigned Coffin</SectionHead>
         <CoffinAssignmentCard>
@@ -1191,7 +1114,7 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
       </Section>
 
       {/* ════ FLOWERS ════ */}
-      <Section $active={activeTab === 'flowers'} role="tabpanel">
+      <Section>
         <SectionTitle>Flower Bookings</SectionTitle>
         <SectionHead><span>{String(flowerBookings.length).padStart(2, '0')}</span> Flower orders linked to this deceased</SectionHead>
         {flowerLoading ? (
@@ -1232,7 +1155,7 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
       </Section>
 
       {/* ════ HEARSE ════ */}
-      <Section $active={activeTab === 'hearse'} role="tabpanel">
+      <Section>
         <SectionTitle>Hearse Booking</SectionTitle>
         <SectionHead><span>{String(hearseBookings.length).padStart(2, '0')}</span> Hearse bookings linked to this deceased</SectionHead>
         <Btn $primary onClick={openHearseBooking} disabled={hearseModalLoading}>
@@ -1269,7 +1192,7 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
       </Section>
 
       {/* ════ CLOTHING ════ */}
-      <Section $active={activeTab === 'clothing'} role="tabpanel">
+      <Section>
         <SectionTitle>Clothing & Dropped Items</SectionTitle>
         <ClothingSummaryCard>
           <ClothingSummaryItem><DetailLabel>Total Items</DetailLabel><ClothingTotal>{clothingItems.length}</ClothingTotal></ClothingSummaryItem>
@@ -1308,7 +1231,7 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
       </Section>
 
       {/* ════ SPECIAL REQUESTS ════ */}
-      <Section $active={activeTab === 'requests'} role="tabpanel">
+      <Section>
         <SectionTitle>Special Requests</SectionTitle>
         <WarnBox>
           <p><strong>Note:</strong> Add any special requirements for the service, viewing arrangements, or specific requests here.</p>

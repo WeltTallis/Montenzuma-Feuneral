@@ -272,7 +272,6 @@ const DeceasedDetailPage = () => {
     flowers: { status: 'loading', bookings: [] },
     chapel: { status: 'loading', bookings: [] },
     coffin: { status: 'loading', bookings: [] },
-    hearse: { status: 'loading', bookings: [] },
   });
   const [bookingRequest, setBookingRequest] = useState(null);
   const bookingRequestId = useRef(0);
@@ -299,7 +298,6 @@ const DeceasedDetailPage = () => {
       flowers: { status: 'loading', bookings: [] },
       chapel: { status: 'loading', bookings: [] },
       coffin: { status: 'loading', bookings: [] },
-      hearse: { status: 'loading', bookings: [] },
     });
   }, [deceasedId]);
 
