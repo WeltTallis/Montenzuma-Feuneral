@@ -815,7 +815,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     setAddedIds((current) => ({ ...current, storage: true }));
     setSelected((current) => ({ ...current, storage: false }));
     setIsSubmittingCharges(true);
-    axios.post(`${env.FULL_API_URL}/charges/initialize-care`, {
+    axios.post(`${env.FULL_API_URL}/charges`, {
       deceased_id: deceasedId,
       charge_type: chargeType,
       amount,
@@ -823,23 +823,16 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
       description,
       service_date: todayKey(),
     }, { headers: headers() }).then((response) => {
-      if (!response.data?.success) {
+      if (!response.data?.success || !response.data?.data) {
         throw new Error(response.data?.message || 'Could not initialize the care charge');
       }
       const initializedCharge = response.data.data;
-      if (initializedCharge) {
-        setChargeList((current) => current.some((charge) => (
-          String(charge.charge_id ?? charge.id) === String(initializedCharge.charge_id ?? initializedCharge.id)
-        )) ? current : [initializedCharge, ...current]);
-        setAddedIds((current) => ({ ...current, storage: true }));
-      } else if (response.data?.skipped) {
-        setAddedIds((current) => ({ ...current, storage: false }));
-        showToast.error(response.data.message || 'The care charge was not added to the bill');
-      }
-      if (response.data?.created) {
-        showToast.success(`${careChargeSummary.isHourly ? 'Hourly' : 'Daily'} care charge added to the bill`);
-        onDataChanged?.();
-      }
+      setChargeList((current) => current.some((charge) => (
+        String(charge.charge_id ?? charge.id) === String(initializedCharge.charge_id ?? initializedCharge.id)
+      )) ? current : [initializedCharge, ...current]);
+      setAddedIds((current) => ({ ...current, storage: true }));
+      showToast.success(`${careChargeSummary.isHourly ? 'Hourly' : 'Daily'} care charge added to the bill`);
+      onDataChanged?.();
     }).catch((error) => {
       autoCareChargeFor.current = null;
       setAddedIds((current) => ({ ...current, storage: false }));
