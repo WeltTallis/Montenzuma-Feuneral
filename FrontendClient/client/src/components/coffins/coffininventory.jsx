@@ -807,6 +807,7 @@ const CoffinDashboard = () => {
   const selectedBookingCoffin = bookableCoffins.find(
     (coffin) => (coffin.coffin_id || coffin.id) == modal.data.coffin_id
   );
+  const customOrderSelected = modal.data.custom_order ?? !modal.data.coffin_id;
   // Mirrors `branchCoffins` above: a booking 
   const branchBookings = bookings.filter(
     (b) =>
@@ -3889,19 +3890,22 @@ const CoffinDashboard = () => {
               type="button"
               style={{
                 ...styles.bkCustomOrder,
-                ...(modal.data.custom_order ? styles.bkCustomOrderActive : {}),
+                ...(customOrderSelected ? styles.bkCustomOrderActive : {}),
               }}
-              aria-pressed={!!modal.data.custom_order}
+              aria-pressed={!!customOrderSelected}
               onClick={() =>
-                setModal((prev) => ({
-                  ...prev,
-                  data: {
-                    ...prev.data,
-                    custom_order: !prev.data.custom_order,
-                    coffin_id: '',
-                    size: '',
-                  },
-                }))
+                setModal((prev) => {
+                  const wasCustomOrder = prev.data.custom_order ?? !prev.data.coffin_id;
+                  return {
+                    ...prev,
+                    data: {
+                      ...prev.data,
+                      custom_order: !wasCustomOrder,
+                      coffin_id: '',
+                      size: wasCustomOrder ? prev.data.size : '',
+                    },
+                  };
+                })
               }
             >
               Custom Order
@@ -4005,42 +4009,40 @@ const CoffinDashboard = () => {
                 />
               </div>
 
-              {!modal.data.custom_order && (
-                <>
-                  <div>
-                    <label style={styles.fl}>Search available coffin types and colors</label>
-                    <input
-                      style={styles.fi}
-                      type="search"
-                      value={bookingSearch}
-                      onChange={(e) => setBookingSearch(e.target.value)}
-                      placeholder="Search by coffin name, type, color, or size"
-                    />
-                  </div>
+              <div>
+                <label style={styles.fl}>Search coffins by type, color, or size</label>
+                <input
+                  style={styles.fi}
+                  type="search"
+                  value={bookingSearch}
+                  onChange={(e) => setBookingSearch(e.target.value)}
+                  placeholder="Search coffin type, color, or size"
+                />
+              </div>
 
-                  <div>
-                    <label style={styles.fl}>Choose a coffin color variant (optional)</label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 10, marginTop: 7 }}>
+              <div>
+                <label style={styles.fl}>Choose a coffin color variant (optional)</label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(124px, 1fr))', gap: 7, marginTop: 7 }}>
                   <button
                     type="button"
-                    aria-pressed={!modal.data.coffin_id}
+                    aria-pressed={!!customOrderSelected}
                     onClick={() => setModal((prev) => ({
                       ...prev,
                       data: { ...prev.data, coffin_id: '', size: '', custom_order: true },
                     }))}
                     style={{
                       textAlign: 'left',
-                      padding: 12,
-                      borderRadius: 10,
-                      border: `1px solid ${!modal.data.coffin_id ? S.primary : S.border}`,
-                      background: !modal.data.coffin_id ? S.primaryLight : '#fff',
+                      padding: '8px 9px',
+                      borderRadius: 8,
+                      border: `1px solid ${customOrderSelected ? S.primary : S.border}`,
+                      background: customOrderSelected ? S.primaryLight : '#fff',
                       color: S.text,
                       cursor: 'pointer',
                       font: 'inherit',
                     }}
                   >
-                    <strong style={{ display: 'block', fontSize: 13 }}>Made to order</strong>
-                    <span style={{ color: S.textMuted, fontSize: 11 }}>No inventory variant selected</span>
+                    <strong style={{ display: 'block', fontSize: 11 }}>Custom order</strong>
+                    <span style={{ color: S.textMuted, fontSize: 10 }}>Made to order</span>
                   </button>
                   {filteredBookingCoffins.map((coffin) => {
                     const variantId = coffin.coffin_id || coffin.id;
@@ -4068,8 +4070,8 @@ const CoffinDashboard = () => {
                         }))}
                         style={{
                           textAlign: 'left',
-                          padding: 12,
-                          borderRadius: 10,
+                          padding: '8px 9px',
+                          borderRadius: 8,
                           border: `1px solid ${selected ? S.primary : S.border}`,
                           background: selected ? S.primaryLight : '#fff',
                           color: S.text,
@@ -4077,13 +4079,13 @@ const CoffinDashboard = () => {
                           font: 'inherit',
                         }}
                       >
-                        <strong style={{ display: 'block', fontSize: 13 }}>
+                        <strong style={{ display: 'block', fontSize: 11, lineHeight: 1.25 }}>
                           {[coffin.type || coffin.name, coffin.color].filter(Boolean).join(' · ')}
                         </strong>
-                        <span style={{ display: 'block', color: S.textMuted, fontSize: 11, marginTop: 4 }}>
+                        <span style={{ display: 'block', color: S.textMuted, fontSize: 10, marginTop: 3 }}>
                           {[coffin.size, `${stock} available`].filter(Boolean).join(' · ')}
                         </span>
-                        <span style={{ display: 'block', color: S.textMuted, fontSize: 11, marginTop: 2 }}>
+                        <span style={{ display: 'block', color: S.textMuted, fontSize: 10, marginTop: 2 }}>
                           {formatKES(coffin.price ?? coffin.exact_price)}
                         </span>
                       </button>
@@ -4091,13 +4093,11 @@ const CoffinDashboard = () => {
                   })}
                 </div>
                 {filteredBookingCoffins.length === 0 && (
-                  <div style={{ color: S.textMuted, fontSize: 12, marginTop: 8 }}>
-                    No matching inventory variants. Enter the coffin type and color below for a made-to-order booking.
+                  <div style={{ color: S.textMuted, fontSize: 11, marginTop: 7 }}>
+                    No matching coffins found. Select Custom Order to enter a made-to-order coffin below.
                   </div>
                 )}
-                  </div>
-                </>
-              )}
+              </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -4114,7 +4114,7 @@ const CoffinDashboard = () => {
                       const val = e.target.value;
                       setModal((prev) => ({
                         ...prev,
-                        data: { ...prev.data, coffin_name: val, coffin_id: '' },
+                        data: { ...prev.data, coffin_name: val, coffin_id: '', custom_order: true },
                       }));
                     }}
                     placeholder="e.g. Doom, Presidential"
@@ -4136,7 +4136,7 @@ const CoffinDashboard = () => {
                           onClick={() => {
                             setModal((prev) => ({
                               ...prev,
-                              data: { ...prev.data, coffin_name: tName, coffin_id: '' },
+                              data: { ...prev.data, coffin_name: tName, coffin_id: '', custom_order: true },
                             }));
                           }}
                           style={{
@@ -4171,7 +4171,7 @@ const CoffinDashboard = () => {
                         const val = e.target.value;
                         setModal((prev) => ({
                           ...prev,
-                          data: { ...prev.data, color: val, coffin_id: '' },
+                          data: { ...prev.data, color: val, coffin_id: '', custom_order: true },
                         }));
                       }}
                       placeholder="e.g. White, Black, Mahogany"
@@ -4215,7 +4215,7 @@ const CoffinDashboard = () => {
                               onClick={() => {
                                 setModal((prev) => ({
                                   ...prev,
-                                  data: { ...prev.data, color: cName, coffin_id: '' },
+                                  data: { ...prev.data, color: cName, coffin_id: '', custom_order: true },
                                 }));
                               }}
                               style={{
@@ -4293,6 +4293,7 @@ const CoffinDashboard = () => {
                             data: {
                               ...prev.data,
                               coffin_id: matchedVariant.coffin_id || matchedVariant.id,
+                              custom_order: false,
                               amount: matchedVariant.price ?? matchedVariant.exact_price ?? prev.data.amount,
                               size: matchedVariant.size || prev.data.size,
                             },
@@ -4384,87 +4385,97 @@ const CoffinDashboard = () => {
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <label style={styles.fl}>Quantity</label>
-                <input
-                  type="number"
-                  min="1"
-                  max={selectedBookingCoffin ? getCoffinStock(selectedBookingCoffin) : undefined}
-                  style={styles.fi}
-                  value={modal.data.quantity || 1}
-                  onChange={(e) =>
-                    setModal((prev) => ({
-                      ...prev,
-                      data: { ...prev.data, quantity: parseInt(e.target.value) || 1 },
-                    }))
-                  }
-                />
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <label style={styles.fl}>Paid</label>
-                <select
-                  style={styles.fs}
-                  value={modal.data.paid ? 'yes' : 'no'}
-                  onChange={(e) =>
-                    setModal((prev) => ({
-                      ...prev,
-                      data: { ...prev.data, paid: e.target.value === 'yes' },
-                    }))
-                  }
-                >
-                  <option value="no">No</option>
-                  <option value="yes">Yes</option>
-                </select>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <label style={styles.fl}>Amount</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  style={styles.fi}
-                  value={modal.data.amount || ''}
-                  onChange={(e) =>
-                    setModal((prev) => ({
-                      ...prev,
-                      data: { ...prev.data, amount: e.target.value },
-                    }))
-                  }
-                  placeholder="0.00"
-                />
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <label style={styles.fl}>Deposit</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  style={styles.fi}
-                  value={modal.data.deposit || ''}
-                  onChange={(e) =>
-                    setModal((prev) => ({
-                      ...prev,
-                      data: { ...prev.data, deposit: e.target.value },
-                    }))
-                  }
-                  placeholder="0.00"
-                />
-              </div>
-            </div>
-
             <div>
-              <label style={styles.fl}>Notes</label>
-              <textarea
-                style={{ ...styles.fi, minHeight: 80 }}
-                value={modal.data.notes || ''}
-                onChange={(e) =>
-                  setModal({ ...modal, data: { ...modal.data, notes: e.target.value } })
-                }
-              />
+              <div style={styles.bkSectionHead}>
+                <span>Payment &amp; notes</span>
+                <span style={styles.bkSectionRule} />
+              </div>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                gap: '8px 12px',
+                padding: 12,
+                border: `1px solid ${S.borderLight}`,
+                borderRadius: 10,
+                background: '#fafbfc',
+              }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  <label style={styles.fl}>Quantity</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max={selectedBookingCoffin ? getCoffinStock(selectedBookingCoffin) : undefined}
+                    style={{ ...styles.fi, padding: '8px 10px' }}
+                    value={modal.data.quantity || 1}
+                    onChange={(e) =>
+                      setModal((prev) => ({
+                        ...prev,
+                        data: { ...prev.data, quantity: parseInt(e.target.value) || 1 },
+                      }))
+                    }
+                  />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  <label style={styles.fl}>Paid</label>
+                  <select
+                    style={{ ...styles.fs, padding: '8px 10px' }}
+                    value={modal.data.paid ? 'yes' : 'no'}
+                    onChange={(e) =>
+                      setModal((prev) => ({
+                        ...prev,
+                        data: { ...prev.data, paid: e.target.value === 'yes' },
+                      }))
+                    }
+                  >
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                  </select>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  <label style={styles.fl}>Amount</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    style={{ ...styles.fi, padding: '8px 10px' }}
+                    value={modal.data.amount || ''}
+                    onChange={(e) =>
+                      setModal((prev) => ({
+                        ...prev,
+                        data: { ...prev.data, amount: e.target.value },
+                      }))
+                    }
+                    placeholder="0.00"
+                  />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  <label style={styles.fl}>Deposit</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    style={{ ...styles.fi, padding: '8px 10px' }}
+                    value={modal.data.deposit || ''}
+                    onChange={(e) =>
+                      setModal((prev) => ({
+                        ...prev,
+                        data: { ...prev.data, deposit: e.target.value },
+                      }))
+                    }
+                    placeholder="0.00"
+                  />
+                </div>
+                <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  <label style={styles.fl}>Notes</label>
+                  <textarea
+                    style={{ ...styles.fi, minHeight: 56, padding: '8px 10px', resize: 'vertical' }}
+                    value={modal.data.notes || ''}
+                    onChange={(e) =>
+                      setModal({ ...modal, data: { ...modal.data, notes: e.target.value } })
+                    }
+                  />
+                </div>
+              </div>
             </div>
           </div>
       <div style={styles.bkFooter}>
