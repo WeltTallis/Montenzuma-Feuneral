@@ -6,6 +6,8 @@ import { resolveTenantBranding } from '../../../utils/tenantResolver/tenantBrand
 import { useTenantStore } from '../../../modules/seo/useTenantStore';
 import env from '../../../utils/config/env';
 import axios from 'axios';
+import { QRCodeSVG } from 'qrcode.react';
+import DeceasedStkPushModal from '../DeceasedStkPushModal';
 
 // ── Icons ──────────────────────────────────────────────────────────────────
 const Ico = ({ d, w = 15, sw = 1.8, style }) => (
@@ -170,6 +172,12 @@ const FX_CSS = `
 .fx-stat-label{ font-family:var(--fx-mono); font-size:.6rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
 .fx-stat-val{ font-family:var(--fx-mono); font-size:1.35rem; font-weight:700; margin-top:4px; color:var(--ink); }
 .fx-stat-sub{ font-size:.72rem; color:var(--muted); margin-top:2px; }
+.fx-payment-actions{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.fx-payment-link-qr{ display:grid; justify-items:center; gap:12px; padding:16px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+.fx-payment-link-qr svg{ max-width:100%; height:auto; }
+.fx-payment-link-url{ display:flex; gap:8px; align-items:center; }
+.fx-payment-link-url .fx-input{ min-width:0; flex:1; font-size:.72rem; }
+.fx-payment-link-note{ margin:0; color:var(--muted); font-size:.76rem; text-align:center; }
 .fx-statement-wrap{ max-width:900px; margin:0 auto; }
 .fx-statement{ background:var(--white); position:relative; overflow:hidden; box-shadow:0 2px 18px rgba(21,23,26,.08); border:1px solid var(--line); }
 .fx-watermark{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-35deg); font-family:Georgia, 'Times New Roman', serif; font-weight:800; font-size:clamp(2.4rem,8vw,6rem); letter-spacing:.2em; text-transform:uppercase; white-space:nowrap; color:rgba(21,23,26,.022); pointer-events:none; z-index:0; }
@@ -374,6 +382,14 @@ const firstText = (...values) => {
 const sumBy = (rows, cur, get) => rows
   .filter((r) => (r.currency || 'KES') === cur)
   .reduce((s, r) => s + (parseFloat(get(r)) || 0), 0);
+const paymentCurrency = (payment) => /m[\s-]?pesa|mobile[\s_-]?money/i.test(String(payment?.payment_method || ''))
+  ? 'KES'
+  : String(payment?.currency || 'KES').toUpperCase();
+const sumPaymentsBy = (rows, cur) => rows
+  .filter((payment) => paymentCurrency(payment) === cur)
+  .reduce((total, payment) => total + (parseFloat(payment.amount) || 0), 0);
+const isReceivedPayment = (payment) =>
+  !['pending', 'failed', 'refunded'].includes(String(payment?.status || '').toLowerCase());
 
 const pillClass = (m) => {
   const k = String(m || '').toLowerCase();
@@ -569,6 +585,12 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   const [customQuoteInitialized, setCustomQuoteInitialized] = useState(false);
   const [viewCur, setViewCur] = useState('KES');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showStkPush, setShowStkPush] = useState(false);
+  const [showPaymentLinkModal, setShowPaymentLinkModal] = useState(false);
+  const [paymentLink, setPaymentLink] = useState('');
+  const [paymentLinkExpiresAt, setPaymentLinkExpiresAt] = useState('');
+  const [paymentLinkLoading, setPaymentLinkLoading] = useState(false);
+  const [paymentLinkError, setPaymentLinkError] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [deletingChargeId, setDeletingChargeId] = useState(null);
   const [isSubmittingCharges, setIsSubmittingCharges] = useState(false);
@@ -670,6 +692,65 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     } catch (error) { console.error('Error loading payments:', error); }
   }, [deceasedId, headers]);
   useEffect(() => { loadPayments(); }, [loadPayments, refreshVersion]);
+
+  const createPaymentLink = useCallback(async () => {
+    if (!deceasedId) return;
+    setPaymentLinkLoading(true);
+    setPaymentLinkError('');
+    setPaymentLink('');
+    try {
+      const response = await axios.post(
+        `${env.FULL_API_URL}/payments/${encodeURIComponent(deceasedId)}/payment-link`,
+        {},
+        { headers: headers() },
+      );
+      const result = response.data?.data;
+      if (!response.data?.success || !result?.token) {
+        throw new Error(response.data?.message || 'Could not create the payment link.');
+      }
+      setPaymentLink(result.token);
+      setPaymentLinkExpiresAt(result.expiresAt || '');
+    } catch (error) {
+      console.error('Error creating deceased payment link:', error);
+      setPaymentLinkError(error.response?.data?.message || error.message || 'Could not create the payment link.');
+    } finally {
+      setPaymentLinkLoading(false);
+    }
+  }, [deceasedId, headers]);
+
+  const paymentTenantSlug = String(branchSlug || getTenantSlug() || '').trim();
+  const paymentLinkUrl = paymentLink && paymentTenantSlug
+    ? `${window.location.origin}/${encodeURIComponent(paymentTenantSlug)}/pay/${paymentLink}`
+    : '';
+  const copyPaymentLink = async () => {
+    if (!paymentLinkUrl) return;
+    try {
+      await navigator.clipboard.writeText(paymentLinkUrl);
+      showToast.success('Payment link copied');
+    } catch (error) {
+      console.error('Could not copy payment link:', error);
+      showToast.error('Could not access the clipboard. Select and copy the link instead.');
+    }
+  };
+  const sharePaymentLink = async () => {
+    if (!paymentLinkUrl) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `M-Pesa payment for ${dName || 'funeral services'}`,
+          text: `Use this secure link to pay the outstanding balance for ${dName || 'this account'}.`,
+          url: paymentLinkUrl,
+        });
+      } catch (error) {
+        if (error?.name !== 'AbortError') {
+          console.error('Could not share payment link:', error);
+          showToast.error('Could not share the payment link.');
+        }
+      }
+      return;
+    }
+    await copyPaymentLink();
+  };
 
   const handleRecordPayment = async (e) => {
     e.preventDefault();
@@ -806,21 +887,28 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
 
   // Derived
   const chargeAmount = (c) => c.amount ?? c.charge_amount;
-  const shownPayments = useMemo(() => payments.filter((p) => (p.currency || 'KES') === viewCur), [payments, viewCur]);
+  const receivedPayments = useMemo(() => payments.filter(isReceivedPayment), [payments]);
+  const shownPayments = useMemo(() => payments.filter((p) => paymentCurrency(p) === viewCur), [payments, viewCur]);
   const shownCharges = useMemo(() => chargeList.filter((c) => (c.currency || 'KES') === viewCur), [chargeList, viewCur]);
   const billed = sumBy(chargeList, viewCur, chargeAmount);
+  const paidForCurrency = sumPaymentsBy(receivedPayments, viewCur);
+  const balanceDueForCurrency = Math.max(0, billed - paidForCurrency);
+  const settlementStatus = billed <= 0 ? 'No bill' : balanceDueForCurrency <= 0.004
+    ? 'Paid' : paidForCurrency > 0.004 ? 'Partially paid' : 'Unpaid';
+  const kesBalanceDue = Math.max(0, sumBy(chargeList, 'KES', chargeAmount) - sumPaymentsBy(receivedPayments, 'KES'));
+  const mpesaBalanceDue = Math.floor(kesBalanceDue);
   const largest = shownCharges.reduce((m, c) => Math.max(m, Number(chargeAmount(c)) || 0), 0);
   const biggestRow = shownCharges.find((c) => Number(chargeAmount(c)) === largest);
   const careCurrency = deceased?.charges?.currency || 'KES';
   const estimatedCareTotal = daysHeld * storageRate;
 
   const dues = CURRENCIES
-    .map((c) => ({ c, b: sumBy(chargeList, c, chargeAmount) - sumBy(payments, c, (p) => p.amount) }))
+    .map((c) => ({ c, b: sumBy(chargeList, c, chargeAmount) - sumPaymentsBy(receivedPayments, c) }))
     .filter((r) => r.b > 0.004);
 
   const rc = quotationMode === 'automatic' ? viewCur : receipt.currency;
   const rcItems = chargeList.filter((c) => (c.currency || 'KES') === rc);
-  const rcPays = payments.filter((p) => (p.currency || 'KES') === rc);
+  const rcPays = receivedPayments.filter((p) => paymentCurrency(p) === rc);
   const automaticQuoteLines = rcItems.map((charge, index) => ({
     id: charge.charge_id ?? charge.id ?? `charge-${index}`,
     name: charge.charge_type || 'Charge',
@@ -833,7 +921,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     (sum, line) => sum + (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0),
     0,
   );
-  const paid = sumBy(rcPays, rc, (p) => p.amount);
+  const paid = sumPaymentsBy(rcPays, rc);
   const adjust = Math.max(0, parseFloat(receipt.adjust) || 0);
   const total = Math.max(0, subtotal - adjust);
   const balance = total - paid;
@@ -944,6 +1032,16 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
             <div className="fx-stat-label">Largest item</div>
             <div className="fx-stat-val">{shownCharges.length ? fmt0(largest, viewCur) : '—'}</div>
             <div className="fx-stat-sub">{biggestRow ? (biggestRow.charge_type || 'Charge') : 'no items yet'}</div>
+          </div>
+          <div className="fx-stat">
+            <div className="fx-stat-label">Paid</div>
+            <div className="fx-stat-val">{fmt0(paidForCurrency, viewCur)}</div>
+            <div className="fx-stat-sub">confirmed payments received</div>
+          </div>
+          <div className="fx-stat">
+            <div className="fx-stat-label">Balance due</div>
+            <div className="fx-stat-val">{fmt0(balanceDueForCurrency, viewCur)}</div>
+            <div className="fx-stat-sub">{settlementStatus}</div>
           </div>
         </div>
 
@@ -1259,9 +1357,26 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
                 <h2 className="fx-card-title"><IcoCard w={15} sw={2} /> Payment History</h2>
                 <p className="fx-card-sub">Every payment received, with method and reference.</p>
               </div>
-              <button type="button" className="fx-btn fx-btn-ink" onClick={() => setShowPaymentModal(true)}>
-                <IcoPlus w={13} /> Record payment
-              </button>
+              <div className="fx-payment-actions">
+                {mpesaBalanceDue >= 1 && (
+                  <>
+                    <button type="button" className="fx-btn fx-btn-primary" onClick={() => setShowStkPush(true)}>
+                      Request M-Pesa · {fmt0(mpesaBalanceDue, 'KES')}
+                    </button>
+                    <button type="button" className="fx-btn fx-btn-ghost" onClick={() => {
+                      setPaymentLink('');
+                      setPaymentLinkError('');
+                      setShowPaymentLinkModal(true);
+                      createPaymentLink();
+                    }}>
+                      Share payment QR
+                    </button>
+                  </>
+                )}
+                <button type="button" className="fx-btn fx-btn-ink" onClick={() => setShowPaymentModal(true)}>
+                  <IcoPlus w={13} /> Record payment
+                </button>
+              </div>
             </div>
 
             <table className="fx-table">
@@ -1279,7 +1394,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
                     <td>{p.insurance_provider || '—'}</td>
                     <td className="fx-mono" style={{ fontSize: '.74rem' }}>{p.reference || '—'}</td>
                     <td>{p.description || p.notes || '—'}</td>
-                    <td className="amt">{fmt2(p.amount, p.currency)}</td>
+                    <td className="amt">{fmt2(p.amount, paymentCurrency(p))}</td>
                     <td style={{ fontSize: '.78rem', color: 'var(--muted)' }}>{p.recorded_by || '—'}</td>
                   </tr>
                 ))}
@@ -1303,8 +1418,8 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
             <form id="fx-pay-form" className="fx-drawer-body" onSubmit={handleRecordPayment} noValidate>
               <div className="fx-grid3">
                 <div className="fx-field"><label htmlFor="pDate">Date</label><input id="pDate" className="fx-input" type="date" required value={paymentForm.date} onChange={(e) => setPaymentForm((p) => ({ ...p, date: e.target.value }))} /></div>
-                <div className="fx-field"><label htmlFor="pCurrency">Currency</label><select id="pCurrency" className="fx-input" value={paymentForm.currency} onChange={(e) => setPaymentForm((p) => ({ ...p, currency: e.target.value }))}>{CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
-                <div className="fx-field"><label htmlFor="pMethod">Method</label><select id="pMethod" className="fx-input" value={paymentForm.payment_method} onChange={(e) => setPaymentForm((p) => ({ ...p, payment_method: e.target.value }))}><option>Cash</option><option>M-Pesa</option><option>Card</option><option>Bank Transfer</option><option>Insurance</option></select></div>
+                <div className="fx-field"><label htmlFor="pCurrency">Currency</label><select id="pCurrency" className="fx-input" value={paymentForm.payment_method === 'M-Pesa' ? 'KES' : paymentForm.currency} disabled={paymentForm.payment_method === 'M-Pesa'} onChange={(e) => setPaymentForm((p) => ({ ...p, currency: e.target.value }))}>{CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+                <div className="fx-field"><label htmlFor="pMethod">Method</label><select id="pMethod" className="fx-input" value={paymentForm.payment_method} onChange={(e) => setPaymentForm((p) => ({ ...p, payment_method: e.target.value, ...(e.target.value === 'M-Pesa' ? { currency: 'KES' } : {}) }))}><option>Cash</option><option>M-Pesa</option><option>Insurance</option></select></div>
               </div>
               {paymentForm.payment_method === 'Insurance' && (
                 <div className="fx-field"><label htmlFor="pIns">Name of insurance *</label><input id="pIns" className="fx-input" placeholder="e.g. CIC Insurance, Jubilee, Britam" value={paymentForm.insurance_provider} onChange={(e) => setPaymentForm((p) => ({ ...p, insurance_provider: e.target.value }))} required /></div>
@@ -1321,6 +1436,63 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
             </div>
           </div>
         </div>
+      )}
+      {showPaymentLinkModal && (
+        <div className="fx-drawer" onClick={() => setShowPaymentLinkModal(false)}>
+          <div className="fx-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="fx-payment-link-title" onClick={(e) => e.stopPropagation()}>
+            <div className="fx-drawer-head">
+              <div>
+                <h3 id="fx-payment-link-title"><IcoCard w={15} sw={2} /> Share M-Pesa payment</h3>
+                <p>Families can open this link or scan the QR to pay this deceased’s outstanding KES balance.</p>
+              </div>
+              <button type="button" className="fx-icon-btn" aria-label="Close" onClick={() => setShowPaymentLinkModal(false)}><IcoClose w={16} /></button>
+            </div>
+            <div className="fx-drawer-body">
+              {paymentLinkLoading && <p role="status">Creating a secure payment link…</p>}
+              {paymentLinkError && <p role="alert" style={{ color: 'var(--red)' }}>{paymentLinkError}</p>}
+              {paymentLinkUrl && (
+                <div className="fx-payment-link-qr">
+                  <QRCodeSVG value={paymentLinkUrl} size={200} level="M" aria-label="QR code for the deceased-specific payment page" />
+                  <p className="fx-payment-link-note">
+                    {dName || 'Deceased'} · Balance {fmt0(kesBalanceDue, 'KES')}
+                    {paymentLinkExpiresAt ? ` · Expires ${shortDate(paymentLinkExpiresAt)}` : ''}
+                  </p>
+                  <div className="fx-payment-link-url">
+                    <input className="fx-input" aria-label="Payment link" value={paymentLinkUrl} readOnly onFocus={(event) => event.target.select()} />
+                    <button type="button" className="fx-btn fx-btn-ghost" onClick={copyPaymentLink}>Copy</button>
+                  </div>
+                  <button type="button" className="fx-btn fx-btn-primary" onClick={sharePaymentLink}>Share link</button>
+                </div>
+              )}
+            </div>
+            <div className="fx-drawer-foot">
+              <button type="button" className="fx-btn fx-btn-ghost" onClick={() => setShowPaymentLinkModal(false)}>Close</button>
+              <button type="button" className="fx-btn fx-btn-primary" disabled={paymentLinkLoading} onClick={createPaymentLink}>
+                {paymentLinkLoading ? 'Creating…' : 'Create new link'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {showStkPush && (
+        <DeceasedStkPushModal
+          deceased={deceased}
+          nextOfKin={nextOfKin}
+          initialAmount={mpesaBalanceDue}
+          maxAmount={kesBalanceDue}
+          paymentRequestUrl={`/payments/${encodeURIComponent(deceasedId)}/stkpush`}
+          tenantSlug={paymentTenantSlug}
+          onPaymentReceived={() => {
+            loadPayments();
+            window.setTimeout(loadPayments, 1500);
+            if (onDataChanged) onDataChanged();
+          }}
+          onClose={() => {
+            setShowStkPush(false);
+            loadPayments();
+            if (onDataChanged) onDataChanged();
+          }}
+        />
       )}
     </div>
   );

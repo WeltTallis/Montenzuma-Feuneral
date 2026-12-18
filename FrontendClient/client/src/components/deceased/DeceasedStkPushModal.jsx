@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import api from '../../api/axios';
 import { getTenantSlug } from '../../utils/globalAuth';
@@ -19,7 +19,16 @@ const generalAccountReference = () => {
   return `GEN${stamp}`.slice(0, 12);
 };
 
-const DeceasedStkPushModal = ({ deceased, nextOfKin, onClose }) => {
+const DeceasedStkPushModal = ({
+  deceased,
+  nextOfKin,
+  initialAmount,
+  maxAmount,
+  paymentRequestUrl,
+  tenantSlug: providedTenantSlug,
+  onPaymentReceived,
+  onClose,
+}) => {
   // The deceased record is optional. When the modal is opened from a list
   // (no record handed in) the request is sent as a general payment request
   // that is not attached to any deceased account.
@@ -32,12 +41,16 @@ const DeceasedStkPushModal = ({ deceased, nextOfKin, onClose }) => {
     selectedDeceased?.phone_number || selectedDeceased?.tel_number || '';
   const [kinName, setKinName] = useState(initialKinName);
   const [phoneNumber, setPhoneNumber] = useState(initialPhone);
-  const [amount, setAmount] = useState('');
+  const defaultAmount = Number.isFinite(Number(initialAmount)) && Number(initialAmount) > 0
+    ? String(Math.floor(Number(initialAmount)))
+    : '';
+  const [amount, setAmount] = useState(defaultAmount);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [requestResult, setRequestResult] = useState(null);
   const [paymentState, setPaymentState] = useState('idle');
   const [pollCount, setPollCount] = useState(0);
+  const paymentNotified = useRef(false);
   const checkoutRequestId = requestResult?.CheckoutRequestID || requestResult?.checkoutRequestID || '';
 
   useEffect(() => {
@@ -83,6 +96,12 @@ const DeceasedStkPushModal = ({ deceased, nextOfKin, onClose }) => {
     };
   }, [checkoutRequestId, paymentState]);
 
+  useEffect(() => {
+    if (paymentState !== 'paid' || paymentNotified.current) return;
+    paymentNotified.current = true;
+    onPaymentReceived?.();
+  }, [onPaymentReceived, paymentState]);
+
   const submit = async event => {
     event.preventDefault();
     setError('');
@@ -92,9 +111,13 @@ const DeceasedStkPushModal = ({ deceased, nextOfKin, onClose }) => {
     if (!kinName.trim()) return setError('Enter the next-of-kin name.');
     if (!/^(?:\+?254|0)[17]\d{8}$/.test(cleanPhone)) return setError('Enter a valid Kenyan M-Pesa phone number, such as 0712 345 678.');
     if (!Number.isFinite(amountValue) || amountValue < 1) return setError('Enter a payment amount of at least KES 1.');
+    if (Number.isFinite(Number(maxAmount)) && amountValue > Number(maxAmount)) {
+      return setError(`Amount cannot exceed the current balance of KES ${Math.floor(Number(maxAmount)).toLocaleString('en-KE')}.`);
+    }
 
     setRequestResult(null);
     setPollCount(0);
+    paymentNotified.current = false;
     setPaymentState('starting');
     setBusy(true);
     try {
@@ -103,7 +126,7 @@ const DeceasedStkPushModal = ({ deceased, nextOfKin, onClose }) => {
       // account, so the backend is told to skip the deceased metadata.
       const accountReference = admissionNumber ? admissionNumber.slice(0, 12) : generalAccountReference();
       const transactionDesc = admissionNumber ? `Payment ${admissionNumber}`.slice(0, 30) : 'Payment request';
-      const response = await api.post('/mpesa/stkpush', {
+      const requestBody = {
         amount: String(Math.round(amountValue)),
         phoneNumber: cleanPhone.startsWith('+') ? cleanPhone.slice(1) : cleanPhone.startsWith('0') ? `254${cleanPhone.slice(1)}` : cleanPhone,
         accountReference,
@@ -111,8 +134,15 @@ const DeceasedStkPushModal = ({ deceased, nextOfKin, onClose }) => {
         deceasedId: deceasedId ? String(deceasedId) : '',
         admissionNumber: admissionNumber ? String(admissionNumber) : '',
         payerName: kinName.trim(),
-        tenantSlug: getTenantSlug() || localStorage.getItem('tenantSlug') || '',
-      });
+        tenantSlug: providedTenantSlug || getTenantSlug() || localStorage.getItem('tenantSlug') || '',
+      };
+      const response = await api.post(
+        paymentRequestUrl || '/mpesa/stkpush',
+        paymentRequestUrl
+          ? { amount: requestBody.amount, phoneNumber: requestBody.phoneNumber, payerName: requestBody.payerName }
+          : requestBody,
+        { headers: providedTenantSlug ? { 'x-tenant-slug': providedTenantSlug } : undefined },
+      );
       const result = response.data || {};
       if (result.ResponseCode && result.ResponseCode !== '0') {
         throw new Error(result.ResponseDescription || result.CustomerMessage || 'M-Pesa did not accept the STK request.');
@@ -135,10 +165,11 @@ const DeceasedStkPushModal = ({ deceased, nextOfKin, onClose }) => {
     setRequestResult(null);
     setPaymentState('idle');
     setPollCount(0);
+    paymentNotified.current = false;
     setPhoneNumber('');
-    setAmount('');
+    setAmount(defaultAmount);
     setBusy(false);
-  }, []);
+  }, [defaultAmount]);
 
   const displayPhone = phoneNumber || '—';
   const hasDeceased = Boolean(selectedDeceased);
@@ -282,7 +313,7 @@ const DeceasedStkPushModal = ({ deceased, nextOfKin, onClose }) => {
                   <span>Amount to pay</span>
                   <div className="deceased-stk-amount">
                     <span>KES</span>
-                    <input className="deceased-stk-input" type="number" min="1" step="1" inputMode="numeric" placeholder="0" value={amount} onChange={event => setAmount(event.target.value)} required />
+                    <input className="deceased-stk-input" type="number" min="1" max={Number.isFinite(Number(maxAmount)) ? Math.floor(Number(maxAmount)) : undefined} step="1" inputMode="numeric" placeholder="0" value={amount} onChange={event => setAmount(event.target.value)} required />
                   </div>
                 </label>
                 {error && <div className="deceased-stk-error" role="alert">{error}</div>}

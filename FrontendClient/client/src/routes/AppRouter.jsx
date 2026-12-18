@@ -123,6 +123,7 @@ const PayrollRouteRedirect = () => {
 
 
 const FinancialDetailsPage = lazy(() => import('../components/deceased/financialDetails/FinancialDetailsPage'));
+const PublicDeceasedPaymentPage = lazy(() => import('../components/deceased/payment/PublicDeceasedPaymentPage'));
 const DeceasedInfoSection = lazy(() => import('../components/deceased/deceasedProfile/deceasedInfoSection'));
 const PostmortemFormPage = lazy(() => import('../components/deceased/deceasedProfile/PostmortemFormPage'));
 const DeceasedDetails = lazy(() => import('../components/deceased/deceasedProfile/deceasedDetailPage'));
@@ -1101,6 +1102,7 @@ const AppRouter = () => (
       <Route path="/dashboard/*" element={<ProtectedRoute><DashboardRedirect /></ProtectedRoute>} />
 
       {/* Public Postmortem / release routes — slug-first URLs (/<slug>/...) */}
+      <Route path="/:slug/pay/:token" element={<PublicDeceasedPaymentPage />} />
       <Route path="/:slug/postmortem-qr" element={<PostmortemQRPage />} />
       <Route path="/:slug/postmortem-request" element={<PostmortemRequestForm />} />
       <Route path="/:slug/postmortem-verify" element={<PostmortemVerifyPage />} />

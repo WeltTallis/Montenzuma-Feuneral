@@ -23,6 +23,7 @@ import nextOfKinRoutes from './routes/nextOfKinRoutes';
 import deceasedRoutes from './routes/deceasedRoutes';
 import autopsyRoutes from './routes/autopsyRoutes';
 import chargesRoutes from './routes/chargesRoutes';
+import paymentLinkRoutes from './routes/paymentLinkRoutes';
 import hearseRoutes from './routes/hearseRoutes';
 import exportExelRoutes from './routes/exportExel';
 
@@ -256,6 +257,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
 
 
 
+app.use('/', paymentLinkRoutes);
 app.use('/', deceasedRoutes);
 app.use('/', exportExelRoutes);
 app.use('/', nextOfKinRoutes);

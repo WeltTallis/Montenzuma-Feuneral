@@ -625,17 +625,25 @@ export const recordConfirmedMpesaPayment = async (req: Request, res: Response): 
       return;
     }
 
+    const currencyColumn: any[] = await safeQuery(
+      `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payments' AND COLUMN_NAME = 'currency'`,
+      [],
+      String(tenantSlug),
+    );
+    const hasCurrencyColumn = currencyColumn.length > 0;
     const message = `M-Pesa payment confirmed for admission ${admissionNumber}${payerName ? ` by ${payerName}` : ''}`;
     const result: any = await safeQuery(
       `INSERT INTO payments
-        (deceased_id, transaction_id, phone_number, amount, payment_method, payment_date,
+        (deceased_id, transaction_id, phone_number, amount, payment_method, ${hasCurrencyColumn ? 'currency, ' : ''}payment_date,
          reference_number, receipt_number, status, message, notes, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'mobile_money', ?, ?, ?, 'completed', ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, 'mobile_money', ${hasCurrencyColumn ? '?, ' : ''}?, ?, ?, 'completed', ?, ?, ?, ?)`,
       [
         String(deceasedId),
         String(checkoutRequestId),
         phoneNumber || null,
         paymentAmount,
+        ...(hasCurrencyColumn ? ['KES'] : []),
         getKenyaTimeISO(),
         String(admissionNumber),
         String(receiptNumber),

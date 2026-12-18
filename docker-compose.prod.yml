@@ -286,6 +286,7 @@ services:
       GLOBAL_UPLOADS_DIR: /opt/storage/uploads
       SMS_SERVICE_URL: http://restpoint_sms_service:8080
       SOCKETIO_SERVICE_URL: http://restpoint_socketio_service:5000
+      MPESA_SERVICE_URL: http://restpoint_mpesa_service:4040
       DB_HOST: restpoint_mariadb
       DB_PORT: 3306
       DB_USER: restpoint_user
@@ -521,6 +522,7 @@ services:
         condition: service_healthy
     networks:
       - restpoint_network
+      - deceased_internal
 
   insurance-postgres:
     image: postgres:16-alpine

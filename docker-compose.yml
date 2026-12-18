@@ -263,6 +263,7 @@ services:
       GLOBAL_UPLOADS_DIR: /opt/storage/uploads
       SMS_SERVICE_URL: http://restpoint_sms_service:8080
       SOCKETIO_SERVICE_URL: http://restpoint_socketio_service:5000
+      MPESA_SERVICE_URL: http://restpoint_mpesa_service:4040
       DB_HOST: restpoint_mariadb
       DB_PORT: 3306
       DB_USER: restpoint_user
@@ -484,11 +485,14 @@ services:
       CALL_BACK_URL: https://restpoint.co.ke/api/v1/restpoint/mpesa/stkcallback
       INSURANCE_CALLBACK_URL: http://restpoint_insurance_service:5050/insurance/payments/callback
       INSURANCE_CALLBACK_SECRET: ${INSURANCE_CALLBACK_SECRET:-}
+      DECEASED_PAYMENT_CALLBACK_URL: http://restpoint_invoice_service:5000/api/v1/restpoint/invoices/payment-callback
+      DECEASED_PAYMENT_CALLBACK_SECRET: ${JWT_SECRET}
     depends_on:
       mpesa-postgres:
         condition: service_healthy
     networks:
       - restpoint_network
+      - deceased_internal
 
   insurance-postgres:
     image: postgres:16-alpine
