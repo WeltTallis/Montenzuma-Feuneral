@@ -135,6 +135,23 @@ const Btn = styled.button`
       border-color: #b91c1c;
     }
   `}
+  &:disabled { cursor: not-allowed; opacity: .7; }
+`;
+
+const CourtHoldBanner = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 24px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+  > i { flex: 0 0 auto; color: #dc2626; font-size: 18px; }
+  strong { display: block; font-size: 14px; font-weight: 800; }
+  span { display: block; margin-top: 3px; font-size: 12px; color: #b91c1c; }
 `;
 
 const ChecklistItem = styled.div`
@@ -295,7 +312,22 @@ const ReleaseTab = ({ deceased, deceasedId, refreshVersion = 0, branchSlug, cour
   return (
     <>
       {/* Status banner */}
-      {releaseData ? (
+      {isOnCourtOrderHold ? (
+        <CourtHoldBanner role="status" aria-live="polite">
+          <i className="fas fa-lock" aria-hidden="true"></i>
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <strong>ON HOLD · RELEASE BLOCKED BY COURT ORDER</strong>
+            <span>
+              {courtOrderHold?.courtOrderReference
+                ? `Court order reference: ${courtOrderHold.courtOrderReference}`
+                : 'This record cannot be released while the court-order hold is active.'}
+            </span>
+          </div>
+          <Btn $danger disabled title="Release is blocked by the active court-order hold">
+            <i className="fas fa-ban" style={{ fontSize: 12 }}></i> Release blocked
+          </Btn>
+        </CourtHoldBanner>
+      ) : releaseData ? (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
           padding: '12px 16px', marginBottom: 24, borderRadius: 8,
@@ -323,11 +355,9 @@ const ReleaseTab = ({ deceased, deceasedId, refreshVersion = 0, branchSlug, cour
         }}>
           <i className="fas fa-clock" style={{ color: C.gray, fontSize: 16 }}></i>
           <div style={{ flex: 1, minWidth: 200, fontSize: 13, color: C.gray }}>
-            {isLoading ? 'Refreshing release details…' : isOnCourtOrderHold
-              ? `ON HOLD · RELEASE BLOCKED BY COURT ORDER${courtOrderHold?.courtOrderReference ? ` · Ref: ${courtOrderHold.courtOrderReference}` : ''}`
-              : 'No body release has been recorded for this deceased yet.'}
+            {isLoading ? 'Refreshing release details…' : 'No body release has been recorded for this deceased yet.'}
           </div>
-          {!isLoading && !isOnCourtOrderHold && (
+          {!isLoading && (
             <Btn $primary onClick={handleFinalizeRelease}>
               <i className="fas fa-door-open" style={{ fontSize: 12 }}></i> Start Release
             </Btn>
