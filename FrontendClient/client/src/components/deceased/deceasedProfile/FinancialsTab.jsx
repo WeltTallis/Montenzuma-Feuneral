@@ -169,14 +169,6 @@ const FX_CSS = `
 .fx-waiver-title{ font-weight:700; color:var(--verdigris); font-size:.85rem; }
 .fx-waiver-desc{ font-size:.75rem; color:var(--muted); margin-top:3px; line-height:1.5; }
 
-.fx-totals{ margin-top:16px; margin-left:auto; width:100%; max-width:440px; border-top:2px solid var(--ink); }
-.fx-totals .row{ display:flex; justify-content:space-between; padding:8px 12px; font-size:.83rem; border-bottom:1px solid var(--line); color:var(--muted); }
-.fx-totals .row .amt{ font-family:var(--fx-mono); font-weight:600; color:var(--ink); }
-.fx-totals .grand{ border-bottom:none; border-top:1px solid var(--ink); font-size:.95rem; font-weight:800; color:var(--ink); padding-top:10px; margin-top:4px; }
-.fx-totals .grand .amt{ color:var(--maroon); }
-
-.fx-note{ margin-top:16px; padding:12px 14px; background:var(--bone); border-left:3px solid var(--brass); font-size:.75rem; color:var(--muted); line-height:1.6; }
-
 .fx-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-bottom:18px; }
 .fx-stat{ padding:14px 16px; border:1px solid var(--line); border-radius:6px; background:var(--white); }
 .fx-stat-label{ font-family:var(--fx-mono); font-size:.6rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
@@ -315,7 +307,7 @@ const FX_CSS = `
 @media print{
   @page{ size:A4 portrait; margin:12mm; }
   .fx-root{ background:#fff !important; padding:0 !important; }
-  .fx-no-print, .fx-topbar, .fx-drawer, .fx-stats, .fx-picker, .fx-waiver-banner, .fx-totals, .fx-note, .fx-section-head{ display:none !important; }
+  .fx-no-print, .fx-topbar, .fx-drawer, .fx-stats, .fx-picker, .fx-waiver-banner, .fx-section-head{ display:none !important; }
   .fx-panel{ display:none !important; }
   .fx-panel.fx-print-target.active{ display:block !important; }
   .fx-statement{ box-shadow:none !important; border:none !important; max-width:none !important; }
@@ -766,12 +758,6 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     if (c.type === 'custom') return true;
     return !addedIds[c.id];
   });
-  const pickerSubtotal = pickerLines
-    .filter((c) => !(c.waivedBy && waiveBundle))
-    .reduce((s, c) => s + lineAmount(c, daysHeld, tierChoice, reconstructionCustom, customAmount), 0);
-  const pickerWaived = pickerLines
-    .filter((c) => c.waivedBy && waiveBundle)
-    .reduce((s, c) => s + lineAmount(c, daysHeld, tierChoice, reconstructionCustom, customAmount), 0);
   const pickerCount = pickerLines.length;
 
   const payPanelRef = useRef(null);
@@ -956,21 +942,6 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
                   </div>
                 );
               })}
-            </div>
-
-            <div className="fx-totals">
-              <div className="row"><span>Selected charges</span><span className="amt">{pickerCount}</span></div>
-              <div className="row"><span>Subtotal</span><span className="amt">{fmt0(pickerSubtotal, viewCur)}</span></div>
-              <div className="row"><span>Waived</span><span className="amt">{pickerWaived > 0 ? '− ' + fmt0(pickerWaived, viewCur) : '—'}</span></div>
-              <div className="row grand"><span>Total Payable</span><span className="amt">{fmt0(pickerSubtotal, viewCur)}</span></div>
-            </div>
-
-            <div className="fx-note">
-              <strong>Notes.</strong> Tick only what applies to this case — nothing is added by default.
-              Once a charge is added to the bill it turns grey with an “Added” chip and cannot be ticked again.
-              The <em>Custom Charge</em> row can be used as many times as needed for one-off items.
-              If the coffin was purchased from us, tick the banner above to waive the embalming certificate,
-              booking / check-in and seal certificate.
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
