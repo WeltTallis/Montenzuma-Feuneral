@@ -1,5 +1,6 @@
 import { getKenyaTimeISO, getKenyaDate } from '../../../packages/shared-utils/dist/timestamps';
-import { safeTenantQuery, safeTenantExecute, resolveDatabase } from '../../../shared/dbConfig';
+import { getTenantDB, safeTenantQuery, safeTenantExecute, resolveDatabase } from '../../../shared/dbConfig';
+import { ensureCourtOrderHoldTable } from '../../../shared/courtOrderHold';
 import redisService from '../../../packages/shared-services/dist/redisService';
 import Logger from '../../../packages/shared-logger/src/index';
 import { Request, Response } from 'express';
@@ -720,7 +721,51 @@ export const updateDeceasedStatus = async (req: Request, res: Response): Promise
             WHERE ${whereField}
         `;
 
-        await safeTenantExecute(dbName, updateQuery, values);
+        if (String(canonicalBodyStatus || '').toLowerCase() === 'released') {
+            await ensureCourtOrderHoldTable(dbName);
+            const db = await getTenantDB(dbName);
+            const connection = await db.getConnection();
+            try {
+                await connection.beginTransaction();
+                const [deceasedRows] = await connection.execute(
+                    `SELECT deceased_id, admission_number FROM deceased WHERE ${whereField} = ? LIMIT 1 FOR UPDATE`,
+                    [whereValue]
+                );
+                const deceased = (deceasedRows as any[])[0];
+                if (!deceased) {
+                    await connection.rollback();
+                    return res.status(404).json({ success: false, message: 'Deceased record not found' });
+                }
+
+                const [activeHolds] = await connection.execute(
+                    `SELECT court_order_reference
+                     FROM deceased_court_order_holds
+                     WHERE is_on_hold = 1
+                       AND (deceased_id = ? OR UPPER(TRIM(admission_number)) = UPPER(TRIM(?)))
+                     LIMIT 1
+                     FOR UPDATE`,
+                    [deceased.deceased_id, deceased.admission_number]
+                );
+                if ((activeHolds as any[]).length > 0) {
+                    await connection.rollback();
+                    return res.status(409).json({
+                        success: false,
+                        code: 'COURT_ORDER_HOLD',
+                        message: 'Release is blocked: this deceased is on hold under a court order',
+                    });
+                }
+
+                await connection.execute(updateQuery, values);
+                await connection.commit();
+            } catch (error) {
+                await connection.rollback().catch(() => undefined);
+                throw error;
+            } finally {
+                connection.release();
+            }
+        } else {
+            await safeTenantExecute(dbName, updateQuery, values);
+        }
 
         try {
             await redisService.clearServiceCache('deceased-service', tenantSlug);

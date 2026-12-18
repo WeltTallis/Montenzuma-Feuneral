@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import Logger from '@montezuma/shared-logger';
 import { getTenantDB, resolveDatabase } from '../../../shared/dbConfig';
+import { ensureCourtOrderHoldTable } from '../../../shared/courtOrderHold';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -216,22 +217,26 @@ export const listDeceasedForReleaseController = async (
         message: 'No database configured for this tenant',
       });
     }
+    await ensureCourtOrderHoldTable(dbName);
     const db = await getTenantDB(dbName);
 
     let sql = `
-      SELECT * FROM deceased
-      WHERE (body_status IS NULL OR body_status NOT IN ('Released', 'Transferred'))
-        AND (is_deleted IS NULL OR is_deleted = FALSE)
+      SELECT d.* FROM deceased d
+      LEFT JOIN deceased_court_order_holds h
+        ON h.deceased_id = d.deceased_id AND h.is_on_hold = 1
+      WHERE (d.body_status IS NULL OR d.body_status NOT IN ('Released', 'Transferred'))
+        AND (d.is_deleted IS NULL OR d.is_deleted = FALSE)
+        AND h.deceased_id IS NULL
     `;
     const params: any[] = [];
 
     if (search && String(search).trim()) {
-      sql += ` AND (full_name LIKE ? OR admission_number LIKE ?)`;
+      sql += ` AND (d.full_name LIKE ? OR d.admission_number LIKE ?)`;
       const keyword = `%${String(search).trim()}%`;
       params.push(keyword, keyword);
     }
 
-    sql += ` ORDER BY created_at DESC LIMIT 500`;
+    sql += ` ORDER BY d.created_at DESC LIMIT 500`;
 
     const [rows] = await db.execute(sql, params);
     const list = rows as any[];

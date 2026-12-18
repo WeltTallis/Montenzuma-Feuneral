@@ -291,7 +291,7 @@ const Barcode = ({ value }) => {
 };
 
 // ─── Component ───
-const DeceasedProfileHeader = ({ deceased, onSaveHeight, onBack, onTabSwitch, onChargeSettingsClick, scheduleDispatch, onRefresh, refreshing = false, onScanClick }) => {
+const DeceasedProfileHeader = ({ deceased, onSaveHeight, onBack, onTabSwitch, onCourtOrderHoldClick, courtOrderHold, scheduleDispatch, onRefresh, refreshing = false, onScanClick }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const pathParams = useParams();
@@ -445,13 +445,17 @@ const DeceasedProfileHeader = ({ deceased, onSaveHeight, onBack, onTabSwitch, on
             Scanner
           </Btn>
 
-          {onChargeSettingsClick && (
-            <Btn $primary onClick={onChargeSettingsClick}>
+          {onCourtOrderHoldClick && (
+            <Btn
+              $primary={!courtOrderHold?.isOnHold}
+              $danger={courtOrderHold?.isOnHold}
+              onClick={onCourtOrderHoldClick}
+              title={courtOrderHold?.isOnHold ? 'View or lift the court-order hold' : 'Place this deceased on hold under a court order'}
+            >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M12 1v6m0 6v6m11-7h-6m-6 0H1m15.5-7.5L15 7m-6 6l-1.5 1.5M20.5 20.5L19 19m-10-10L7.5 7.5" />
+                <path d="M8 3h8v6H8zM6 9h12v12H6zM10 14h4M10 17h4" />
               </svg>
-              Charge Settings
+              {courtOrderHold?.isOnHold ? 'On Hold · Court Order' : 'Court Order / On Hold'}
             </Btn>
           )}
 

@@ -2,6 +2,7 @@
 import { getKenyaTimeISO } from '../../../packages/shared-utils/dist/timestamps'
 import { generateDatedCheckoutId } from '../utilities/generateCheckoutId';
 import { getTenantDB, resolveDatabase } from '../../../shared/dbConfig';
+import { ensureCourtOrderHoldTable } from '../../../shared/courtOrderHold';
 import Logger from '@montezuma/shared-logger';
 import { Request, Response, NextFunction } from 'express';
 import * as Zod from 'zod';
@@ -148,6 +149,62 @@ export const releaseBodyController = async (req: Request, res: Response, next: N
 
     // Validate request body
     const validatedData = releaseBodySchema.parse(req.body);
+    const admissionNumber = String(validatedData.admission_number || '').trim();
+    if (!admissionNumber) {
+      res.status(400).json({ success: false, message: 'Admission number is required to release a deceased' });
+      return;
+    }
+
+    const dbName = await resolveDatabase(tenantSlug);
+    if (!dbName) {
+      res.status(400).json({
+        success: false,
+        message: 'No database configured for this tenant'
+      });
+      return;
+    }
+    await ensureCourtOrderHoldTable(dbName);
+    const db = await getTenantDB(dbName);
+    releaseConnection = await db.getConnection();
+    await releaseConnection.beginTransaction();
+
+    const [deceasedRows] = await releaseConnection.execute(
+      `SELECT deceased_id, admission_number
+       FROM deceased
+       WHERE UPPER(TRIM(admission_number)) = UPPER(TRIM(?))
+       LIMIT 1
+       FOR UPDATE`,
+      [admissionNumber]
+    );
+    const deceased = (deceasedRows as any[])[0];
+    if (!deceased) {
+      await releaseConnection.rollback();
+      releaseConnection.release();
+      releaseConnection = null;
+      res.status(404).json({ success: false, message: 'Deceased record not found for this admission number' });
+      return;
+    }
+
+    const [activeHolds] = await releaseConnection.execute(
+      `SELECT court_order_reference
+       FROM deceased_court_order_holds
+       WHERE is_on_hold = 1
+         AND (deceased_id = ? OR UPPER(TRIM(admission_number)) = UPPER(TRIM(?)))
+       LIMIT 1
+       FOR UPDATE`,
+      [deceased.deceased_id, admissionNumber]
+    );
+    if ((activeHolds as any[]).length > 0) {
+      await releaseConnection.rollback();
+      releaseConnection.release();
+      releaseConnection = null;
+      res.status(409).json({
+        success: false,
+        code: 'COURT_ORDER_HOLD',
+        message: 'Release is blocked: this deceased is on hold under a court order',
+      });
+      return;
+    }
 
     // Generate release ID
     const releaseId = generateDatedCheckoutId();
@@ -221,15 +278,6 @@ export const releaseBodyController = async (req: Request, res: Response, next: N
     // resolveDatabase understands raw db names, main tenant slugs AND branch slugs
     // (e.g. `org-home-nairobi`), then getTenantDB pools the resolved database name.
     // NEVER pass the raw slug to getTenantDB — a branch slug is not a database name.
-    const dbName = await resolveDatabase(tenantSlug);
-    if (!dbName) {
-      res.status(400).json({
-        success: false,
-        message: 'No database configured for this tenant'
-      });
-      return;
-    }
-    const db = await getTenantDB(dbName);
     const query = `
       INSERT INTO body_releases (
         release_id, tenant_slug, admission_number, name_of_deceased,
@@ -268,8 +316,6 @@ export const releaseBodyController = async (req: Request, res: Response, next: N
       releaseData.created_at
     ];
 
-    releaseConnection = await db.getConnection();
-    await releaseConnection.beginTransaction();
     await releaseConnection.execute(query, params);
     Logger.info(`[RELEASE] Successfully created release: ${releaseId} in database: ${dbName}`);
 

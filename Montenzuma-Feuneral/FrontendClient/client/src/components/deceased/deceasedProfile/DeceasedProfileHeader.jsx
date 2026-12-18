@@ -291,7 +291,7 @@ const Barcode = ({ value }) => {
 };
 
 // ─── Component ───
-const DeceasedProfileHeader = ({ deceased, onSaveHeight, onBack, onTabSwitch, onChargeSettingsClick, scheduleDispatch, onRefresh, refreshing = false, onScanClick }) => {
+const DeceasedProfileHeader = ({ deceased, onSaveHeight, onBack, onTabSwitch, onChargeSettingsClick, scheduleDispatch, onRefresh, refreshing = false, onScanClick, onStkPushClick }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const pathParams = useParams();

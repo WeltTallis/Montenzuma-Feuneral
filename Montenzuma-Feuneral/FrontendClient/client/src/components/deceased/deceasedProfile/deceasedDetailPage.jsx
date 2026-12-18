@@ -268,6 +268,7 @@ const DeceasedDetailPage = () => {
 
   const [showChargeModal, setShowChargeModal] = useState(false);
   const [showScanModal, setShowScanModal] = useState(false);
+  const [showStkPush, setShowStkPush] = useState(false);
 
   // Ref to track mounted state (avoids setState on unmount)
   const mounted = useRef(true);
@@ -573,6 +574,12 @@ const DeceasedDetailPage = () => {
     }
   }, [deceasedId, fetchData, refreshing]);
 
+  const handleStkPush = useCallback(() => {
+    // Open the STK Push modal with the deceased data so the admission number
+    // is automatically included in the M-Pesa request.
+    setShowStkPush(true);
+  }, []);
+
   const saveDeceasedHeight = useCallback(async (heightCm) => {
     try {
       const response = await apiClient.put(
@@ -727,6 +734,14 @@ const DeceasedDetailPage = () => {
             deceasedName={deceased?.full_name || deceased?.name || ''}
             onClose={() => setShowScanModal(false)}
             onScanned={() => { setShowScanModal(false); fetchData(); }}
+          />
+        )}
+
+        {showStkPush && (
+          <DeceasedStkPushModal
+            deceased={deceased}
+            nextOfKin={nextOfKin}
+            onClose={() => setShowStkPush(false)}
           />
         )}
 

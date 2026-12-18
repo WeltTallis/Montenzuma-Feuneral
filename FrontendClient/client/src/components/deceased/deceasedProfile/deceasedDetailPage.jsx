@@ -9,7 +9,7 @@ import apiClient from '../../../api/axios';
 // Import your existing sub-components
 import ScanDocumentModal from '../../scanner/ScanDocumentModal';
 import DeceasedProfileHeader from './DeceasedProfileHeader';
-import ChargeSettingsModal from '../charges/ChargeSettingsModal';
+import CourtOrderHoldModal from './CourtOrderHoldModal';
 import DeceasedSidebar from './DeceasedSidebar';
 import { showToast } from '../../../utils/toast';
 import { ToastContainer } from 'react-toastify';
@@ -267,8 +267,9 @@ const DeceasedDetailPage = () => {
   const [payments, setPayments] = useState([]);
   const [charges, setCharges] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [courtOrderHold, setCourtOrderHold] = useState(null);
 
-  const [showChargeModal, setShowChargeModal] = useState(false);
+  const [showCourtOrderHoldModal, setShowCourtOrderHoldModal] = useState(false);
   const [showScanModal, setShowScanModal] = useState(false);
 
   // Ref to track mounted state (avoids setState on unmount)
@@ -314,6 +315,7 @@ const DeceasedDetailPage = () => {
         if (cached.charges) setCharges(cached.charges);
         if (cached.payments) setPayments(cached.payments);
         if (cached.requests) setRequests(cached.requests);
+        if (Object.prototype.hasOwnProperty.call(cached, 'courtOrderHold')) setCourtOrderHold(cached.courtOrderHold);
         setLoading(false);
         return true;
       }
@@ -348,10 +350,18 @@ const DeceasedDetailPage = () => {
         axios.get(`${BASE_URL}/charge-settings/${safeDeceasedId}`, { headers }).catch(() => null),
         axios.get(`${env.FULL_API_URL}/body-release/by-admission/${encodeURIComponent(deceasedId)}`, { headers }).catch(() => null),
         axios.get(`${env.FULL_API_URL}/postmortem-requests`, { headers, params: { deceased_id: deceasedId } }).catch(() => null),
+        axios.get(`${BASE_URL}/${safeDeceasedId}/court-order-hold`, { headers }),
       ]);
 
       if (!mounted.current) return;
-      const [decRes, pmRes, nokRes, docRes, billRes, csRes, relRes, pmReqRes] = results;
+      const [decRes, pmRes, nokRes, docRes, billRes, csRes, relRes, pmReqRes, holdRes] = results;
+      const holdStatus = holdRes.status === 'fulfilled' && holdRes.value?.data?.success
+        ? holdRes.value.data.data
+        : null;
+      if (!holdStatus) {
+        console.error('Unable to load court-order hold status:', holdRes.status === 'rejected' ? holdRes.reason : holdRes.value?.data?.message);
+      }
+      setCourtOrderHold(holdStatus);
       // 1) Process deceased core info
       let admissionNo = deceasedId;
       if (decRes.status === 'fulfilled' && decRes.value?.data?.data) {
@@ -495,6 +505,7 @@ const DeceasedDetailPage = () => {
         charges: billRes.status === 'fulfilled' ? (billRes.value?.data?.data?.charges || []) : [],
         payments: billRes.status === 'fulfilled' ? (billRes.value?.data?.data?.payments || []) : [],
         requests: pmReqRes.status === 'fulfilled' ? (pmReqRes.value?.data?.data || []) : [],
+        courtOrderHold: holdStatus,
       });
 
       // Bump the tab-level version after a forced profile fetch. ReleaseTab owns
@@ -679,7 +690,8 @@ const DeceasedDetailPage = () => {
             navigate(`/${profileBranchSlug}/all-deceased`);
           }}
           onTabSwitch={switchTab}
-          onChargeSettingsClick={() => setShowChargeModal(true)}
+          onCourtOrderHoldClick={() => setShowCourtOrderHoldModal(true)}
+          courtOrderHold={courtOrderHold}
           scheduleDispatch={scheduleDispatch}
           onRefresh={handleRefresh}
           refreshing={refreshing}
@@ -747,13 +759,17 @@ const DeceasedDetailPage = () => {
           />
         )}
 
-        {showChargeModal && (
-          <ChargeSettingsModal
-            isOpen={showChargeModal}
-            onClose={() => setShowChargeModal(false)}
+        {showCourtOrderHoldModal && (
+          <CourtOrderHoldModal
+            isOpen={showCourtOrderHoldModal}
             deceasedId={deceasedId}
-            deceasedData={deceased}
-            onUpdate={fetchData}
+            branchSlug={profileBranchSlug}
+            hold={courtOrderHold}
+            onClose={() => setShowCourtOrderHoldModal(false)}
+            onUpdated={(hold) => {
+              setCourtOrderHold(hold);
+              void fetchData(true, true);
+            }}
           />
         )}
       </AppContainer>

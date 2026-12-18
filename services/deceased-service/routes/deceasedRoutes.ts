@@ -22,6 +22,7 @@ import { exportExcelWithCharts, checkExportStatus, getExportHistory } from '../c
 import { resolveDatabase, safeTenantQuery } from '../../../shared/dbConfig';
 import { tableColumns, pickAs } from '../utils/tenantSchema';
 import { listViewingBookings, createViewingBooking, updateViewingBooking } from '../controllers/viewingBookingsController';
+import { getCourtOrderHold, setCourtOrderHold } from '../controllers/courtOrderHoldController';
 
 const router = Router();
 
@@ -241,6 +242,11 @@ router.put('/deceased/:id/viewing-bookings/:bookingId', updateViewingBooking);
 router.get('/:id/viewing-bookings', listViewingBookings);
 router.post('/:id/viewing-bookings', createViewingBooking);
 router.put('/:id/viewing-bookings/:bookingId', updateViewingBooking);
+
+router.get('/deceased/:id/court-order-hold', getCourtOrderHold);
+router.put('/deceased/:id/court-order-hold', setCourtOrderHold);
+router.get('/:id/court-order-hold', getCourtOrderHold);
+router.put('/:id/court-order-hold', setCourtOrderHold);
 
 // GET - By ID - SUPPORT ALL PATTERN TYPES
 router.get('/deceased-id/:id', getDeceasedById);  // /deceased/deceased-id/:id

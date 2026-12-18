@@ -519,6 +519,39 @@ const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age }) => {
         </QrContainer>
       </QrSection>
 
+      <SidebarSection>
+        <h3>Payments</h3>
+        <button
+          onClick={() => setShowStkPush(true)}
+          style={{
+            width: '100%',
+            marginTop: '8px',
+            padding: '8px 12px',
+            border: '1px solid var(--line)',
+            borderRadius: '4px',
+            background: 'white',
+            color: '#1a1a1a',
+            fontSize: '0.875rem',
+            fontWeight: '600',
+            cursor: 'pointer',
+          }}
+        >
+          <svg
+            width={14}
+            height={14}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 5v14M5 12h14" sw={2.4} />
+          </svg>
+          M-Pesa STK Push
+        </button>
+      </SidebarSection>
+
     </SidebarCard>
   );
 };
