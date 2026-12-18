@@ -182,7 +182,13 @@ const FX_CSS = `
 .fx-stat-label{ font-family:var(--fx-mono); font-size:.6rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
 .fx-stat-val{ font-family:var(--fx-mono); font-size:1.35rem; font-weight:700; margin-top:4px; color:var(--ink); }
 .fx-stat-sub{ font-size:.72rem; color:var(--muted); margin-top:2px; }
-
+.fx-care-summary{ margin-bottom:12px; border:1px solid var(--line); border-radius:6px; background:var(--white); overflow:hidden; }
+.fx-care-summary-head{ padding:9px 14px; border-bottom:1px solid var(--line); font-size:.78rem; font-weight:700; color:var(--ink); }
+.fx-care-summary-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.fx-care-summary-item{ display:flex; flex-direction:column; gap:4px; padding:10px 14px; }
+.fx-care-summary-item + .fx-care-summary-item{ border-left:1px solid var(--line); }
+.fx-care-summary-label{ font-family:var(--fx-mono); font-size:.6rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.fx-care-summary-value{ font-size:.9rem; font-weight:700; color:var(--ink); }
 .fx-statement-wrap{ max-width:900px; margin:0 auto; }
 .fx-statement{ background:var(--white); position:relative; overflow:hidden; box-shadow:0 2px 18px rgba(21,23,26,.08); border:1px solid var(--line); }
 .fx-watermark{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-35deg); font-family:Georgia, 'Times New Roman', serif; font-weight:800; font-size:clamp(2.4rem,8vw,6rem); letter-spacing:.2em; text-transform:uppercase; white-space:nowrap; color:rgba(21,23,26,.022); pointer-events:none; z-index:0; }
@@ -308,6 +314,8 @@ const FX_CSS = `
   .fx-quote-footer{ flex-direction:column; }
   .fx-signatures{ grid-template-columns:1fr; gap:1.6rem; }
   .fx-stats{ grid-template-columns:1fr; }
+  .fx-care-summary-grid{ grid-template-columns:1fr; }
+  .fx-care-summary-item + .fx-care-summary-item{ border-left:0; border-top:1px solid var(--line); }
   .fx-pick{ grid-template-columns:22px 1fr; gap:.75rem; }
   .fx-pick-amt{ grid-column:2; text-align:left; }
   .fx-drawer-foot{ flex-direction:column-reverse; }
@@ -729,6 +737,8 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   const billed = sumBy(chargeList, viewCur, chargeAmount);
   const largest = shownCharges.reduce((m, c) => Math.max(m, Number(chargeAmount(c)) || 0), 0);
   const biggestRow = shownCharges.find((c) => Number(chargeAmount(c)) === largest);
+  const careCurrency = deceased?.charges?.currency || 'KES';
+  const estimatedCareTotal = daysHeld * storageRate;
 
   const dues = CURRENCIES
     .map((c) => ({ c, b: sumBy(chargeList, c, chargeAmount) - sumBy(payments, c, (p) => p.amount) }))
@@ -786,7 +796,6 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
 
   const TABS = [
     { key: 'charges', label: 'Itemized Charges', Icon: IcoReceipt },
-    { key: 'receipt', label: 'Generate Receipt', Icon: IcoPrinter },
     { key: 'quotation', label: 'Generate Quotation', Icon: IcoReceipt },
     { key: 'payments', label: 'Payments', Icon: IcoCard },
   ];
@@ -822,6 +831,24 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
 
       {/* ═══ TAB 1 · ITEMIZED CHARGES ═══ */}
       <section className={'fx-panel' + (tab === 'charges' ? ' active' : '')} role="tabpanel">
+        <div className="fx-care-summary fx-no-print">
+          <div className="fx-care-summary-head">Care Charges</div>
+          <div className="fx-care-summary-grid">
+            <div className="fx-care-summary-item">
+              <span className="fx-care-summary-label">Days in care</span>
+              <span className="fx-care-summary-value">{daysHeld} days</span>
+            </div>
+            <div className="fx-care-summary-item">
+              <span className="fx-care-summary-label">Daily rate</span>
+              <span className="fx-care-summary-value">{fmt0(storageRate, careCurrency)} / day</span>
+            </div>
+            <div className="fx-care-summary-item">
+              <span className="fx-care-summary-label">Estimated care total</span>
+              <span className="fx-care-summary-value">{fmt0(estimatedCareTotal, careCurrency)}</span>
+            </div>
+          </div>
+        </div>
+
         <div className="fx-stats fx-no-print">
           <div className="fx-stat">
             <div className="fx-stat-label">Total billed</div>
@@ -1018,120 +1045,6 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
               </tbody>
             </table>
           </div>
-        </div>
-      </section>
-
-      {/* ═══ TAB 2 · GENERATE RECEIPT ═══ */}
-      <section className={'fx-panel fx-print-target' + (tab === 'receipt' ? ' active' : '')} role="tabpanel">
-        <div className="fx-card fx-no-print" style={{ padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <div>
-            <h2 className="fx-card-title"><IcoPrinter w={15} /> Generate Receipt</h2>
-            <p className="fx-card-sub" style={{ margin: 0 }}>A formal Statement of Arrangements, auto-filled live from the bill.</p>
-          </div>
-          <button type="button" className="fx-btn fx-btn-ink" onClick={() => window.print()}>
-            <IcoPrinter w={14} /> Print / Save PDF
-          </button>
-        </div>
-
-        <div className="fx-statement-wrap">
-          <div className="fx-statement">
-            <div className="fx-watermark">Official Record</div>
-            <div className="fx-stmt-content">
-              <header className="fx-masthead">
-                <div className="fx-mast-main">
-                  <div className="fx-mast-left">
-                    <h1 className="fx-letterhead-name">{org.name || 'Montezuma Monalisa Funeral Home Ltd'}</h1>
-                    <span className="fx-sec-label">Facility</span>
-                    {org.phone && <p className="fx-fac-line"><IcoPhone w={13} sw={2} />{org.phone}</p>}
-                    {org.email && <p className="fx-fac-line"><IcoMail w={13} sw={2} />{org.email}</p>}
-                    {org.address && <p className="fx-fac-line"><IcoPin w={13} sw={2} />{org.address}</p>}
-                  </div>
-                  <div className="fx-mast-right">
-                    <div className="fx-date-block">
-                      <span className="fx-mast-label">Statement Date</span>
-                      <div className="fx-mast-value">{longDate(receipt.stmtDate)}</div>
-                    </div>
-                    <div className="fx-verify-block">
-                      <span className="fx-mast-label">Admission No.</span>
-                      <div className="fx-mast-admno">{dAdmNo || receipt.invoice || '—'}</div>
-                    </div>
-                  </div>
-                </div>
-              </header>
-
-              <div className="fx-branches">
-                <div className="fx-branch"><b>MBAGATHI WAY (HEAD OFFICE)</b>Opp. Forces Memorial Hospital<br />Tel: (020) 2346928 / 9</div>
-                <div className="fx-branch"><b>CHAPEL OF REST · THIKA ROAD</b>Opp. Shell Kabati<br />Tel: 0726 094 847</div>
-                <div className="fx-branch"><b>MACHAKOS BRANCH</b>Opp. Governors Office<br />Tel: (020) 2672677 / 2111904</div>
-              </div>
-
-              <div className="fx-stmt-body">
-                <h2 className="fx-stmt-title">Statement of Arrangements</h2>
-                <div className="fx-stmt-sub">Invoice {receipt.invoice ? `No. ${receipt.invoice}` : '—'} · Service {longDate(receipt.serviceDate)}</div>
-
-                <section className="fx-mem">
-                  <div className="fx-mem-label">In Loving Memory Of</div>
-                  <div className="fx-mem-name">{receipt.deceased || '—'}</div>
-                  {receipt.years ? <div className="fx-mem-dates">{receipt.years}</div> : null}
-                </section>
-
-                <table className="fx-table">
-                  <thead>
-                    <tr><th className="num">#</th><th>Description</th><th className="amt">Amount</th></tr>
-                  </thead>
-                  <tbody>
-                    {rcItems.length === 0 && (<tr><td colSpan={3}><div className="fx-empty">No items billed in {rc} for this statement.</div></td></tr>)}
-                    {rcItems.map((c, i) => (
-                      <tr key={c.charge_id ?? c.id ?? i}>
-                        <td className="num">{pad2(i + 1)}</td>
-                        <td>
-                          <span className="item-main">{c.charge_type || 'Charge'}</span>
-                          {c.description && <span className="item-sub">{c.description}</span>}
-                        </td>
-                        <td className="amt">{fmt0(chargeAmount(c), rc)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 24, marginTop: 18, flexWrap: 'wrap' }}>
-                  {(balance <= 0.004 && paid > 0) && (
-                    <div className="fx-paid-seal"><span className="fx-paid-seal-text">Paid</span></div>
-                  )}
-                  <div className="fx-summary">
-                    <div className="fx-summary-row"><span>Subtotal</span><span className="val">{fmt0(subtotal, rc)}</span></div>
-                    {adjust > 0 && (<div className="fx-summary-row"><span>Courtesy Adjustment</span><span className="val">— {fmt0(adjust, rc)}</span></div>)}
-                    <div className="fx-summary-row total"><span>Total Due</span><span className="val">{fmt0(total, rc)}</span></div>
-                    <div className="fx-summary-row paid"><span>Payment Received</span><span className="val">{fmt0(paid, rc)}</span></div>
-                    {paidMethods.length > 0 && (
-                      <div style={{ textAlign: 'right', fontSize: '.7rem', color: 'var(--muted)', marginTop: -4, marginBottom: 4 }}>{paidMethods.join(' · ')}</div>
-                    )}
-                    <div className="fx-summary-row balance"><span>Balance Remaining</span><span className="val">{fmt2(Math.max(0, balance), rc)}</span></div>
-                  </div>
-                </div>
-
-                <div className="fx-signatures">
-                  <div className="fx-sig-block">
-                    <div className="fx-sig-line" />
-                    <div className="fx-sig-name">{receipt.sigName || '—'}</div>
-                    <div className="fx-sig-title">{receipt.sigTitle || '—'}</div>
-                  </div>
-                  <div className="fx-sig-block">
-                    <div className="fx-sig-line" />
-                    <div className="fx-sig-name">{receipt.repName || '—'}</div>
-                    <div className="fx-sig-title">{receipt.repTitle || '—'}</div>
-                  </div>
-                </div>
-
-                <footer className="fx-stmt-footer">
-                  {receipt.quote ? <div className="fx-stmt-quote">“{receipt.quote}”</div> : null}
-                  <div className="fx-stmt-note">Official Statement</div>
-                </footer>
-              </div>
-            </div>
-          </div>
-
-          <StatementDetailsPane receipt={receipt} setField={setReceiptField} />
         </div>
       </section>
 
