@@ -28,6 +28,11 @@ const PublicDeceasedPaymentPage = () => {
   const [pollCount, setPollCount] = useState(0);
   const checkoutRequestId = requestResult?.CheckoutRequestID || requestResult?.checkoutRequestID || '';
   const dueAmount = Math.floor(Number(payment?.balance) || 0);
+  const facilityName = String(slug || '')
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ') || 'Funeral Home';
 
   const loadPayment = useCallback(async () => {
     try {
@@ -157,105 +162,126 @@ const PublicDeceasedPaymentPage = () => {
     setPollCount(0);
   };
 
-  if (loading) {
-    return <main className="public-payment-page"><div className="public-payment-card" role="status">Loading payment details…</div></main>;
-  }
-
-  if (!payment) {
-    return (
-      <main className="public-payment-page">
-        <section className="public-payment-card public-payment-error" role="alert">
-          <div className="public-payment-brand">M-Pesa payment</div>
-          <h1>Payment link unavailable</h1>
-          <p>{pageError || 'Payment details could not be found.'}</p>
-          <p className="public-payment-muted">Contact the funeral home to request a current payment link.</p>
-        </section>
-      </main>
-    );
-  }
-
   return (
     <main className="public-payment-page">
-      <section className="public-payment-card">
-        {pageError && <p className="public-payment-refresh-error" role="alert">{pageError}</p>}
+      <div className="public-payment-sheet">
         <header className="public-payment-header">
-          <div className="public-payment-brand"><span aria-hidden="true" />Secure M-Pesa payment</div>
-          <p>Payment is applied to the correct deceased record after M-Pesa confirms it.</p>
+          <div className="public-payment-facility">
+            <span className="public-payment-facility-label">Facility</span>
+            <h1>{facilityName}</h1>
+            <p>Funeral Home &amp; Crematorium</p>
+          </div>
+          <div className="public-payment-verification">
+            <span>Secure M-Pesa Payment</span>
+            {payment?.admissionNumber && <strong>{payment.admissionNumber}</strong>}
+          </div>
         </header>
 
-        <div className="public-payment-case">
-          <span>Payment for</span>
-          <h1>{payment.deceasedName}</h1>
-          {payment.admissionNumber && <p>Admission {payment.admissionNumber}</p>}
-        </div>
+        <section className="public-payment-card">
+          {loading ? (
+            <div className="public-payment-message" role="status">Loading payment details…</div>
+          ) : !payment ? (
+            <div className="public-payment-message public-payment-error" role="alert">
+              <h2>Payment link unavailable</h2>
+              <p>{pageError || 'Payment details could not be found.'}</p>
+              <p className="public-payment-muted">Contact the funeral home to request a current payment link.</p>
+            </div>
+          ) : (
+            <>
+              {pageError && <p className="public-payment-refresh-error" role="alert">{pageError}</p>}
+              <div className="public-payment-case">
+                <span>Payment for</span>
+                <h2>{payment.deceasedName}</h2>
+                {payment.admissionNumber && <p>Admission {payment.admissionNumber}</p>}
+                <p className="public-payment-case-note">Payment is applied to this deceased record after M-Pesa confirms it.</p>
+              </div>
 
-        <section className="public-payment-summary" aria-label="Account balance">
-          <div><span>Total billed</span><strong>{formatKes(payment.billed)}</strong></div>
-          <div><span>Paid</span><strong>{formatKes(payment.paid)}</strong></div>
-          <div className="public-payment-balance"><span>Balance due</span><strong>{formatKes(payment.balance)}</strong></div>
+              <section className="public-payment-summary" aria-label="Account balance">
+                <div><span>Total billed</span><strong>{formatKes(payment.billed)}</strong></div>
+                <div><span>Paid</span><strong>{formatKes(payment.paid)}</strong></div>
+                <div className="public-payment-balance"><span>Balance due</span><strong>{formatKes(payment.balance)}</strong></div>
+              </section>
+
+              {payment.items?.length > 0 && (
+                <section className="public-payment-items">
+                  <h2>Services on this account</h2>
+                  {payment.items.map((item, index) => (
+                    <div className="public-payment-item" key={`${item.description}-${index}`}>
+                      <span>{item.description}</span><strong>{formatKes(item.amount)}</strong>
+                    </div>
+                  ))}
+                </section>
+              )}
+
+              {paymentState === 'pending' || paymentState === 'delayed' || paymentState === 'paid' || paymentState === 'failed' ? (
+                <section className={`public-payment-status is-${paymentState}`} role={paymentState === 'delayed' ? 'alert' : 'status'} aria-live="polite">
+                  <h2>{paymentState === 'paid'
+                    ? 'Payment received'
+                    : paymentState === 'failed' ? 'Payment was not completed'
+                      : paymentState === 'delayed' ? 'Confirmation is taking longer' : 'Approve the request on your phone'}</h2>
+                  <p>{paymentState === 'paid'
+                    ? 'M-Pesa confirmed your payment. The account balance above is refreshing.'
+                    : paymentState === 'failed'
+                      ? (requestResult?.resultDescription || requestResult?.ResultDesc || 'M-Pesa did not confirm the payment. No payment was recorded.')
+                      : paymentState === 'delayed'
+                      ? 'Do not send another request until you have checked the payer’s M-Pesa messages.'
+                      : `An M-Pesa prompt was sent to ${phoneNumber}. Enter your M-Pesa PIN to approve it. (${pollCount}/75)`}</p>
+                  {paymentState === 'paid' && requestResult?.receipt && <strong>M-Pesa code: {requestResult.receipt}</strong>}
+                  {paymentState === 'failed' && <button type="button" className="public-payment-button" onClick={retry}>Try again</button>}
+                </section>
+              ) : payment.balance <= 0 ? (
+                <section className="public-payment-status is-paid" role="status">
+                  <h2>No balance due</h2>
+                  <p>This account is fully paid.</p>
+                </section>
+              ) : dueAmount < 1 ? (
+                <section className="public-payment-status is-delayed" role="status">
+                  <h2>Contact the funeral home</h2>
+                  <p>The remaining balance is below the minimum whole-KES M-Pesa payment amount.</p>
+                </section>
+              ) : (
+                <form className="public-payment-form" onSubmit={startPayment}>
+                  <h2>Pay with M-Pesa</h2>
+                  <label>
+                    <span>Payer name</span>
+                    <input value={payerName} onChange={(event) => setPayerName(event.target.value)} autoComplete="name" required />
+                  </label>
+                  <label>
+                    <span>M-Pesa phone number</span>
+                    <input type="tel" inputMode="tel" placeholder="0712 345 678" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} autoComplete="tel" required />
+                  </label>
+                  <label>
+                    <span>Amount (KES)</span>
+                    <input type="number" min="1" max={dueAmount} step="1" value={amount} onChange={(event) => setAmount(event.target.value)} required />
+                  </label>
+                  {requestError && <p className="public-payment-form-error" role="alert">{requestError}</p>}
+                  <button type="submit" className="public-payment-button" disabled={paymentState === 'starting'}>
+                    {paymentState === 'starting' ? 'Sending request…' : `Request M-Pesa · ${formatKes(amount || dueAmount)}`}
+                  </button>
+                  <p className="public-payment-muted">You will only be charged after approving the prompt with your M-Pesa PIN.</p>
+                </form>
+              )}
+            </>
+          )}
         </section>
 
-        {payment.items?.length > 0 && (
-          <section className="public-payment-items">
-            <h2>Services on this account</h2>
-            {payment.items.map((item, index) => (
-              <div className="public-payment-item" key={`${item.description}-${index}`}>
-                <span>{item.description}</span><strong>{formatKes(item.amount)}</strong>
-              </div>
-            ))}
-          </section>
-        )}
-
-        {paymentState === 'pending' || paymentState === 'delayed' || paymentState === 'paid' || paymentState === 'failed' ? (
-          <section className={`public-payment-status is-${paymentState}`} role={paymentState === 'delayed' ? 'alert' : 'status'} aria-live="polite">
-            <h2>{paymentState === 'paid'
-              ? 'Payment received'
-              : paymentState === 'failed' ? 'Payment was not completed'
-                : paymentState === 'delayed' ? 'Confirmation is taking longer' : 'Approve the request on your phone'}</h2>
-            <p>{paymentState === 'paid'
-              ? 'M-Pesa confirmed your payment. The account balance above is refreshing.'
-              : paymentState === 'failed'
-                ? (requestResult?.resultDescription || requestResult?.ResultDesc || 'M-Pesa did not confirm the payment. No payment was recorded.')
-                : paymentState === 'delayed'
-                ? 'Do not send another request until you have checked the payer’s M-Pesa messages.'
-                : `An M-Pesa prompt was sent to ${phoneNumber}. Enter your M-Pesa PIN to approve it. (${pollCount}/75)`}</p>
-            {paymentState === 'paid' && requestResult?.receipt && <strong>M-Pesa code: {requestResult.receipt}</strong>}
-            {paymentState === 'failed' && <button type="button" className="public-payment-button" onClick={retry}>Try again</button>}
-          </section>
-        ) : payment.balance <= 0 ? (
-          <section className="public-payment-status is-paid" role="status">
-            <h2>No balance due</h2>
-            <p>This account is fully paid.</p>
-          </section>
-        ) : dueAmount < 1 ? (
-          <section className="public-payment-status is-delayed" role="status">
-            <h2>Contact the funeral home</h2>
-            <p>The remaining balance is below the minimum whole-KES M-Pesa payment amount.</p>
-          </section>
-        ) : (
-          <form className="public-payment-form" onSubmit={startPayment}>
-            <h2>Pay with M-Pesa</h2>
-            <label>
-              <span>Payer name</span>
-              <input value={payerName} onChange={(event) => setPayerName(event.target.value)} autoComplete="name" required />
-            </label>
-            <label>
-              <span>M-Pesa phone number</span>
-              <input type="tel" inputMode="tel" placeholder="0712 345 678" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} autoComplete="tel" required />
-            </label>
-            <label>
-              <span>Amount (KES)</span>
-              <input type="number" min="1" max={dueAmount} step="1" value={amount} onChange={(event) => setAmount(event.target.value)} required />
-            </label>
-            {requestError && <p className="public-payment-form-error" role="alert">{requestError}</p>}
-            <button type="submit" className="public-payment-button" disabled={paymentState === 'starting'}>
-              {paymentState === 'starting' ? 'Sending request…' : `Request M-Pesa · ${formatKes(amount || dueAmount)}`}
-            </button>
-            <p className="public-payment-muted">You will only be charged after approving the prompt with your M-Pesa PIN.</p>
-          </form>
-        )}
-        <footer className="public-payment-footer">This link is specific to this deceased account and only accepts M-Pesa payments in KES.</footer>
-      </section>
+        <footer className="public-payment-footer">
+          <div className="public-payment-footer-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#EDE9DB" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" width="21" height="21">
+              <path d="M4 20C4 10.5 10.5 4 20 4c0 9.5-6.5 16-16 16Z" />
+              <path d="M4 20c4-6.5 8.5-10 13-12.5" />
+            </svg>
+          </div>
+          <p className="public-payment-footer-tagline">Received with dignity. Cared for with respect. Remembered with love.</p>
+          <div className="public-payment-footer-values">
+            <span>Dignity</span><b>·</b><span>Care</span><b>·</b><span>Respect</span>
+          </div>
+          <div className="public-payment-footer-bar">
+            <span>© {new Date().getFullYear()} {facilityName}</span>
+            <span>Secure M-Pesa Payment Portal</span>
+          </div>
+        </footer>
+      </div>
     </main>
   );
 };
