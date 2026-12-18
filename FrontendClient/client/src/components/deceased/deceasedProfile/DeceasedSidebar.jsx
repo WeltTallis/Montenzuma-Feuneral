@@ -441,6 +441,7 @@ const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age, bookings, onBo
   const name = deceased?.full_name || deceased?.name || 'Unknown';
   const sex = deceased?.sex || deceased?.gender || '';
   const isFemale = sex.toLowerCase() === 'female';
+  const releaseData = deceased?.releaseData || null;
   const careCharge = getCareChargeSummary(deceased, bodyStatus);
   const { admittedAt, daysInCare, hoursInCare, isHourly, activeRate } = careCharge;
   const unitLabel = isHourly ? 'hour' : 'day';
