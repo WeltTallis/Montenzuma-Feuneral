@@ -182,13 +182,6 @@ const FX_CSS = `
 .fx-stat-label{ font-family:var(--fx-mono); font-size:.6rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
 .fx-stat-val{ font-family:var(--fx-mono); font-size:1.35rem; font-weight:700; margin-top:4px; color:var(--ink); }
 .fx-stat-sub{ font-size:.72rem; color:var(--muted); margin-top:2px; }
-.fx-care-summary{ margin-bottom:12px; border:1px solid var(--line); border-radius:6px; background:var(--white); overflow:hidden; }
-.fx-care-summary-head{ padding:9px 14px; border-bottom:1px solid var(--line); font-size:.78rem; font-weight:700; color:var(--ink); }
-.fx-care-summary-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
-.fx-care-summary-item{ display:flex; flex-direction:column; gap:4px; padding:10px 14px; }
-.fx-care-summary-item + .fx-care-summary-item{ border-left:1px solid var(--line); }
-.fx-care-summary-label{ font-family:var(--fx-mono); font-size:.6rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
-.fx-care-summary-value{ font-size:.9rem; font-weight:700; color:var(--ink); }
 .fx-statement-wrap{ max-width:900px; margin:0 auto; }
 .fx-statement{ background:var(--white); position:relative; overflow:hidden; box-shadow:0 2px 18px rgba(21,23,26,.08); border:1px solid var(--line); }
 .fx-watermark{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-35deg); font-family:Georgia, 'Times New Roman', serif; font-weight:800; font-size:clamp(2.4rem,8vw,6rem); letter-spacing:.2em; text-transform:uppercase; white-space:nowrap; color:rgba(21,23,26,.022); pointer-events:none; z-index:0; }
@@ -314,8 +307,6 @@ const FX_CSS = `
   .fx-quote-footer{ flex-direction:column; }
   .fx-signatures{ grid-template-columns:1fr; gap:1.6rem; }
   .fx-stats{ grid-template-columns:1fr; }
-  .fx-care-summary-grid{ grid-template-columns:1fr; }
-  .fx-care-summary-item + .fx-care-summary-item{ border-left:0; border-top:1px solid var(--line); }
   .fx-pick{ grid-template-columns:22px 1fr; gap:.75rem; }
   .fx-pick-amt{ grid-column:2; text-align:left; }
   .fx-drawer-foot{ flex-direction:column-reverse; }
@@ -831,24 +822,6 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
 
       {/* ═══ TAB 1 · ITEMIZED CHARGES ═══ */}
       <section className={'fx-panel' + (tab === 'charges' ? ' active' : '')} role="tabpanel">
-        <div className="fx-care-summary fx-no-print">
-          <div className="fx-care-summary-head">Care Charges</div>
-          <div className="fx-care-summary-grid">
-            <div className="fx-care-summary-item">
-              <span className="fx-care-summary-label">Days in care</span>
-              <span className="fx-care-summary-value">{daysHeld} days</span>
-            </div>
-            <div className="fx-care-summary-item">
-              <span className="fx-care-summary-label">Daily rate</span>
-              <span className="fx-care-summary-value">{fmt0(storageRate, careCurrency)} / day</span>
-            </div>
-            <div className="fx-care-summary-item">
-              <span className="fx-care-summary-label">Estimated care total</span>
-              <span className="fx-care-summary-value">{fmt0(estimatedCareTotal, careCurrency)}</span>
-            </div>
-          </div>
-        </div>
-
         <div className="fx-stats fx-no-print">
           <div className="fx-stat">
             <div className="fx-stat-label">Total billed</div>
@@ -883,7 +856,8 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
                   <span style={{ color: 'var(--muted)', fontSize: '.78rem' }}>days</span>
                 </div>
                 <div style={{ color: 'var(--muted)', fontSize: '.7rem', marginTop: 7, lineHeight: 1.45 }}>
-                  Calculated from {dateKey(holdingStart) || 'admission date'}{holdingEnd ? ` to ${dateKey(holdingEnd)}` : ' to today'} · {holdingRateSource} · {fmt0(storageRate, 'KES')}/day
+                  Calculated from {dateKey(holdingStart) || 'admission date'}{holdingEnd ? ` to ${dateKey(holdingEnd)}` : ' to today'} · {holdingRateSource} · {fmt0(storageRate, careCurrency)}/day
+                  <br />Estimated care total: {fmt0(estimatedCareTotal, careCurrency)}
                 </div>
               </div>
             </div>
