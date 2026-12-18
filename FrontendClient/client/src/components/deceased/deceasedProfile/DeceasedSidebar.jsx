@@ -333,6 +333,7 @@ const BOOKING_SERVICES = [
   { key: 'flowers', label: 'Flowers' },
   { key: 'chapel', label: 'Chapel' },
   { key: 'coffin', label: 'Coffin' },
+  { key: 'hearse', label: 'Hearse' },
 ];
 
 const bookingText = (value) => {
@@ -393,6 +394,17 @@ const bookingDetails = (service, booking) => {
       ['Status', booking.status],
     ];
   }
+  if (service === 'hearse') {
+    return [
+      ['Vehicle', booking.hearse_name || booking.model],
+      ['Plate', booking.plate_number || booking.hearse_plate],
+      ['Route', [booking.from_location, booking.to_location || booking.destination].filter(Boolean).join(' → ')],
+      ['Date', bookingDate(booking.booking_date || booking.from_timestamp)],
+      ['Service charge', booking.service_charge == null ? '' : `KES ${Number(booking.service_charge).toLocaleString()}`],
+      ['Client', booking.client_name],
+      ['Status', booking.status],
+    ];
+  }
   return [
     ['Arrangement', booking.flower_type || booking.arrangement_name],
     ['Items', flowerBookingItems(booking)],
@@ -412,6 +424,7 @@ const bookingDetails = (service, booking) => {
 const bookingTitle = (service, booking) => {
   if (service === 'chapel') return booking.session_title || booking.chapel_name || 'Chapel booking';
   if (service === 'coffin') return booking.coffin_name || booking.name || 'Coffin assignment';
+  if (service === 'hearse') return booking.booking_code || `Hearse booking ${booking.booking_id || booking.id || ''}`.trim();
   return booking.flower_type || booking.arrangement_name || 'Flower booking';
 };
 

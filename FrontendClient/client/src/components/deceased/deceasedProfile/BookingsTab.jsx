@@ -450,6 +450,8 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
     email: nextOfKin?.email || nextOfKin?.email_address || '',
   }));
   const [hearseBookings, setHearseBookings] = useState([]);
+  const [hearseLoading, setHearseLoading] = useState(true);
+  const [hearseError, setHearseError] = useState('');
   const [chapelBookings, setChapelBookings] = useState([]);
   const [chapelLoading, setChapelLoading] = useState(true);
   const [chapelError, setChapelError] = useState('');
@@ -650,13 +652,23 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
 
   const fetchHearseBookings = async () => {
     const deceasedId = d.deceased_id || d.deceasedId || d.id;
-    if (!deceasedId) return setHearseBookings([]);
+    if (!deceasedId) {
+      setHearseBookings([]);
+      setHearseError('');
+      setHearseLoading(false);
+      return;
+    }
+    setHearseLoading(true);
+    setHearseError('');
     try {
       const res = await axios.get('/api/v1/restpoint/hearse-bookings', {
         headers: { 'x-tenant-slug': getTenantSlug() },
         params: { deceased_id: deceasedId },
       });
-      const rows = res.data?.bookings || res.data?.data || [];
+      if (String(currentDeceasedId.current || '') !== String(deceasedId || '')) return;
+      const rows = Array.isArray(res.data?.bookings) ? res.data.bookings
+        : Array.isArray(res.data?.data?.bookings) ? res.data.data.bookings
+          : Array.isArray(res.data?.data) ? res.data.data : [];
       // The profile must never display tenant-wide/fleet bookings. Keep only
       // rows explicitly attached to this deceased record, even if an older
       // backend deployment ignores the deceased_id query parameter.
@@ -664,8 +676,12 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
         ? rows.filter((booking) => String(booking.deceased_id ?? booking.deceasedId ?? '') === String(deceasedId))
         : [];
       setHearseBookings(relatedRows);
-    } catch {
+    } catch (error) {
+      if (String(currentDeceasedId.current || '') !== String(deceasedId || '')) return;
+      setHearseError(errorText(error, 'Could not load hearse bookings.'));
       setHearseBookings([]);
+    } finally {
+      if (String(currentDeceasedId.current || '') === String(deceasedId || '')) setHearseLoading(false);
     }
   };
 
@@ -816,13 +832,14 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
     setModal('chapel');
   };
 
-  bookingActionHandlers.current = { openChapelForm, openFlowerForm, onBookingRequestHandled };
+  bookingActionHandlers.current = { openChapelForm, openFlowerForm, openHearseBooking, onBookingRequestHandled };
   useEffect(() => {
     if (!bookingRequest) return;
     const handlers = bookingActionHandlers.current;
     if (bookingRequest.service === 'chapel') handlers.openChapelForm?.();
     if (bookingRequest.service === 'coffin') setShowCoffinPicker(true);
     if (bookingRequest.service === 'flowers') handlers.openFlowerForm?.();
+    if (bookingRequest.service === 'hearse') handlers.openHearseBooking?.();
     handlers.onBookingRequestHandled?.(bookingRequest.id);
   }, [bookingRequest]);
 
@@ -966,12 +983,18 @@ const BookingsTab = ({ deceased, nextOfKin, bookingRequest, onBookingRequestHand
         bookings: assignedCoffin ? [assignedCoffin] : [],
         error: coffinError,
       },
+      hearse: {
+        status: hearseLoading ? 'loading' : hearseError ? 'error' : 'ready',
+        bookings: hearseBookings.filter((booking) => !['cancelled', 'canceled'].includes(String(booking.status || '').toLowerCase())),
+        error: hearseError,
+      },
     });
   }, [
     onBookingSummaryChange,
     flowerBookings, flowerLoading, flowerError,
     chapelBookings, chapelLoading, chapelError,
     assignedCoffin, coffinLoading, coffinError,
+    hearseBookings, hearseLoading, hearseError,
   ]);
 
   const chapelMessagePreview = (() => {
