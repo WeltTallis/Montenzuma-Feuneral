@@ -309,6 +309,14 @@ const FX_CSS = `
 .fx-quote-send-head h3{ margin:0; color:var(--ink); font-size:.9rem; }
 .fx-quote-send-head p{ margin:4px 0 0; color:var(--muted); font-size:.74rem; }
 .fx-quote-send-actions{ display:flex; flex-wrap:wrap; gap:8px; }
+.fx-quote-send-actions .fx-quote-action-whatsapp{ background:#25D366; border-color:#25D366; color:#fff; }
+.fx-quote-send-actions .fx-quote-action-whatsapp:hover:not(:disabled){ background:#128C7E; border-color:#128C7E; color:#fff; }
+.fx-quote-send-actions .fx-quote-action-copy{ background:#0A192F; border-color:#0A192F; color:#fff; }
+.fx-quote-send-actions .fx-quote-action-copy:hover:not(:disabled){ background:#142947; border-color:#142947; color:#fff; }
+.fx-quote-send-actions .fx-quote-action-qr{ background:#4A0E0E; border-color:#4A0E0E; color:#fff; }
+.fx-quote-send-actions .fx-quote-action-qr:hover:not(:disabled){ background:#320A0A; border-color:#320A0A; color:#fff; }
+.fx-quote-send-actions .fx-quote-action-stk{ background:#1E6B3A; border-color:#1E6B3A; color:#fff; }
+.fx-quote-send-actions .fx-quote-action-stk:hover:not(:disabled){ background:#18562F; border-color:#18562F; color:#fff; }
 .fx-quote-send-link{ display:flex; align-items:center; gap:8px; margin-top:12px; }
 .fx-quote-send-link .fx-input{ min-width:0; flex:1; font-family:var(--fx-mono); font-size:.68rem; }
 .fx-quote-send-note{ margin:10px 0 0; color:var(--muted); font-size:.7rem; }
@@ -1461,16 +1469,16 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
             <p>Share the quotation summary and a secure payment link for {quoteDeceasedName || dName || 'this deceased'}.</p>
           </div>
           <div className="fx-quote-send-actions">
-            <button type="button" className="fx-btn fx-btn-primary" disabled={paymentLinkLoading || mpesaBalanceDue < 1} onClick={shareQuoteViaWhatsApp}>
+            <button type="button" className="fx-btn fx-quote-action-whatsapp" disabled={paymentLinkLoading || mpesaBalanceDue < 1} onClick={shareQuoteViaWhatsApp}>
               {paymentLinkLoading ? 'Preparing link…' : 'Send via WhatsApp'}
             </button>
-            <button type="button" className="fx-btn fx-btn-ghost" disabled={paymentLinkLoading || mpesaBalanceDue < 1} onClick={copyQuotePaymentLink}>
+            <button type="button" className="fx-btn fx-quote-action-copy" disabled={paymentLinkLoading || mpesaBalanceDue < 1} onClick={copyQuotePaymentLink}>
               Copy payment link
             </button>
-            <button type="button" className="fx-btn fx-btn-ghost" disabled={paymentLinkLoading || mpesaBalanceDue < 1} onClick={openQuotePaymentQr}>
+            <button type="button" className="fx-btn fx-quote-action-qr" disabled={paymentLinkLoading || mpesaBalanceDue < 1} onClick={openQuotePaymentQr}>
               {paymentLinkUrl ? 'View payment QR' : 'Generate payment QR'}
             </button>
-            <button type="button" className="fx-btn fx-btn-ink" disabled={mpesaBalanceDue < 1} onClick={() => setShowStkPush(true)}>
+            <button type="button" className="fx-btn fx-quote-action-stk" disabled={mpesaBalanceDue < 1} onClick={() => setShowStkPush(true)}>
               Send M-Pesa STK · {fmt0(mpesaBalanceDue, 'KES')}
             </button>
           </div>
