@@ -364,14 +364,10 @@ const formatTimestamp = (value) => {
     minute: '2-digit',
   });
 };
-const heldDuration = (value) => {
-  if (!value) return '—';
-  const date = new Date(String(value).includes('T') ? value : String(value).replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) return '—';
-  const days = Math.max(0, Math.floor((Date.now() - date.getTime()) / 86400000));
-  return `${days} day${days === 1 ? '' : 's'}`;
+const timestampParts = (value) => {
+  const [date, time] = formatTimestamp(value).split(', ');
+  return { date, time: time || '—' };
 };
-
 const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, onClose, onUpdated }) => {
   const [record, setRecord] = useState(hold);
   const [courtOrderReference, setCourtOrderReference] = useState('');
@@ -481,6 +477,8 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
   };
 
   const isOnHold = Boolean(record?.isOnHold);
+  const placedTimestamp = timestampParts(record?.placedAt);
+  const liftedTimestamp = timestampParts(record?.liftedAt);
   const deceasedName = deceased?.full_name || deceased?.name || 'Deceased record';
   const admissionNumber = deceased?.admission_number || deceased?.admission_no || deceasedId;
 
@@ -538,12 +536,20 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
                   <SectionLabel><FileText size={13} /> Active court order</SectionLabel>
                   <InfoGrid>
                     <InfoCard>
-                      <InfoLabel><FileText size={12} /> Order reference</InfoLabel>
-                      <InfoValue>{record.courtOrderReference || 'Not provided'}</InfoValue>
+                      <InfoLabel><User size={12} /> Held by</InfoLabel>
+                      <InfoValue>{record.placedBy || 'User not recorded'}</InfoValue>
                     </InfoCard>
-                    {record.courtOrderDocumentId && (
-                      <InfoCard>
-                        <InfoLabel><FileText size={12} /> Court-order document</InfoLabel>
+                    <InfoCard>
+                      <InfoLabel><Calendar size={12} /> Hold date</InfoLabel>
+                      <InfoValue>{placedTimestamp.date}</InfoValue>
+                    </InfoCard>
+                    <InfoCard>
+                      <InfoLabel><Clock size={12} /> Hold time</InfoLabel>
+                      <InfoValue>{placedTimestamp.time}</InfoValue>
+                    </InfoCard>
+                    <InfoCard>
+                      <InfoLabel><FileText size={12} /> Court-order document (required)</InfoLabel>
+                      {record.courtOrderDocumentId ? (
                         <InfoValue>
                           <a
                             href={`${env.FULL_API_URL}/documents/download/${encodeURIComponent(record.courtOrderDocumentId)}`}
@@ -553,22 +559,8 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
                             {record.courtOrderDocumentName || 'Open court-order document'}
                           </a>
                         </InfoValue>
-                      </InfoCard>
-                    )}
-                    <InfoCard>
-                      <InfoLabel><User size={12} /> Placed by</InfoLabel>
-                      <InfoValue>{record.placedBy || 'User not recorded'}</InfoValue>
+                      ) : <InfoValue>Required document not recorded</InfoValue>}
                     </InfoCard>
-                    <InfoCard>
-                      <InfoLabel><Calendar size={12} /> Hold placed</InfoLabel>
-                      <InfoValue>{formatTimestamp(record.placedAt)}</InfoValue>
-                    </InfoCard>
-                    {record.placedAt && (
-                      <InfoCard>
-                        <InfoLabel><Clock size={12} /> Time on hold</InfoLabel>
-                        <InfoValue>{heldDuration(record.placedAt)}</InfoValue>
-                      </InfoCard>
-                    )}
                   </InfoGrid>
                   {record.notes && <NotesCard><strong>Notes</strong><br />{record.notes}</NotesCard>}
                 </Section>
@@ -583,35 +575,29 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
                           <InfoValue>{record.placedBy || 'User not recorded'}</InfoValue>
                         </InfoCard>
                         <InfoCard>
-                          <InfoLabel><Calendar size={12} /> Placed on</InfoLabel>
-                          <InfoValue>{formatTimestamp(record.placedAt)}</InfoValue>
+                          <InfoLabel><Calendar size={12} /> Hold date</InfoLabel>
+                          <InfoValue>{placedTimestamp.date}</InfoValue>
+                        </InfoCard>
+                        <InfoCard>
+                          <InfoLabel><Clock size={12} /> Hold time</InfoLabel>
+                          <InfoValue>{placedTimestamp.time}</InfoValue>
                         </InfoCard>
                         <InfoCard>
                           <InfoLabel><User size={12} /> Lifted by</InfoLabel>
                           <InfoValue>{record.liftedBy || 'Not recorded'}</InfoValue>
                         </InfoCard>
                         <InfoCard>
-                          <InfoLabel><Calendar size={12} /> Lifted on</InfoLabel>
-                          <InfoValue>{formatTimestamp(record.liftedAt)}</InfoValue>
+                          <InfoLabel><Calendar size={12} /> Lift date</InfoLabel>
+                          <InfoValue>{liftedTimestamp.date}</InfoValue>
+                        </InfoCard>
+                        <InfoCard>
+                          <InfoLabel><Clock size={12} /> Lift time</InfoLabel>
+                          <InfoValue>{liftedTimestamp.time}</InfoValue>
                         </InfoCard>
                         <InfoCard>
                           <InfoLabel><FileText size={12} /> Order reference</InfoLabel>
                           <InfoValue>{record.courtOrderReference || 'Not provided'}</InfoValue>
                         </InfoCard>
-                        {record.courtOrderDocumentId && (
-                          <InfoCard>
-                            <InfoLabel><FileText size={12} /> Court-order document</InfoLabel>
-                            <InfoValue>
-                              <a
-                                href={`${env.FULL_API_URL}/documents/download/${encodeURIComponent(record.courtOrderDocumentId)}`}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                {record.courtOrderDocumentName || 'Open court-order document'}
-                              </a>
-                            </InfoValue>
-                          </InfoCard>
-                        )}
                       </InfoGrid>
                       {record.notes && <NotesCard><strong>Notes</strong><br />{record.notes}</NotesCard>}
                     </Section>
@@ -675,18 +661,6 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
                           <HistoryMeta>
                             <strong>{lifted ? 'Lifted by' : 'Placed by'}:</strong> {event.actedBy || 'User not recorded'}
                             {event.courtOrderReference && <><br /><strong>Order reference:</strong> {event.courtOrderReference}</>}
-                            {event.courtOrderDocumentId && (
-                              <>
-                                <br /><strong>Court-order document:</strong>{' '}
-                                <a
-                                  href={`${env.FULL_API_URL}/documents/download/${encodeURIComponent(event.courtOrderDocumentId)}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  {event.courtOrderDocumentName || 'Open document'}
-                                </a>
-                              </>
-                            )}
                             {event.notes && <><br /><strong>Notes:</strong> {event.notes}</>}
                           </HistoryMeta>
                         </HistoryItem>
