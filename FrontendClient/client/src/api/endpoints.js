@@ -84,6 +84,7 @@ export const ENDPOINTS = {
     COFFIN: '/deceased/coffin',
     LIST: '/deceased/deceased-all',
     DETAIL: (id) => `/deceased/${id}`,
+    COURT_ORDER_HOLD: (id) => `/deceased/${encodeURIComponent(id)}/court-order-hold`,
     UPDATE: (id) => `/deceased/update-deceased/${id}`,
     DELETE: (id) => `/deceased/delete-deceased/${id}`,
     SEARCH: '/deceased/search',

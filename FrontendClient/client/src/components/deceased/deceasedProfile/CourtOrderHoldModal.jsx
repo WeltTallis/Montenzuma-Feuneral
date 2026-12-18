@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { Calendar, Clock, FileText, Shield, User, X } from '../../../utils/icons/icons';
 import api from '../../../api/axios';
-import { getTenantHeaders } from '../../../api/endpoints';
+import { ENDPOINTS, getTenantHeaders } from '../../../api/endpoints';
 import { showToast } from '../../../utils/toast';
+import env from '../../../utils/config/env';
 
 const C = {
   black: '#0a0a0a',
@@ -375,6 +376,8 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
   const [record, setRecord] = useState(hold);
   const [courtOrderReference, setCourtOrderReference] = useState('');
   const [notes, setNotes] = useState('');
+  const [courtOrderFile, setCourtOrderFile] = useState(null);
+  const [uploadedCourtOrder, setUploadedCourtOrder] = useState(null);
   const [loadingStatus, setLoadingStatus] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -382,7 +385,7 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
     if (!isOpen || !deceasedId) return undefined;
     let cancelled = false;
     setLoadingStatus(true);
-    api.get(`/deceased/${encodeURIComponent(deceasedId)}/court-order-hold`, {
+    api.get(ENDPOINTS.DECEASED.COURT_ORDER_HOLD(deceasedId), {
       headers: getTenantHeaders(branchSlug),
     }).then((response) => {
       if (!response.data?.success) throw new Error(response.data?.message || 'Unable to load hold status');
@@ -391,6 +394,8 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
       setRecord(current);
       setCourtOrderReference(current?.courtOrderReference || '');
       setNotes(current?.notes || '');
+      setCourtOrderFile(null);
+      setUploadedCourtOrder(null);
     }).catch((error) => {
       if (cancelled) return;
       console.error('Error loading court-order hold:', error);
@@ -419,17 +424,51 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!record || saving) return;
+    const isOnHold = !record.isOnHold;
+    if (isOnHold && !courtOrderFile && !uploadedCourtOrder) {
+      showToast.error('Attach the court-order document before placing this hold');
+      return;
+    }
+
     setSaving(true);
     try {
-      const isOnHold = !record.isOnHold;
+      let document = uploadedCourtOrder;
+      if (isOnHold && !document) {
+        const formData = new FormData();
+        formData.append('document', courtOrderFile);
+        formData.append('deceasedId', String(deceasedId));
+        formData.append('category', 'Court Order');
+        formData.append('documentName', courtOrderFile.name);
+        const uploadResponse = await api.post('/documents/upload', formData, {
+          headers: {
+            ...getTenantHeaders(branchSlug),
+            'Content-Type': null,
+          },
+          withCredentials: true,
+        });
+        document = uploadResponse.data?.data;
+        if (!uploadResponse.data?.success || !document?.document_id) {
+          throw new Error(uploadResponse.data?.message || 'Could not upload the court-order document');
+        }
+        setUploadedCourtOrder(document);
+      }
+
       const response = await api.put(
-        `/deceased/${encodeURIComponent(deceasedId)}/court-order-hold`,
-        isOnHold ? { isOnHold, courtOrderReference, notes } : { isOnHold },
+        ENDPOINTS.DECEASED.COURT_ORDER_HOLD(deceasedId),
+        isOnHold ? {
+          isOnHold,
+          courtOrderReference,
+          courtOrderDocumentId: document.document_id,
+          courtOrderDocumentName: document.original_name || courtOrderFile?.name,
+          notes,
+        } : { isOnHold },
         { headers: getTenantHeaders(branchSlug) }
       );
       if (!response.data?.success) throw new Error(response.data?.message || 'Unable to update hold status');
       const updated = response.data.data;
       setRecord(updated);
+      setCourtOrderFile(null);
+      setUploadedCourtOrder(null);
       onUpdated?.(updated);
       showToast.success(response.data.message || (isOnHold ? 'Court-order hold placed' : 'Court-order hold lifted'));
       onClose();
@@ -502,6 +541,20 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
                       <InfoLabel><FileText size={12} /> Order reference</InfoLabel>
                       <InfoValue>{record.courtOrderReference || 'Not provided'}</InfoValue>
                     </InfoCard>
+                    {record.courtOrderDocumentId && (
+                      <InfoCard>
+                        <InfoLabel><FileText size={12} /> Court-order document</InfoLabel>
+                        <InfoValue>
+                          <a
+                            href={`${env.FULL_API_URL}/documents/download/${encodeURIComponent(record.courtOrderDocumentId)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {record.courtOrderDocumentName || 'Open court-order document'}
+                          </a>
+                        </InfoValue>
+                      </InfoCard>
+                    )}
                     <InfoCard>
                       <InfoLabel><User size={12} /> Placed by</InfoLabel>
                       <InfoValue>{record.placedBy || 'User not recorded'}</InfoValue>
@@ -545,6 +598,20 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
                           <InfoLabel><FileText size={12} /> Order reference</InfoLabel>
                           <InfoValue>{record.courtOrderReference || 'Not provided'}</InfoValue>
                         </InfoCard>
+                        {record.courtOrderDocumentId && (
+                          <InfoCard>
+                            <InfoLabel><FileText size={12} /> Court-order document</InfoLabel>
+                            <InfoValue>
+                              <a
+                                href={`${env.FULL_API_URL}/documents/download/${encodeURIComponent(record.courtOrderDocumentId)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                {record.courtOrderDocumentName || 'Open court-order document'}
+                              </a>
+                            </InfoValue>
+                          </InfoCard>
+                        )}
                       </InfoGrid>
                       {record.notes && <NotesCard><strong>Notes</strong><br />{record.notes}</NotesCard>}
                     </Section>
@@ -553,6 +620,23 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
                   <form id="court-order-hold-form" onSubmit={handleSubmit}>
                     <Section>
                       <SectionLabel><FileText size={13} /> Court-order details</SectionLabel>
+                      <Field>
+                        Court order document <Optional>(required)</Optional>
+                        <Input
+                          type="file"
+                          accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                          required
+                          onChange={(event) => {
+                            setCourtOrderFile(event.target.files?.[0] || null);
+                            setUploadedCourtOrder(null);
+                          }}
+                        />
+                      </Field>
+                      {uploadedCourtOrder && (
+                        <EmptyState>
+                          {uploadedCourtOrder.original_name || courtOrderFile?.name} uploaded and ready to attach.
+                        </EmptyState>
+                      )}
                       <Field>
                         Order reference <Optional>(optional)</Optional>
                         <Input
@@ -591,6 +675,18 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
                           <HistoryMeta>
                             <strong>{lifted ? 'Lifted by' : 'Placed by'}:</strong> {event.actedBy || 'User not recorded'}
                             {event.courtOrderReference && <><br /><strong>Order reference:</strong> {event.courtOrderReference}</>}
+                            {event.courtOrderDocumentId && (
+                              <>
+                                <br /><strong>Court-order document:</strong>{' '}
+                                <a
+                                  href={`${env.FULL_API_URL}/documents/download/${encodeURIComponent(event.courtOrderDocumentId)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  {event.courtOrderDocumentName || 'Open document'}
+                                </a>
+                              </>
+                            )}
                             {event.notes && <><br /><strong>Notes:</strong> {event.notes}</>}
                           </HistoryMeta>
                         </HistoryItem>
@@ -614,7 +710,7 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
               disabled={loadingStatus || saving}
               onClick={isOnHold ? handleSubmit : undefined}
             >
-              {saving ? 'Saving…' : isOnHold ? 'Lift Hold' : 'Place On Hold'}
+              {saving ? 'Saving…' : isOnHold ? 'Unhold Court Order' : 'Place On Hold'}
             </Button>
           )}
         </Footer>

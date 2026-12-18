@@ -379,7 +379,7 @@ const DeceasedDetailPage = () => {
         axios.get(`${BASE_URL}/charge-settings/${safeDeceasedId}`, { headers }).catch(() => null),
         axios.get(`${env.FULL_API_URL}/body-release/by-admission/${encodeURIComponent(deceasedId)}`, { headers }).catch(() => null),
         axios.get(`${env.FULL_API_URL}/postmortem-requests`, { headers, params: { deceased_id: deceasedId } }).catch(() => null),
-        axios.get(`${BASE_URL}/${safeDeceasedId}/court-order-hold`, { headers }),
+        axios.get(`${env.FULL_API_URL}${ENDPOINTS.DECEASED.COURT_ORDER_HOLD(safeDeceasedId)}`, { headers }),
       ]);
 
       if (!mounted.current) return;

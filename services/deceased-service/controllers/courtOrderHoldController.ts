@@ -1,11 +1,14 @@
 import { ensureCourtOrderHoldTable } from '../../../shared/courtOrderHold';
 import { getTenantDB, resolveDatabase } from '../../../shared/dbConfig';
+import { runDeceasedMigrations } from '../services/migrationRunner';
 import { tableColumns } from '../utils/tenantSchema';
 import { Request, Response } from 'express';
 
 const normalizedHold = (row: any) => ({
   isOnHold: Boolean(Number(row?.is_on_hold)),
   courtOrderReference: row?.court_order_reference || '',
+  courtOrderDocumentId: row?.court_order_document_id || null,
+  courtOrderDocumentName: row?.court_order_document_name || '',
   notes: row?.notes || '',
   placedBy: row?.placed_by || '',
   placedAt: row?.placed_at || null,
@@ -14,6 +17,8 @@ const normalizedHold = (row: any) => ({
   history: Array.isArray(row?.history) ? row.history.map((event: any) => ({
     eventType: event.event_type,
     courtOrderReference: event.court_order_reference || '',
+    courtOrderDocumentId: event.court_order_document_id || null,
+    courtOrderDocumentName: event.court_order_document_name || '',
     notes: event.notes || '',
     actedBy: event.acted_by || '',
     occurredAt: event.occurred_at || null,
@@ -68,6 +73,7 @@ export const getCourtOrderHold = async (req: Request, res: Response): Promise<Re
   try {
     const { dbName } = await requestContext(req);
     if (!dbName) return res.status(400).json({ success: false, message: 'Tenant database could not be resolved' });
+    await runDeceasedMigrations(dbName);
     await ensureCourtOrderHoldTable(dbName);
 
     const deceased = await findDeceased(dbName, id);
@@ -83,7 +89,7 @@ export const getCourtOrderHold = async (req: Request, res: Response): Promise<Re
 
 export const setCourtOrderHold = async (req: Request, res: Response): Promise<Response> => {
   const id = String(req.params.id || '').trim();
-  const { isOnHold, courtOrderReference, notes } = req.body || {};
+  const { isOnHold, courtOrderReference, courtOrderDocumentId, courtOrderDocumentName, notes } = req.body || {};
   if (!id) return res.status(400).json({ success: false, message: 'Deceased ID is required' });
   if (typeof isOnHold !== 'boolean') {
     return res.status(400).json({ success: false, message: 'isOnHold must be true or false' });
@@ -94,8 +100,16 @@ export const setCourtOrderHold = async (req: Request, res: Response): Promise<Re
   if (notes != null && typeof notes !== 'string') {
     return res.status(400).json({ success: false, message: 'Hold notes must be text' });
   }
+  const documentId = Number(courtOrderDocumentId);
+  if (isOnHold && (!Number.isSafeInteger(documentId) || documentId <= 0)) {
+    return res.status(400).json({ success: false, message: 'Attach a court-order document before placing a hold' });
+  }
+  if (courtOrderDocumentName != null && typeof courtOrderDocumentName !== 'string') {
+    return res.status(400).json({ success: false, message: 'Court-order document name must be text' });
+  }
 
   const reference = String(courtOrderReference || '').trim();
+  const documentName = String(courtOrderDocumentName || '').trim();
   const holdNotes = String(notes || '').trim();
   if (reference.length > 255) {
     return res.status(400).json({ success: false, message: 'Court order reference must be 255 characters or fewer' });
@@ -103,11 +117,18 @@ export const setCourtOrderHold = async (req: Request, res: Response): Promise<Re
   if (holdNotes.length > 5000) {
     return res.status(400).json({ success: false, message: 'Hold notes must be 5000 characters or fewer' });
   }
+  if (documentName.length > 255) {
+    return res.status(400).json({ success: false, message: 'Court-order document name must be 255 characters or fewer' });
+  }
+  if (isOnHold && !documentName) {
+    return res.status(400).json({ success: false, message: 'Court-order document name is required' });
+  }
 
   let connection: any = null;
   try {
     const { tenantSlug, dbName } = await requestContext(req);
     if (!dbName) return res.status(400).json({ success: false, message: 'Tenant database could not be resolved' });
+    await runDeceasedMigrations(dbName);
     await ensureCourtOrderHoldTable(dbName);
 
     const db = await getTenantDB(dbName);
@@ -133,13 +154,16 @@ export const setCourtOrderHold = async (req: Request, res: Response): Promise<Re
       const actor = String(user.full_name || user.fullName || user.name || user.username || user.email || user.userId || user.id || 'unknown').slice(0, 255);
       await connection.execute(`
         INSERT INTO deceased_court_order_holds (
-          deceased_id, admission_number, tenant_slug, court_order_reference, notes,
+          deceased_id, admission_number, tenant_slug, court_order_reference,
+          court_order_document_id, court_order_document_name, notes,
           is_on_hold, placed_by, placed_at, lifted_by, lifted_at
-        ) VALUES (?, ?, ?, ?, ?, 1, ?, NOW(), NULL, NULL)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, NOW(), NULL, NULL)
         ON DUPLICATE KEY UPDATE
           admission_number = VALUES(admission_number),
           tenant_slug = VALUES(tenant_slug),
           court_order_reference = VALUES(court_order_reference),
+          court_order_document_id = VALUES(court_order_document_id),
+          court_order_document_name = VALUES(court_order_document_name),
           notes = VALUES(notes),
           is_on_hold = 1,
           placed_by = VALUES(placed_by),
@@ -151,14 +175,17 @@ export const setCourtOrderHold = async (req: Request, res: Response): Promise<Re
         deceased.admission_number,
         tenantSlug || null,
         reference || null,
+        documentId,
+        documentName || null,
         holdNotes || null,
         actor,
       ]);
       await connection.execute(`
         INSERT INTO deceased_court_order_hold_events (
-          deceased_id, admission_number, event_type, court_order_reference, notes, acted_by, occurred_at
-        ) VALUES (?, ?, 'placed', ?, ?, ?, NOW())
-      `, [deceased.deceased_id, deceased.admission_number, reference || null, holdNotes || null, actor]);
+          deceased_id, admission_number, event_type, court_order_reference,
+          court_order_document_id, court_order_document_name, notes, acted_by, occurred_at
+        ) VALUES (?, ?, 'placed', ?, ?, ?, ?, ?, NOW())
+      `, [deceased.deceased_id, deceased.admission_number, reference || null, documentId, documentName || null, holdNotes || null, actor]);
     } else {
       const user = (req as any).user || {};
       const actor = String(user.full_name || user.fullName || user.name || user.username || user.email || user.userId || user.id || 'unknown').slice(0, 255);
@@ -169,18 +196,21 @@ export const setCourtOrderHold = async (req: Request, res: Response): Promise<Re
       `, [actor, deceased.deceased_id]);
       if (Number((liftResult as any).affectedRows) > 0) {
         const [currentRows] = await connection.execute(
-          'SELECT court_order_reference, notes FROM deceased_court_order_holds WHERE deceased_id = ? LIMIT 1',
+          'SELECT court_order_reference, court_order_document_id, court_order_document_name, notes FROM deceased_court_order_holds WHERE deceased_id = ? LIMIT 1',
           [deceased.deceased_id]
         );
         const current = (currentRows as any[])[0] || {};
         await connection.execute(`
           INSERT INTO deceased_court_order_hold_events (
-            deceased_id, admission_number, event_type, court_order_reference, notes, acted_by, occurred_at
-          ) VALUES (?, ?, 'lifted', ?, ?, ?, NOW())
+            deceased_id, admission_number, event_type, court_order_reference,
+            court_order_document_id, court_order_document_name, notes, acted_by, occurred_at
+          ) VALUES (?, ?, 'lifted', ?, ?, ?, ?, ?, NOW())
         `, [
           deceased.deceased_id,
           deceased.admission_number,
           current.court_order_reference || null,
+          current.court_order_document_id || null,
+          current.court_order_document_name || null,
           current.notes || null,
           actor,
         ]);
