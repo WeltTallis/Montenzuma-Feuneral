@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { Calendar, Clock, FileText, Shield, User, X } from '../../../utils/icons/icons';
 import api from '../../../api/axios';
 import { ENDPOINTS, getTenantHeaders } from '../../../api/endpoints';
 import { showToast } from '../../../utils/toast';
-import env from '../../../utils/config/env';
 
 const C = {
   black: '#0a0a0a',
@@ -46,7 +45,7 @@ const Panel = styled.aside`
   z-index: 1401;
   display: flex;
   flex-direction: column;
-  width: min(520px, 100vw);
+  width: min(680px, 100vw);
   height: 100dvh;
   overflow: hidden;
   border-left: 1px solid ${C.border};
@@ -323,6 +322,90 @@ const HistoryMeta = styled.div`
   overflow-wrap: anywhere;
 `;
 
+const FileActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+`;
+
+const InlineButton = styled.button`
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid ${({ $danger }) => ($danger ? '#fecaca' : C.border)};
+  border-radius: 5px;
+  background: ${({ $danger }) => ($danger ? C.dangerBg : C.white)};
+  color: ${({ $danger }) => ($danger ? C.danger : C.dark)};
+  font: 700 11px 'Source Sans 3', -apple-system, sans-serif;
+  cursor: pointer;
+  &:hover:not(:disabled) { filter: brightness(.96); }
+  &:disabled { opacity: .55; cursor: not-allowed; }
+`;
+
+const UploadInput = styled.input`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+`;
+
+const UploadButton = styled.label`
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border: 1px solid ${C.border};
+  border-radius: 5px;
+  background: ${C.white};
+  color: ${C.dark};
+  font: 700 11px 'Source Sans 3', -apple-system, sans-serif;
+  cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
+  opacity: ${({ $disabled }) => ($disabled ? '.55' : '1')};
+`;
+
+const PreviewOverlay = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(10, 10, 10, .72);
+`;
+
+const PreviewPanel = styled.div`
+  width: min(1000px, 100%);
+  height: min(88dvh, 900px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 9px;
+  background: ${C.white};
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+`;
+
+const PreviewHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid ${C.borderLight};
+  color: ${C.dark};
+  font-size: 13px;
+  font-weight: 700;
+`;
+
+const PreviewFrame = styled.iframe`
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+`;
+
 const Footer = styled.footer`
   display: flex;
   justify-content: flex-end;
@@ -376,6 +459,12 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
   const [uploadedCourtOrder, setUploadedCourtOrder] = useState(null);
   const [loadingStatus, setLoadingStatus] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState('');
+  const [previewShouldPrint, setPreviewShouldPrint] = useState(false);
+  const previewFrameRef = useRef(null);
+  const previewRequestRef = useRef(0);
 
   useEffect(() => {
     if (!isOpen || !deceasedId) return undefined;
@@ -406,14 +495,36 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
   useEffect(() => {
     if (!isOpen) return undefined;
     const previousOverflow = document.body.style.overflow;
-    const onKeyDown = (event) => { if (event.key === 'Escape' && !saving) onClose(); };
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape' || saving) return;
+      if (preview) {
+        previewRequestRef.current += 1;
+        setPreview(null);
+        setPreviewLoading(false);
+        setPreviewShouldPrint(false);
+      }
+      else onClose();
+    };
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [isOpen, onClose, saving]);
+  }, [isOpen, onClose, preview, saving]);
+
+  useEffect(() => () => {
+    if (preview?.url) URL.revokeObjectURL(preview.url);
+  }, [preview]);
+
+  useEffect(() => {
+    if (isOpen) return;
+    previewRequestRef.current += 1;
+    setPreview(null);
+    setPreviewLoading(false);
+    setPreviewError('');
+    setPreviewShouldPrint(false);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -430,22 +541,7 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
     try {
       let document = uploadedCourtOrder;
       if (isOnHold && !document) {
-        const formData = new FormData();
-        formData.append('document', courtOrderFile);
-        formData.append('deceasedId', String(deceasedId));
-        formData.append('category', 'Court Order');
-        formData.append('documentName', courtOrderFile.name);
-        const uploadResponse = await api.post('/documents/upload', formData, {
-          headers: {
-            ...getTenantHeaders(branchSlug),
-            'Content-Type': null,
-          },
-          withCredentials: true,
-        });
-        document = uploadResponse.data?.data;
-        if (!uploadResponse.data?.success || !document?.document_id) {
-          throw new Error(uploadResponse.data?.message || 'Could not upload the court-order document');
-        }
+        document = await uploadCourtOrderFile(courtOrderFile);
         setUploadedCourtOrder(document);
       }
 
@@ -475,6 +571,153 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
       setSaving(false);
     }
   };
+
+  const uploadCourtOrderFile = async (file) => {
+    const formData = new FormData();
+    formData.append('document', file);
+    formData.append('deceasedId', String(deceasedId));
+    formData.append('category', 'Court Order');
+    formData.append('documentName', file.name);
+    const response = await api.post('/documents/upload', formData, {
+      headers: {
+        ...getTenantHeaders(branchSlug),
+        'Content-Type': null,
+      },
+      withCredentials: true,
+    });
+    const uploaded = response.data?.data;
+    if (!response.data?.success || !uploaded?.document_id) {
+      throw new Error(response.data?.message || 'Could not upload the court-order document');
+    }
+    return uploaded;
+  };
+
+  const handleReplacementUpload = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !record?.isOnHold || saving) return;
+
+    setSaving(true);
+    try {
+      const uploaded = await uploadCourtOrderFile(file);
+      const response = await api.put(
+        ENDPOINTS.DECEASED.COURT_ORDER_HOLD(deceasedId),
+        {
+          isOnHold: true,
+          replaceDocument: true,
+          courtOrderDocumentId: uploaded.document_id,
+          courtOrderDocumentName: uploaded.original_name || file.name,
+        },
+        { headers: getTenantHeaders(branchSlug) }
+      );
+      if (!response.data?.success) throw new Error(response.data?.message || 'Unable to attach replacement document');
+      setRecord(response.data.data);
+      onUpdated?.(response.data.data);
+      showToast.success('Court-order document uploaded and attached');
+    } catch (error) {
+      console.error('Error replacing court-order document:', error);
+      showToast.error(error.response?.data?.message || error.message || 'Unable to upload replacement document');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleOpenDocument = async (documentId, name, printAfterLoad = false) => {
+    if (!documentId) return;
+    const requestId = ++previewRequestRef.current;
+    setPreview(null);
+    setPreviewError('');
+    setPreviewLoading(true);
+    setPreviewShouldPrint(printAfterLoad);
+    try {
+      const response = await api.get(`/documents/download/${encodeURIComponent(documentId)}`, {
+        headers: getTenantHeaders(branchSlug),
+        responseType: 'blob',
+        withCredentials: true,
+      });
+      if (requestId !== previewRequestRef.current) return;
+      const blob = response.data instanceof Blob ? response.data : new Blob([response.data]);
+      setPreview({ url: URL.createObjectURL(blob), name, mimeType: blob.type || '' });
+    } catch (error) {
+      if (requestId !== previewRequestRef.current) return;
+      console.error('Unable to preview court-order document:', error);
+      setPreviewShouldPrint(false);
+      setPreviewError(error.response?.status === 404
+        ? 'The document file could not be found on the server.'
+        : 'Could not load this document. Please try again.');
+    } finally {
+      if (requestId === previewRequestRef.current) setPreviewLoading(false);
+    }
+  };
+
+  const handleDeleteDocument = async (documentId, name) => {
+    if (!documentId || saving) return;
+    const confirmed = window.confirm(
+      `Permanently delete "${name || 'this court-order document'}"? The hold and its activity history will remain.`
+    );
+    if (!confirmed) return;
+
+    setSaving(true);
+    try {
+      const deleteResponse = await api.delete(`/documents/court-order/${encodeURIComponent(documentId)}`, {
+        params: { deceasedId: String(deceasedId) },
+        headers: getTenantHeaders(branchSlug),
+        withCredentials: true,
+      });
+      if (!deleteResponse.data?.success) throw new Error(deleteResponse.data?.message || 'Unable to delete court-order document');
+      const response = await api.get(ENDPOINTS.DECEASED.COURT_ORDER_HOLD(deceasedId), {
+        headers: getTenantHeaders(branchSlug),
+      });
+      if (!response.data?.success) throw new Error(response.data?.message || 'Document deleted, but hold history could not be refreshed');
+      setRecord(response.data.data);
+      previewRequestRef.current += 1;
+      setPreview(null);
+      onUpdated?.(response.data.data);
+      showToast.success('Court-order document deleted; hold history retained');
+    } catch (error) {
+      console.error('Error deleting court-order document:', error);
+      if (error.response?.data?.referencesCleared) {
+        try {
+          const response = await api.get(ENDPOINTS.DECEASED.COURT_ORDER_HOLD(deceasedId), {
+            headers: getTenantHeaders(branchSlug),
+          });
+          if (response.data?.success) {
+            setRecord(response.data.data);
+            setPreview(null);
+            onUpdated?.(response.data.data);
+          }
+        } catch (refreshError) {
+          console.error('Unable to refresh court-order history after file cleanup failure:', refreshError);
+        }
+      }
+      showToast.error(error.response?.data?.message || error.message || 'Unable to delete court-order document');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const renderDocumentActions = (documentId, name) => (
+    <FileActions>
+      <InlineButton type="button" disabled={saving} onClick={() => handleOpenDocument(documentId, name)}>
+        View
+      </InlineButton>
+      <InlineButton
+        type="button"
+        disabled={saving}
+        onClick={() => handleOpenDocument(documentId, name, true)}
+      >
+        Print
+      </InlineButton>
+      <InlineButton
+        type="button"
+        $danger
+        disabled={saving}
+        onClick={() => handleDeleteDocument(documentId, name)}
+      >
+        Delete
+      </InlineButton>
+    </FileActions>
+  );
 
   const isOnHold = Boolean(record?.isOnHold);
   const placedTimestamp = timestampParts(record?.placedAt);
@@ -551,17 +794,28 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
                       <InfoLabel><FileText size={12} /> Court-order document (required)</InfoLabel>
                       {record.courtOrderDocumentId ? (
                         <InfoValue>
-                          <a
-                            href={`${env.FULL_API_URL}/documents/download/${encodeURIComponent(record.courtOrderDocumentId)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {record.courtOrderDocumentName || 'Open court-order document'}
-                          </a>
+                          {record.courtOrderDocumentName || 'Court-order document'}
+                          {renderDocumentActions(record.courtOrderDocumentId, record.courtOrderDocumentName)}
                         </InfoValue>
-                      ) : <InfoValue>Required document not recorded</InfoValue>}
+                      ) : (
+                        <InfoValue>
+                          {record.courtOrderDocumentName || 'Required document not recorded'}
+                          {record.courtOrderDocumentName && <span> · attachment deleted</span>}
+                        </InfoValue>
+                      )}
                     </InfoCard>
                   </InfoGrid>
+                  <FileActions>
+                    <UploadButton $disabled={saving}>
+                      {saving ? 'Uploading…' : 'Upload replacement'}
+                      <UploadInput
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.doc,.docx"
+                        disabled={saving}
+                        onChange={handleReplacementUpload}
+                      />
+                    </UploadButton>
+                  </FileActions>
                   {record.notes && <NotesCard><strong>Notes</strong><br />{record.notes}</NotesCard>}
                 </Section>
               ) : (
@@ -652,17 +906,25 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
                   <HistoryList>
                     {record.history.map((event, index) => {
                       const lifted = event.eventType === 'lifted';
+                      const documentUpdated = event.eventType === 'document_updated';
                       return (
                         <HistoryItem key={`${event.eventType}-${event.occurredAt}-${index}`} $lifted={lifted}>
                           <HistoryTitle>
-                            <span>{lifted ? 'Hold lifted' : 'Hold placed'}</span>
+                            <span>{lifted ? 'Hold lifted' : documentUpdated ? 'Court-order document replaced' : 'Hold placed'}</span>
                             <span>{formatTimestamp(event.occurredAt)}</span>
                           </HistoryTitle>
                           <HistoryMeta>
-                            <strong>{lifted ? 'Lifted by' : 'Placed by'}:</strong> {event.actedBy || 'User not recorded'}
+                            <strong>{lifted ? 'Lifted by' : documentUpdated ? 'Updated by' : 'Placed by'}:</strong> {event.actedBy || 'User not recorded'}
                             {event.courtOrderReference && <><br /><strong>Order reference:</strong> {event.courtOrderReference}</>}
+                            {event.courtOrderDocumentName && (
+                              <><br /><strong>Court-order document:</strong> {event.courtOrderDocumentName}</>
+                            )}
                             {event.notes && <><br /><strong>Notes:</strong> {event.notes}</>}
                           </HistoryMeta>
+                          {event.courtOrderDocumentId && renderDocumentActions(
+                            event.courtOrderDocumentId,
+                            event.courtOrderDocumentName
+                          )}
                         </HistoryItem>
                       );
                     })}
@@ -689,6 +951,57 @@ const CourtOrderHoldModal = ({ isOpen, deceasedId, branchSlug, deceased, hold, o
           )}
         </Footer>
       </Panel>
+      {(previewLoading || previewError || preview) && (
+        <PreviewOverlay onClick={() => {
+          previewRequestRef.current += 1;
+          setPreview(null);
+          setPreviewError('');
+          setPreviewLoading(false);
+          setPreviewShouldPrint(false);
+        }}>
+          <PreviewPanel role="dialog" aria-modal="true" aria-label="Court-order document preview" onClick={(event) => event.stopPropagation()}>
+            <PreviewHeader>
+              <span>{preview?.name || 'Court-order document'}</span>
+              <FileActions>
+                {preview && (
+                  <InlineButton type="button" onClick={() => previewFrameRef.current?.contentWindow?.print()}>
+                    Print
+                  </InlineButton>
+                )}
+                <InlineButton
+                  type="button"
+                  onClick={() => {
+                    previewRequestRef.current += 1;
+                    setPreview(null);
+                    setPreviewError('');
+                    setPreviewLoading(false);
+                    setPreviewShouldPrint(false);
+                  }}
+                >
+                  Close
+                </InlineButton>
+              </FileActions>
+            </PreviewHeader>
+            {previewLoading ? (
+              <EmptyState>Loading document…</EmptyState>
+            ) : previewError ? (
+              <EmptyState role="alert">{previewError}</EmptyState>
+            ) : preview && (
+              <PreviewFrame
+                ref={previewFrameRef}
+                title={preview.name}
+                src={preview.url}
+                onLoad={() => {
+                  if (previewShouldPrint) {
+                    setPreviewShouldPrint(false);
+                    window.setTimeout(() => previewFrameRef.current?.contentWindow?.print(), 100);
+                  }
+                }}
+              />
+            )}
+          </PreviewPanel>
+        </PreviewOverlay>
+      )}
     </>
   );
 };

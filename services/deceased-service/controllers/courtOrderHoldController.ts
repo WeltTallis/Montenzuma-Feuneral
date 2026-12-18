@@ -90,10 +90,16 @@ export const getCourtOrderHold = async (req: Request, res: Response): Promise<Re
 
 export const setCourtOrderHold = async (req: Request, res: Response): Promise<Response> => {
   const id = String(req.params.id || '').trim();
-  const { isOnHold, courtOrderReference, courtOrderDocumentId, courtOrderDocumentName, notes } = req.body || {};
+  const { isOnHold, courtOrderReference, courtOrderDocumentId, courtOrderDocumentName, notes, replaceDocument } = req.body || {};
   if (!id) return res.status(400).json({ success: false, message: 'Deceased ID is required' });
   if (typeof isOnHold !== 'boolean') {
     return res.status(400).json({ success: false, message: 'isOnHold must be true or false' });
+  }
+  if (replaceDocument != null && typeof replaceDocument !== 'boolean') {
+    return res.status(400).json({ success: false, message: 'replaceDocument must be true or false' });
+  }
+  if (replaceDocument && !isOnHold) {
+    return res.status(400).json({ success: false, message: 'A replacement document requires an active court-order hold' });
   }
   if (courtOrderReference != null && typeof courtOrderReference !== 'string') {
     return res.status(400).json({ success: false, message: 'Court order reference must be text' });
@@ -142,7 +148,39 @@ export const setCourtOrderHold = async (req: Request, res: Response): Promise<Re
       return res.status(404).json({ success: false, message: 'Deceased record not found' });
     }
 
-    if (isOnHold) {
+    if (isOnHold && replaceDocument) {
+      const user = (req as any).user || {};
+      const actor = String(user.full_name || user.fullName || user.name || user.username || user.email || user.userId || user.id || 'unknown').slice(0, 255);
+      const [currentRows] = await connection.execute(
+        'SELECT court_order_reference, notes FROM deceased_court_order_holds WHERE deceased_id = ? AND is_on_hold = 1 LIMIT 1 FOR UPDATE',
+        [deceased.deceased_id]
+      );
+      const current = (currentRows as any[])[0];
+      if (!current) {
+        await connection.rollback();
+        return res.status(409).json({ success: false, message: 'There is no active court-order hold to update' });
+      }
+
+      await connection.execute(`
+        UPDATE deceased_court_order_holds
+        SET court_order_document_id = ?, court_order_document_name = ?
+        WHERE deceased_id = ? AND is_on_hold = 1
+      `, [documentId, documentName || null, deceased.deceased_id]);
+      await connection.execute(`
+        INSERT INTO deceased_court_order_hold_events (
+          deceased_id, admission_number, event_type, court_order_reference,
+          court_order_document_id, court_order_document_name, notes, acted_by, occurred_at
+        ) VALUES (?, ?, 'document_updated', ?, ?, ?, ?, ?, NOW())
+      `, [
+        deceased.deceased_id,
+        deceased.admission_number,
+        current.court_order_reference || null,
+        documentId,
+        documentName || null,
+        current.notes || null,
+        actor,
+      ]);
+    } else if (isOnHold) {
       const bodyStatus = String(deceased.body_status || '').toLowerCase();
       const admissionStatus = String(deceased.admission_status || '').toLowerCase();
       if (['released', 'transferred', 'buried'].includes(bodyStatus) ||
@@ -234,7 +272,7 @@ export const setCourtOrderHold = async (req: Request, res: Response): Promise<Re
     }
     return res.status(200).json({
       success: true,
-      message: isOnHold ? 'Court-order hold placed' : 'Court-order hold lifted',
+      message: replaceDocument ? 'Court-order document replaced' : isOnHold ? 'Court-order hold placed' : 'Court-order hold lifted',
       data: normalizedHold({ ...(rows as any[])[0], history }),
     });
   } catch (error: any) {

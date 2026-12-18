@@ -6,7 +6,8 @@ import os from 'os';
 import PDFDocument from 'pdfkit';
 import sharp from 'sharp';
 
-import { resolveDatabase, safeTenantQuery, safeTenantExecute } from '../../../shared/dbConfig';
+import { getTenantDB, resolveDatabase, safeTenantQuery, safeTenantExecute } from '../../../shared/dbConfig';
+import { ensureCourtOrderHoldTable } from '../../../shared/courtOrderHold';
 import { safeQuery } from '../../../shared/database';
 import { centralizedUploadService } from '../../../shared/centralizedUploadService';
 import { getKenyaTimeISO } from '@montezuma/shared-utils';
@@ -185,6 +186,109 @@ router.get('/download/:documentId', async (req, res) => {
     if (!filePath) return res.status(404).json({ success: false, message: 'File not found on disk' });
     res.setHeader('Content-Type', document.mime_type || 'application/octet-stream'); res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(document.original_name || 'document')}"`); res.setHeader('Content-Length', document.file_size || 0); fs.createReadStream(filePath).pipe(res);
   } catch (error: any) { res.status(500).json({ success: false, message: error.message }); }
+});
+
+router.delete('/court-order/:documentId', async (req, res) => {
+  const deceasedId = normalizeDeceasedId(req.query.deceasedId);
+  const tenantSlug = req.tenantSlug || getTenantSlug(req);
+  const documentId = Number(req.params.documentId);
+  if (!deceasedId) return res.status(400).json({ success: false, message: 'Deceased ID required' });
+  if (!Number.isSafeInteger(documentId) || documentId <= 0) {
+    return res.status(400).json({ success: false, message: 'Valid document ID required' });
+  }
+
+  let connection: any;
+  let quarantinePath: string | null = null;
+  let originalPath: string | null = null;
+  let referencesCleared = false;
+  try {
+    const database = await resolveTenantDb(tenantSlug);
+    if (!database) return res.status(400).json({ success: false, message: 'Tenant database could not be resolved' });
+    await ensureCourtOrderHoldTable(database);
+
+    const documents = await queryDocuments(tenantSlug, `
+      SELECT deceased_id, original_name, stored_name, file_path
+      FROM documents
+      WHERE document_id = ? AND deceased_id = ?
+      LIMIT 1
+    `, [req.params.documentId, deceasedId]);
+    if (!documents.length) return res.status(404).json({ success: false, message: 'Court-order document not found' });
+
+    const document = documents[0];
+    originalPath = resolveDocumentPath(document, tenantSlug);
+    if (originalPath) {
+      const stagedPath = `${originalPath}.court-order-delete-${Date.now()}`;
+      await fs.promises.rename(originalPath, stagedPath);
+      quarantinePath = stagedPath;
+    }
+
+    const pool = await getTenantDB(database);
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    const [holdRefs] = await connection.execute(
+      'SELECT deceased_id FROM deceased_court_order_holds WHERE deceased_id = ? AND court_order_document_id = ? FOR UPDATE',
+      [deceasedId, documentId]
+    );
+    const [eventRefs] = await connection.execute(
+      'SELECT event_id FROM deceased_court_order_hold_events WHERE deceased_id = ? AND court_order_document_id = ? FOR UPDATE',
+      [deceasedId, documentId]
+    );
+    if (!(holdRefs as any[]).length && !(eventRefs as any[]).length) {
+      await connection.rollback();
+      if (quarantinePath && originalPath) {
+        await fs.promises.rename(quarantinePath, originalPath);
+        quarantinePath = null;
+      }
+      return res.status(409).json({ success: false, message: 'This document is not attached to the deceased court-order history' });
+    }
+
+    const deletedNameFallback = document.original_name || 'court-order document';
+    await connection.execute(`
+      UPDATE deceased_court_order_holds
+      SET court_order_document_id = NULL,
+          court_order_document_name = CONCAT('Deleted: ', LEFT(COALESCE(NULLIF(court_order_document_name, ''), ?), 246))
+      WHERE deceased_id = ? AND court_order_document_id = ?
+    `, [deletedNameFallback, deceasedId, documentId]);
+    await connection.execute(`
+      UPDATE deceased_court_order_hold_events
+      SET court_order_document_id = NULL,
+          court_order_document_name = CONCAT('Deleted: ', LEFT(COALESCE(NULLIF(court_order_document_name, ''), ?), 246))
+      WHERE deceased_id = ? AND court_order_document_id = ?
+    `, [deletedNameFallback, deceasedId, documentId]);
+    const [deleteResult] = await connection.execute(
+      'DELETE FROM documents WHERE document_id = ? AND deceased_id = ?',
+      [documentId, deceasedId]
+    );
+    if (Number((deleteResult as any).affectedRows) !== 1) {
+      throw new Error('Court-order document was not deleted from the document record');
+    }
+
+    await connection.commit();
+    referencesCleared = true;
+    if (quarantinePath) {
+      await fs.promises.unlink(quarantinePath);
+      quarantinePath = null;
+    }
+    return res.json({ success: true, message: 'Court-order document deleted; hold activity history retained' });
+  } catch (error: any) {
+    if (connection && !referencesCleared) await connection.rollback().catch(() => undefined);
+    if (quarantinePath && originalPath && !referencesCleared) {
+      await fs.promises.rename(quarantinePath, originalPath).catch((restoreError: any) => {
+        console.error('Failed to restore court-order document after delete error:', restoreError);
+      });
+    }
+    console.error('Error deleting court-order document:', error);
+    return res.status(500).json({
+      success: false,
+      referencesCleared,
+      message: referencesCleared
+        ? 'Court-order activity was updated, but the stored file could not be removed'
+        : 'Failed to delete court-order document',
+    });
+  } finally {
+    connection?.release();
+  }
 });
 
 router.delete('/:documentId', async (req, res) => {
