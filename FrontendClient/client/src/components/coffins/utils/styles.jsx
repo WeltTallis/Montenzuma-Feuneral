@@ -589,6 +589,28 @@ const styles = {
     font: "11px 'Source Sans 3', -apple-system, sans-serif",
     letterSpacing: '0.04em',
   },
+  bkHeaderActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 0,
+  },
+  bkCustomOrder: {
+    minHeight: 32,
+    border: '1px solid #b91c1c',
+    borderRadius: 7,
+    background: '#dc2626',
+    color: '#fff',
+    cursor: 'pointer',
+    padding: '7px 12px',
+    fontSize: 12,
+    fontWeight: 800,
+    boxShadow: '0 4px 10px rgba(185,28,28,0.22)',
+  },
+  bkCustomOrderActive: {
+    background: '#991b1b',
+    borderColor: '#7f1d1d',
+  },
   bkClose: {
     width: 30,
     height: 30,

@@ -3884,85 +3884,110 @@ const CoffinDashboard = () => {
             </h2>
             <span style={styles.bkHeaderSub}>Reserve a coffin and lock the service date</span>
           </div>
-          <button
-            style={styles.bkClose}
-            onClick={() => setModal({ open: false, type: '', data: {} })}
-            title="Close"
-          >
-            &times;
-          </button>
+          <div style={styles.bkHeaderActions}>
+            <button
+              type="button"
+              style={{
+                ...styles.bkCustomOrder,
+                ...(modal.data.custom_order ? styles.bkCustomOrderActive : {}),
+              }}
+              aria-pressed={!!modal.data.custom_order}
+              onClick={() =>
+                setModal((prev) => ({
+                  ...prev,
+                  data: {
+                    ...prev.data,
+                    custom_order: !prev.data.custom_order,
+                    coffin_id: '',
+                    size: '',
+                  },
+                }))
+              }
+            >
+              Custom Order
+            </button>
+            <button
+              style={styles.bkClose}
+              onClick={() => setModal({ open: false, type: '', data: {} })}
+              title="Close"
+            >
+              &times;
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleCreateBooking} style={styles.bkForm}>
           <div style={styles.bkBody}>
-            <div style={{ display: 'grid', gap: 16 }}>
-              <div style={styles.bkSectionHead}>
-                <span>Schedule</span>
-                <span style={styles.bkSectionRule} />
-              </div>
-
-
-              {/* Service Date + Time — full width each */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <label style={styles.fl}>Service Date *</label>
-                  <input
-                    type="date"
-                    style={styles.fi}
-                    required
-                    value={modal.data.service_date || todayKey()}
-                    onChange={(e) =>
-                      setModal({ ...modal, data: { ...modal.data, service_date: e.target.value } })
-                    }
-                  />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, alignItems: 'stretch' }}>
+              <section style={{ border: `1px solid ${S.borderLight}`, borderRadius: 10, padding: 16, background: '#fff' }}>
+                <div style={{ ...styles.bkSectionHead, marginBottom: 12 }}>
+                  <span>Schedule</span>
+                  <span style={styles.bkSectionRule} />
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <label style={styles.fl}>Time</label>
-                  <input
-                    type="time"
-                    style={styles.fi}
-                    value={modal.data.service_time || ''}
-                    onChange={(e) =>
-                      setModal({ ...modal, data: { ...modal.data, service_time: e.target.value } })
-                    }
-                  />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <label style={styles.fl}>Service Date *</label>
+                    <input
+                      type="date"
+                      style={styles.fi}
+                      required
+                      value={modal.data.service_date || todayKey()}
+                      onChange={(e) =>
+                        setModal({ ...modal, data: { ...modal.data, service_date: e.target.value } })
+                      }
+                    />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <label style={styles.fl}>Time</label>
+                    <input
+                      type="time"
+                      style={styles.fi}
+                      value={modal.data.service_time || ''}
+                      onChange={(e) =>
+                        setModal({ ...modal, data: { ...modal.data, service_time: e.target.value } })
+                      }
+                    />
+                  </div>
                 </div>
-              </div>
+              </section>
 
-              <div style={styles.bkSectionHead}>
-                <span>Client</span>
-                <span style={styles.bkSectionRule} />
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <label style={styles.fl}>Client Name *</label>
-                  <input
-                    style={styles.fi}
-                    required
-                    value={modal.data.client_name || ''}
-                    onChange={(e) =>
-                      setModal({ ...modal, data: { ...modal.data, client_name: e.target.value } })
-                    }
-                    placeholder="Wanja"
-                  />
+              <section style={{ border: `1px solid ${S.borderLight}`, borderRadius: 10, padding: 16, background: '#fff' }}>
+                <div style={{ ...styles.bkSectionHead, marginBottom: 12 }}>
+                  <span>Client</span>
+                  <span style={styles.bkSectionRule} />
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <label style={styles.fl}>Client Phone</label>
-                  <input
-                    style={styles.fi}
-                    value={modal.data.client_phone || ''}
-                    onChange={(e) =>
-                      setModal({
-                        ...modal,
-                        data: { ...modal.data, client_phone: e.target.value },
-                      })
-                    }
-                    placeholder="0712-345-678"
-                  />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <label style={styles.fl}>Client Name *</label>
+                    <input
+                      style={styles.fi}
+                      required
+                      value={modal.data.client_name || ''}
+                      onChange={(e) =>
+                        setModal({ ...modal, data: { ...modal.data, client_name: e.target.value } })
+                      }
+                      placeholder="Wanja"
+                    />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <label style={styles.fl}>Client Phone</label>
+                    <input
+                      style={styles.fi}
+                      value={modal.data.client_phone || ''}
+                      onChange={(e) =>
+                        setModal({
+                          ...modal,
+                          data: { ...modal.data, client_phone: e.target.value },
+                        })
+                      }
+                      placeholder="0712-345-678"
+                    />
+                  </div>
                 </div>
-              </div>
+              </section>
+            </div>
 
+            <div style={{ display: 'grid', gap: 16, marginTop: 16 }}>
               <div style={styles.bkSectionHead}>
                 <span>Booking details</span>
                 <span style={styles.bkSectionRule} />
@@ -3980,26 +4005,28 @@ const CoffinDashboard = () => {
                 />
               </div>
 
-              <div>
-                <label style={styles.fl}>Search available coffin types and colors</label>
-                <input
-                  style={styles.fi}
-                  type="search"
-                  value={bookingSearch}
-                  onChange={(e) => setBookingSearch(e.target.value)}
-                  placeholder="Search by coffin name, type, color, or size"
-                />
-              </div>
+              {!modal.data.custom_order && (
+                <>
+                  <div>
+                    <label style={styles.fl}>Search available coffin types and colors</label>
+                    <input
+                      style={styles.fi}
+                      type="search"
+                      value={bookingSearch}
+                      onChange={(e) => setBookingSearch(e.target.value)}
+                      placeholder="Search by coffin name, type, color, or size"
+                    />
+                  </div>
 
-              <div>
-                <label style={styles.fl}>Choose a coffin color variant (optional)</label>
+                  <div>
+                    <label style={styles.fl}>Choose a coffin color variant (optional)</label>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 10, marginTop: 7 }}>
                   <button
                     type="button"
                     aria-pressed={!modal.data.coffin_id}
                     onClick={() => setModal((prev) => ({
                       ...prev,
-                      data: { ...prev.data, coffin_id: '', size: '' },
+                      data: { ...prev.data, coffin_id: '', size: '', custom_order: true },
                     }))}
                     style={{
                       textAlign: 'left',
@@ -4032,6 +4059,7 @@ const CoffinDashboard = () => {
                             coffin_name: coffin.type || coffin.name || '',
                             color: coffin.color || '',
                             size: coffin.size || '',
+                              custom_order: false,
                             quantity: stock > 0
                               ? Math.min(parseInt(prev.data.quantity, 10) || 1, stock)
                               : prev.data.quantity,
@@ -4067,7 +4095,9 @@ const CoffinDashboard = () => {
                     No matching inventory variants. Enter the coffin type and color below for a made-to-order booking.
                   </div>
                 )}
-              </div>
+                  </div>
+                </>
+              )}
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
