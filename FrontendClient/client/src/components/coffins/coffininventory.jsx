@@ -4140,9 +4140,9 @@ const CoffinDashboard = () => {
                     <label style={{ ...styles.fl, fontWeight: 800 }}>Color *</label>
                     <strong style={{ fontSize: 11, color: S.textMuted }}>Finish</strong>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <input
-                      style={{ ...styles.fi, flex: 1 }}
+                      style={{ ...styles.fi, flex: 1, minWidth: 0 }}
                       required
                       list="booking-coffin-colors"
                       value={modal.data.color ?? selectedBookingCoffin?.color ?? ''}
@@ -4157,12 +4157,14 @@ const CoffinDashboard = () => {
                     />
                     <span
                       title="Color preview"
+                      aria-label={`Selected color preview: ${modal.data.color || 'not selected'}`}
                       style={{
-                        width: 28,
-                        height: 28,
+                        width: 24,
+                        height: 24,
                         borderRadius: '50%',
                         background: detectColorRGB(modal.data.color || selectedBookingCoffin?.color || '#cccccc').hex,
-                        border: '1.5px solid rgba(0,0,0,0.2)',
+                        border: '2px solid #fff',
+                        boxShadow: '0 0 0 1px #98a2b3',
                         flexShrink: 0,
                       }}
                     />
@@ -4173,7 +4175,7 @@ const CoffinDashboard = () => {
                     ))}
                   </datalist>
 
-                  {/* Registered Colors Quick Pills */}
+                  {/* Keep suggested finishes in one compact, scrollable row. */}
                   {(() => {
                     const currentType = typesCatalog.find(
                       (t) => t.name.toLowerCase() === (modal.data.coffin_name || '').toLowerCase()
@@ -4183,39 +4185,73 @@ const CoffinDashboard = () => {
                       : catalogColors.slice(0, 6);
 
                     return (
-                      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 6 }}>
-                        {suggestedColors.map((cName) => {
-                          const isCurrent = (modal.data.color || '').toLowerCase() === cName.toLowerCase();
-                          const det = detectColorRGB(cName);
-                          return (
-                            <button
-                              type="button"
-                              key={cName}
-                              onClick={() => {
-                                setModal((prev) => ({
-                                  ...prev,
-                                  data: { ...prev.data, color: cName, coffin_id: '', custom_order: true },
-                                }));
-                              }}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '3px 8px',
-                                borderRadius: 12,
-                                border: `1px solid ${isCurrent ? S.primary : S.border}`,
-                                background: isCurrent ? S.primaryLight : '#fff',
-                                color: isCurrent ? S.primary : S.textLight,
-                                fontSize: 11,
-                                fontWeight: isCurrent ? 700 : 500,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: det.hex }} />
-                              {cName}
-                            </button>
-                          );
-                        })}
+                      <div style={{ marginTop: 5 }}>
+                        <div style={{
+                          color: S.textMuted,
+                          fontSize: 9,
+                          fontWeight: 800,
+                          letterSpacing: '0.08em',
+                          marginBottom: 4,
+                          textTransform: 'uppercase',
+                        }}>
+                          Suggested finishes
+                        </div>
+                        <div
+                          aria-label="Suggested coffin finishes"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            overflowX: 'auto',
+                            flexWrap: 'nowrap',
+                            padding: '1px 1px 5px',
+                            scrollbarWidth: 'thin',
+                          }}
+                        >
+                          {suggestedColors.map((cName) => {
+                            const isCurrent = (modal.data.color || '').toLowerCase() === cName.toLowerCase();
+                            const det = detectColorRGB(cName);
+                            return (
+                              <button
+                                type="button"
+                                key={cName}
+                                onClick={() => {
+                                  setModal((prev) => ({
+                                    ...prev,
+                                    data: { ...prev.data, color: cName, coffin_id: '', custom_order: true },
+                                  }));
+                                }}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '4px 8px',
+                                  borderRadius: 7,
+                                  border: `1px solid ${isCurrent ? S.primary : S.border}`,
+                                  background: isCurrent ? S.primaryLight : '#fff',
+                                  color: isCurrent ? S.primary : S.textLight,
+                                  fontSize: 10,
+                                  fontWeight: isCurrent ? 700 : 500,
+                                  cursor: 'pointer',
+                                  whiteSpace: 'nowrap',
+                                  flex: '0 0 auto',
+                                }}
+                                aria-pressed={isCurrent}
+                                title={`Select ${cName}`}
+                              >
+                                <span style={{
+                                  width: 10,
+                                  height: 10,
+                                  borderRadius: '50%',
+                                  background: det.hex,
+                                  border: '1px solid rgba(0,0,0,0.18)',
+                                  flexShrink: 0,
+                                }} />
+                                {cName}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     );
                   })()}
