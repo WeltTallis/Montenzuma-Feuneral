@@ -1248,10 +1248,50 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
           </div>
         </div>
 
-        <form className="fx-card" onSubmit={handleSubmitCharges} noValidate>
+        {/* Existing charges list */}
+        <div className="fx-card">
           <div className="fx-card-body">
             <div className="fx-section-head">
               <span className="fx-section-num">01</span>
+              <h2 className="fx-section-title">Itemized Charges</h2>
+            </div>
+
+            <table className="fx-table">
+              <thead>
+                <tr><th className="num">#</th><th>Item</th><th>Date</th><th className="amt">Amount</th><th style={{ width: 40 }}></th></tr>
+              </thead>
+              <tbody>
+                {shownCharges.length === 0 && (
+                  <tr><td colSpan={5}><div className="fx-empty">No charges billed in {viewCur} yet.</div></td></tr>
+                )}
+                {shownCharges.map((c, i) => {
+                  const cid = c.charge_id ?? c.id;
+                  return (
+                    <tr key={cid ?? i}>
+                      <td className="num">{pad2(i + 1)}</td>
+                      <td>
+                        <span className="item-main">{c.charge_type || 'Charge'}</span>
+                        {c.description && <span className="item-sub">{c.description}</span>}
+                      </td>
+                      <td>{shortDate(c.service_date)}</td>
+                      <td className="amt">{fmt2(chargeAmount(c), c.currency)}</td>
+                      <td>
+                        <button type="button" className="fx-icon-btn" title="Remove charge" disabled={deletingChargeId === cid} onClick={() => handleDeleteCharge(cid)}>
+                          <IcoTrash w={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <form className="fx-card" onSubmit={handleSubmitCharges} noValidate>
+          <div className="fx-card-body">
+            <div className="fx-section-head">
+              <span className="fx-section-num">02</span>
               <h2 className="fx-section-title">Select the Charges to Apply</h2>
             </div>
 
@@ -1374,45 +1414,6 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
           </div>
         </form>
 
-        {/* Existing charges list */}
-        <div className="fx-card">
-          <div className="fx-card-body">
-            <div className="fx-section-head">
-              <span className="fx-section-num">02</span>
-              <h2 className="fx-section-title">Itemized Charges</h2>
-            </div>
-
-            <table className="fx-table">
-              <thead>
-                <tr><th className="num">#</th><th>Item</th><th>Date</th><th className="amt">Amount</th><th style={{ width: 40 }}></th></tr>
-              </thead>
-              <tbody>
-                {shownCharges.length === 0 && (
-                  <tr><td colSpan={5}><div className="fx-empty">No charges billed in {viewCur} yet.</div></td></tr>
-                )}
-                {shownCharges.map((c, i) => {
-                  const cid = c.charge_id ?? c.id;
-                  return (
-                    <tr key={cid ?? i}>
-                      <td className="num">{pad2(i + 1)}</td>
-                      <td>
-                        <span className="item-main">{c.charge_type || 'Charge'}</span>
-                        {c.description && <span className="item-sub">{c.description}</span>}
-                      </td>
-                      <td>{shortDate(c.service_date)}</td>
-                      <td className="amt">{fmt2(chargeAmount(c), c.currency)}</td>
-                      <td>
-                        <button type="button" className="fx-icon-btn" title="Remove charge" disabled={deletingChargeId === cid} onClick={() => handleDeleteCharge(cid)}>
-                          <IcoTrash w={14} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
       </section>
 
       {/* ═══ TAB · GENERATE QUOTATION ═══ */}
