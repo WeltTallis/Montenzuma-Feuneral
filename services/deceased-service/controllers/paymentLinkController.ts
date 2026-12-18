@@ -33,7 +33,7 @@ const findDeceased = async (dbName: string, deceasedId: string) => {
   const columns = await tableColumns(dbName, 'deceased');
   if (!columns.has('deceased_id')) return null;
 
-  const fields = ['deceased_id', 'full_name', 'admission_number'];
+  const fields = ['deceased_id', 'full_name', 'admission_number', 'date_admitted', 'created_at'];
   const projection = fields.map((field) => pickAs(columns, field, field)).join(', ');
   const deletedFilter = columns.has('is_deleted')
     ? ' AND (is_deleted = FALSE OR is_deleted IS NULL)'
@@ -195,7 +195,7 @@ export const getPublicDeceasedPayment = async (req: TenantRequest, res: Response
       data: {
         deceasedName: deceased.full_name || 'Deceased record',
         admissionNumber: deceased.admission_number || '',
-        admissionDate: deceased.date_admitted || '',
+        admissionDate: deceased.date_admitted || deceased.created_at || '',
         currency: KES,
         ...totals,
       },
