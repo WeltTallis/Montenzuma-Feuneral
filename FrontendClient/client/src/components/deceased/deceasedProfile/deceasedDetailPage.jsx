@@ -710,7 +710,7 @@ const DeceasedDetailPage = () => {
               </TabPane>
 
               <TabPane $active={activeTab === 'financials'}>
-                <FinancialsTab charges={charges} payments={payments} deceasedId={deceasedId} deceased={deceased} onDataChanged={() => fetchData(true)} branchSlug={profileBranchSlug} refreshVersion={refreshVersion} />
+                <FinancialsTab charges={charges} payments={payments} deceasedId={deceasedId} deceased={deceased} nextOfKin={nextOfKin} onDataChanged={() => fetchData(true)} branchSlug={profileBranchSlug} refreshVersion={refreshVersion} />
               </TabPane>
 
               <TabPane $active={activeTab === 'docs'}>

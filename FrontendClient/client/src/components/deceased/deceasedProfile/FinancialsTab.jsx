@@ -239,6 +239,46 @@ const FX_CSS = `
 .fx-stmt-quote{ font-family:var(--fx-serif); font-style:italic; font-size:1rem; color:var(--brass); margin-bottom:6px; }
 .fx-stmt-note{ font-family:var(--fx-mono); font-size:.6rem; color:var(--muted); letter-spacing:.16em; text-transform:uppercase; }
 
+.fx-quote-layout{ display:grid; grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr); gap:16px; align-items:start; }
+.fx-quotation{ max-width:900px; margin:0 auto; padding:38px 42px; background:#fff; border:1px solid var(--line); box-shadow:0 2px 18px rgba(21,23,26,.08); }
+.fx-quote-header{ display:flex; justify-content:space-between; gap:20px; align-items:flex-start; padding-bottom:22px; border-bottom:3px solid var(--maroon); }
+.fx-quote-brand{ display:flex; align-items:center; gap:14px; min-width:0; }
+.fx-quote-mark{ position:relative; flex:none; width:52px; height:52px; display:grid; place-items:center; border:1px solid var(--line); color:var(--maroon); font-family:var(--fx-serif); font-size:1.45rem; font-weight:700; }
+.fx-quote-mark img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#fff; }
+.fx-quote-brand-name{ margin:0; color:var(--ink); font-size:1rem; font-weight:800; letter-spacing:.035em; text-transform:uppercase; line-height:1.35; }
+.fx-quote-brand-meta{ margin-top:4px; color:var(--muted); font-size:.72rem; line-height:1.5; }
+.fx-quote-heading{ flex:none; text-align:right; }
+.fx-quote-heading h2{ margin:0; color:var(--maroon); font-family:var(--fx-serif); font-size:1.65rem; letter-spacing:.04em; }
+.fx-quote-heading div{ margin-top:3px; color:var(--muted); font-family:var(--fx-mono); font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; }
+.fx-quote-meta{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; padding:14px 16px; background:var(--bone); }
+.fx-quote-meta-item span,.fx-quote-recipient-label,.fx-quote-section-label{ display:block; color:var(--muted); font-family:var(--fx-mono); font-size:.58rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+.fx-quote-meta-item strong{ display:block; margin-top:4px; color:var(--ink); font-size:.8rem; overflow-wrap:anywhere; }
+.fx-quote-recipient{ display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:22px 0; }
+.fx-quote-recipient-name{ margin-top:5px; font-size:.95rem; font-weight:700; color:var(--ink); }
+.fx-quote-recipient-detail{ margin-top:3px; font-size:.76rem; color:var(--muted); }
+.fx-quote-memorial{ padding:14px 0; margin:20px 0; text-align:center; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.fx-quote-memorial-label{ color:var(--brass); font-family:var(--fx-mono); font-size:.58rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; }
+.fx-quote-memorial-name{ margin-top:4px; color:var(--ink); font-family:var(--fx-serif); font-size:1.45rem; }
+.fx-quote-table-wrap{ width:100%; overflow-x:auto; }
+.fx-quote-table{ width:100%; border-collapse:collapse; font-size:.78rem; }
+.fx-quote-table th{ padding:9px 10px; background:var(--pine); color:#fff; font-family:var(--fx-mono); font-size:.58rem; letter-spacing:.1em; text-align:left; text-transform:uppercase; }
+.fx-quote-table th:last-child,.fx-quote-table td:last-child{ text-align:right; white-space:nowrap; }
+.fx-quote-table td{ padding:11px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+.fx-quote-table tr{ break-inside:avoid; }
+.fx-quote-item-name{ color:var(--ink); font-weight:700; }
+.fx-quote-item-description{ display:block; margin-top:3px; color:var(--muted); font-size:.7rem; }
+.fx-quote-summary{ width:min(340px,100%); margin:18px 0 0 auto; }
+.fx-quote-summary-row{ display:flex; justify-content:space-between; gap:16px; padding:7px 0; border-bottom:1px solid var(--line); font-size:.78rem; }
+.fx-quote-summary-row strong{ font-family:var(--fx-mono); font-size:.75rem; white-space:nowrap; }
+.fx-quote-summary-row.grand{ margin-top:5px; padding-top:12px; border-top:1.5px solid var(--ink); border-bottom:0; font-size:.9rem; font-weight:800; }
+.fx-quote-summary-row.grand strong{ color:var(--maroon); font-size:1rem; }
+.fx-quote-summary-row.paid strong{ color:var(--verdigris); }
+.fx-quote-status{ display:inline-block; padding:3px 8px; border:1px solid rgba(176,58,46,.24); border-radius:3px; background:rgba(176,58,46,.06); color:var(--red); font-family:var(--fx-mono); font-size:.58rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+.fx-quote-status.paid{ border-color:rgba(46,125,107,.3); background:rgba(46,125,107,.08); color:var(--verdigris); }
+.fx-quote-footer{ display:flex; justify-content:space-between; gap:20px; margin-top:28px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:.68rem; }
+.fx-quote-footer-message{ color:var(--ink); font-family:var(--fx-serif); font-size:.9rem; font-style:italic; }
+.fx-quote-signature{ min-width:180px; padding-top:22px; border-bottom:1px solid var(--line-strong); text-align:center; color:var(--muted); font-size:.62rem; }
+
 .fx-drawer{ position:fixed; inset:0; z-index:1000; display:flex; justify-content:flex-end; background:rgba(21,23,26,.45); animation:fxFade .2s ease; }
 .fx-drawer-panel{ width:min(440px,100%); height:100%; display:flex; flex-direction:column; background:var(--white); box-shadow:-12px 0 32px rgba(21,23,26,.18); animation:fxDrawerIn .25s cubic-bezier(.22,.7,.3,1); }
 @keyframes fxDrawerIn{ from{ transform:translateX(100%); } to{ transform:translateX(0); } }
@@ -259,6 +299,13 @@ const FX_CSS = `
 @media (max-width:640px){
   .fx-form-grid{ grid-template-columns:1fr; }
   .fx-grid2, .fx-grid3{ grid-template-columns:1fr; }
+  .fx-quote-layout{ grid-template-columns:1fr; }
+  .fx-quotation{ padding:24px 18px; }
+  .fx-quote-header{ flex-direction:column; }
+  .fx-quote-heading{ text-align:left; }
+  .fx-quote-meta{ grid-template-columns:1fr 1fr; }
+  .fx-quote-recipient{ grid-template-columns:1fr; }
+  .fx-quote-footer{ flex-direction:column; }
   .fx-signatures{ grid-template-columns:1fr; gap:1.6rem; }
   .fx-stats{ grid-template-columns:1fr; }
   .fx-pick{ grid-template-columns:22px 1fr; gap:.75rem; }
@@ -271,8 +318,13 @@ const FX_CSS = `
   .fx-root{ background:#fff !important; padding:0 !important; }
   .fx-no-print, .fx-topbar, .fx-drawer, .fx-stats, .fx-picker, .fx-waiver-banner, .fx-totals, .fx-note, .fx-section-head{ display:none !important; }
   .fx-panel{ display:none !important; }
-  .fx-panel.fx-print-target{ display:block !important; }
+  .fx-panel.fx-print-target.active{ display:block !important; }
   .fx-statement{ box-shadow:none !important; border:none !important; max-width:none !important; }
+  .fx-quote-layout{ display:block; }
+  .fx-quotation{ max-width:none; padding:0; border:0; box-shadow:none; }
+  .fx-quote-table-wrap{ overflow:visible; }
+  .fx-quote-table thead{ display:table-header-group; }
+  .fx-quote-table th{ print-color-adjust:exact; -webkit-print-color-adjust:exact; }
   .fx-watermark{ color:rgba(21,23,26,.03) !important; }
 }
 `;
@@ -311,6 +363,10 @@ const resolvedStorageRate = (record) => {
 };
 const shortDate = (v) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'; };
 const longDate = (v) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'; };
+const firstText = (...values) => {
+  const value = values.find((item) => (typeof item === 'string' || typeof item === 'number') && String(item).trim());
+  return value == null ? '' : String(value).trim();
+};
 
 const sumBy = (rows, cur, get) => rows
   .filter((r) => (r.currency || 'KES') === cur)
@@ -364,35 +420,39 @@ const lineAmount = (c, daysHeld, tierId, reconCustom, customAmt) => {
 };
 
 // ── Statement details pane ────────────────────────────────────────────────
-const StatementDetailsPane = ({ receipt, setField }) => (
+const StatementDetailsPane = ({ receipt, setField, mode = 'statement' }) => {
+  const isQuotation = mode === 'quotation';
+  const prefix = isQuotation ? 'q' : 'd';
+  const documentLabel = isQuotation ? 'Quotation' : 'Statement';
+  return (
   <div className="fx-card fx-no-print">
     <div className="fx-card-body">
       <div className="fx-card-head">
         <div>
-          <h3 className="fx-card-title">Statement details</h3>
+          <h3 className="fx-card-title">{documentLabel} details</h3>
           <p className="fx-card-sub">These print exactly as typed. Totals are computed live from the bill.</p>
         </div>
       </div>
 
       <div style={{ marginBottom: 20, paddingBottom: 20, borderBottom: '1px solid var(--line)' }}>
-        <div className="fx-sec-label" style={{ marginTop: 0 }}>Statement</div>
+        <div className="fx-sec-label" style={{ marginTop: 0 }}>{documentLabel}</div>
         <div className="fx-form-grid">
-          <div className="fx-field"><label htmlFor="dCurrency">Currency</label>
-            <select id="dCurrency" className="fx-input" value={receipt.currency} onChange={(e) => setField('currency', e.target.value)}>
+          <div className="fx-field"><label htmlFor={`${prefix}Currency`}>Currency</label>
+            <select id={`${prefix}Currency`} className="fx-input" value={receipt.currency} onChange={(e) => setField('currency', e.target.value)}>
               {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
-          <div className="fx-field"><label htmlFor="dInvoice">Invoice no.</label>
-            <input id="dInvoice" className="fx-input" value={receipt.invoice} onChange={(e) => setField('invoice', e.target.value)} />
+          <div className="fx-field"><label htmlFor={`${prefix}Invoice`}>{isQuotation ? 'Quotation reference' : 'Invoice no.'}</label>
+            <input id={`${prefix}Invoice`} className="fx-input" value={isQuotation ? receipt.quotationRef : receipt.invoice} onChange={(e) => setField(isQuotation ? 'quotationRef' : 'invoice', e.target.value)} />
           </div>
-          <div className="fx-field"><label htmlFor="dStmtDate">Statement date</label>
-            <input id="dStmtDate" className="fx-input" type="date" value={receipt.stmtDate} onChange={(e) => setField('stmtDate', e.target.value)} />
+          <div className="fx-field"><label htmlFor={`${prefix}StmtDate`}>{isQuotation ? 'Quotation date' : 'Statement date'}</label>
+            <input id={`${prefix}StmtDate`} className="fx-input" type="date" value={receipt.stmtDate} onChange={(e) => setField('stmtDate', e.target.value)} />
           </div>
-          <div className="fx-field"><label htmlFor="dServiceDate">Service date</label>
-            <input id="dServiceDate" className="fx-input" type="date" value={receipt.serviceDate} onChange={(e) => setField('serviceDate', e.target.value)} />
+          <div className="fx-field"><label htmlFor={`${prefix}ServiceDate`}>Service date</label>
+            <input id={`${prefix}ServiceDate`} className="fx-input" type="date" value={receipt.serviceDate} onChange={(e) => setField('serviceDate', e.target.value)} />
           </div>
-          <div className="fx-field fx-full"><label htmlFor="dAdjust">Courtesy adjustment</label>
-            <input id="dAdjust" className="fx-input" type="number" min="0" step="any" placeholder="0.00" value={receipt.adjust} onChange={(e) => setField('adjust', e.target.value)} />
+          <div className="fx-field fx-full"><label htmlFor={`${prefix}Adjust`}>Courtesy adjustment</label>
+            <input id={`${prefix}Adjust`} className="fx-input" type="number" min="0" step="any" placeholder="0.00" value={receipt.adjust} onChange={(e) => setField('adjust', e.target.value)} />
           </div>
         </div>
       </div>
@@ -400,11 +460,11 @@ const StatementDetailsPane = ({ receipt, setField }) => (
       <div style={{ marginBottom: 20, paddingBottom: 20, borderBottom: '1px solid var(--line)' }}>
         <div className="fx-sec-label" style={{ marginTop: 0 }}>Deceased</div>
         <div className="fx-form-grid">
-          <div className="fx-field fx-full"><label htmlFor="dDeceased">In loving memory of</label>
-            <input id="dDeceased" className="fx-input" value={receipt.deceased} onChange={(e) => setField('deceased', e.target.value)} />
+          <div className="fx-field fx-full"><label htmlFor={`${prefix}Deceased`}>In loving memory of</label>
+            <input id={`${prefix}Deceased`} className="fx-input" value={receipt.deceased} onChange={(e) => setField('deceased', e.target.value)} />
           </div>
-          <div className="fx-field fx-full"><label htmlFor="dYears">Years</label>
-            <input id="dYears" className="fx-input" value={receipt.years} onChange={(e) => setField('years', e.target.value)} />
+          <div className="fx-field fx-full"><label htmlFor={`${prefix}Years`}>Years</label>
+            <input id={`${prefix}Years`} className="fx-input" value={receipt.years} onChange={(e) => setField('years', e.target.value)} />
           </div>
         </div>
       </div>
@@ -412,25 +472,26 @@ const StatementDetailsPane = ({ receipt, setField }) => (
       <div style={{ marginBottom: 20, paddingBottom: 20, borderBottom: '1px solid var(--line)' }}>
         <div className="fx-sec-label" style={{ marginTop: 0 }}>Signatories</div>
         <div className="fx-form-grid">
-          <div className="fx-field"><label htmlFor="dSigName">Signatory</label><input id="dSigName" className="fx-input" value={receipt.sigName} onChange={(e) => setField('sigName', e.target.value)} /></div>
-          <div className="fx-field"><label htmlFor="dSigTitle">Signatory title</label><input id="dSigTitle" className="fx-input" value={receipt.sigTitle} onChange={(e) => setField('sigTitle', e.target.value)} /></div>
-          <div className="fx-field"><label htmlFor="dRepName">Authorizing rep.</label><input id="dRepName" className="fx-input" value={receipt.repName} onChange={(e) => setField('repName', e.target.value)} /></div>
-          <div className="fx-field"><label htmlFor="dRepTitle">Rep. title</label><input id="dRepTitle" className="fx-input" value={receipt.repTitle} onChange={(e) => setField('repTitle', e.target.value)} /></div>
+          <div className="fx-field"><label htmlFor={`${prefix}SigName`}>Signatory</label><input id={`${prefix}SigName`} className="fx-input" value={receipt.sigName} onChange={(e) => setField('sigName', e.target.value)} /></div>
+          <div className="fx-field"><label htmlFor={`${prefix}SigTitle`}>Signatory title</label><input id={`${prefix}SigTitle`} className="fx-input" value={receipt.sigTitle} onChange={(e) => setField('sigTitle', e.target.value)} /></div>
+          <div className="fx-field"><label htmlFor={`${prefix}RepName`}>Authorizing rep.</label><input id={`${prefix}RepName`} className="fx-input" value={receipt.repName} onChange={(e) => setField('repName', e.target.value)} /></div>
+          <div className="fx-field"><label htmlFor={`${prefix}RepTitle`}>Rep. title</label><input id={`${prefix}RepTitle`} className="fx-input" value={receipt.repTitle} onChange={(e) => setField('repTitle', e.target.value)} /></div>
         </div>
       </div>
 
       <div>
         <div className="fx-sec-label" style={{ marginTop: 0 }}>Footer</div>
-        <div className="fx-field"><label htmlFor="dQuote">Footer quote</label>
-          <input id="dQuote" className="fx-input" placeholder="e.g. Thank you for trusting us with your loved one." value={receipt.quote} onChange={(e) => setField('quote', e.target.value)} />
+        <div className="fx-field"><label htmlFor={`${prefix}Quote`}>Footer quote</label>
+          <input id={`${prefix}Quote`} className="fx-input" placeholder="e.g. Thank you for trusting us with your loved one." value={receipt.quote} onChange={(e) => setField('quote', e.target.value)} />
         </div>
       </div>
     </div>
   </div>
-);
+  );
+};
 
 // ── Main component ─────────────────────────────────────────────────────────
-const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, deceasedId, deceased, onDataChanged, branchSlug, refreshVersion = 0 }) => {
+const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, deceasedId, deceased, nextOfKin, onDataChanged, branchSlug, refreshVersion = 0 }) => {
   const [payments, setPayments] = useState(initialPayments || []);
   const [chargeList, setChargeList] = useState(initialCharges || []);
   const [tab, setTab] = useState('charges');
@@ -487,10 +548,12 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     ? 'Deceased-specific rate' : 'Home default rate';
   const yearOf = (v) => { const d = toDate(v); return d ? String(d.getFullYear()) : ''; };
   const lifeYears = (yearOf(dBirth) && yearOf(dDeath)) ? `${yearOf(dBirth)} — ${yearOf(dDeath)}` : '';
+  const quoteCaseRef = (dAdmNo || String(deceasedId || 'CASE').slice(-8)).toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(-12) || 'CASE';
 
   const [receipt, setReceipt] = useState(() => ({
     currency: 'KES',
     invoice: dAdmNo || '',
+    quotationRef: `QT-${quoteCaseRef}-${todayKey().replace(/-/g, '')}`,
     adjust: '',
     stmtDate: todayKey(),
     serviceDate: (initialCharges || [])[0]?.service_date || todayKey(),
@@ -681,6 +744,12 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   const balance = total - paid;
   const paidMethods = [...new Set(rcPays.map((p) => p.payment_method).filter(Boolean))];
   const monogram = (org.name || 'O').trim().charAt(0).toUpperCase();
+  const quoteRecipient = firstText(nextOfKin?.full_name, nextOfKin?.name, nextOfKin?.contact_name, deceased?.next_of_kin_name, deceased?.contact_person);
+  const quoteRelationship = firstText(nextOfKin?.relationship, nextOfKin?.relation, deceased?.next_of_kin_relationship);
+  const quotePhone = firstText(nextOfKin?.phone_number, nextOfKin?.phone, nextOfKin?.contact_number, nextOfKin?.telephone, nextOfKin?.mobile, nextOfKin?.contact, deceased?.next_of_kin_phone, deceased?.contact_phone, deceased?.phone_number);
+  const quoteEmail = firstText(nextOfKin?.email, nextOfKin?.email_address, deceased?.contact_email);
+  const quoteAddress = firstText(nextOfKin?.address, nextOfKin?.postal_address, nextOfKin?.location, deceased?.contact_address);
+  const quoteStatus = balance <= 0.004 && paid > 0.004 ? 'Paid' : paid > 0.004 ? 'Partially paid' : 'Unpaid';
   const orgContacts = [
     org.branch ? { Icon: IcoPin, text: org.branch } : null,
     org.address ? { Icon: IcoPin, text: org.address } : null,
@@ -718,6 +787,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   const TABS = [
     { key: 'charges', label: 'Itemized Charges', Icon: IcoReceipt },
     { key: 'receipt', label: 'Generate Receipt', Icon: IcoPrinter },
+    { key: 'quotation', label: 'Generate Quotation', Icon: IcoReceipt },
     { key: 'payments', label: 'Payments', Icon: IcoCard },
   ];
 
@@ -1062,6 +1132,110 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
           </div>
 
           <StatementDetailsPane receipt={receipt} setField={setReceiptField} />
+        </div>
+      </section>
+
+      {/* ═══ TAB · GENERATE QUOTATION ═══ */}
+      <section className={'fx-panel fx-print-target' + (tab === 'quotation' ? ' active' : '')} role="tabpanel">
+        <div className="fx-card fx-no-print" style={{ padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <h2 className="fx-card-title"><IcoReceipt w={15} /> Generate Quotation</h2>
+            <p className="fx-card-sub" style={{ margin: 0 }}>A clean, printable quotation based on this profile's recorded charges and payments.</p>
+          </div>
+          <button type="button" className="fx-btn fx-btn-ink" onClick={() => window.print()}>
+            <IcoPrinter w={14} /> Print / Save PDF
+          </button>
+        </div>
+
+        <div className="fx-quote-layout">
+          <article className="fx-quotation">
+            <header className="fx-quote-header">
+              <div className="fx-quote-brand">
+                <div className="fx-quote-mark">
+                  {monogram}
+                  {org.logoUrl && <img src={org.logoUrl} alt="" onError={(event) => { event.currentTarget.style.display = 'none'; }} />}
+                </div>
+                <div>
+                  <h1 className="fx-quote-brand-name">{org.name || 'Funeral Services'}</h1>
+                  <div className="fx-quote-brand-meta">
+                    {org.branch && <div>{org.branch}</div>}
+                    {[org.phone, org.email, org.address].filter(Boolean).join(' · ')}
+                  </div>
+                </div>
+              </div>
+              <div className="fx-quote-heading">
+                <h2>Quotation</h2>
+                <div>Funeral services &amp; arrangements</div>
+              </div>
+            </header>
+
+            <div className="fx-quote-meta">
+              <div className="fx-quote-meta-item"><span>Quotation reference</span><strong>{receipt.quotationRef || '—'}</strong></div>
+              <div className="fx-quote-meta-item"><span>Quotation date</span><strong>{longDate(receipt.stmtDate)}</strong></div>
+              <div className="fx-quote-meta-item"><span>Currency</span><strong>{rc}</strong></div>
+            </div>
+
+            <section className="fx-quote-recipient">
+              <div>
+                <div className="fx-quote-recipient-label">Prepared for</div>
+                <div className="fx-quote-recipient-name">{quoteRecipient || '—'}</div>
+                {quoteRelationship && <div className="fx-quote-recipient-detail">{quoteRelationship}</div>}
+                {quotePhone && <div className="fx-quote-recipient-detail">{quotePhone}</div>}
+                {quoteEmail && <div className="fx-quote-recipient-detail">{quoteEmail}</div>}
+                {quoteAddress && <div className="fx-quote-recipient-detail">{quoteAddress}</div>}
+              </div>
+              <div>
+                <div className="fx-quote-recipient-label">Service details</div>
+                <div className="fx-quote-recipient-name">{longDate(receipt.serviceDate)}</div>
+                {dAdmNo && <div className="fx-quote-recipient-detail">Admission no. {dAdmNo}</div>}
+                {dDeath && <div className="fx-quote-recipient-detail">Date of passing: {longDate(dDeath)}</div>}
+              </div>
+            </section>
+
+            <section className="fx-quote-memorial">
+              <div className="fx-quote-memorial-label">Arrangements in memory of</div>
+              <div className="fx-quote-memorial-name">{receipt.deceased || '—'}</div>
+              {receipt.years && <div className="fx-quote-recipient-detail">{receipt.years}</div>}
+            </section>
+
+            <div className="fx-quote-section-label" style={{ marginBottom: 8 }}>Quoted services and charges</div>
+            <div className="fx-quote-table-wrap">
+              <table className="fx-quote-table">
+                <thead><tr><th>Description</th><th>{rc} amount</th></tr></thead>
+                <tbody>
+                  {rcItems.length === 0 && <tr><td colSpan={2}>No services or charges are currently listed.</td></tr>}
+                  {rcItems.map((charge, index) => (
+                    <tr key={charge.charge_id ?? charge.id ?? index}>
+                      <td>
+                        <span className="fx-quote-item-name">{charge.charge_type || 'Charge'}</span>
+                        {charge.description && <span className="fx-quote-item-description">{charge.description}</span>}
+                      </td>
+                      <td>{fmt2(chargeAmount(charge), rc)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="fx-quote-summary">
+              <div className="fx-quote-summary-row"><span>Subtotal</span><strong>{fmt2(subtotal, rc)}</strong></div>
+              {adjust > 0 && <div className="fx-quote-summary-row"><span>Courtesy adjustment</span><strong>- {fmt2(adjust, rc)}</strong></div>}
+              <div className="fx-quote-summary-row grand"><span>Total quotation</span><strong>{fmt2(total, rc)}</strong></div>
+              <div className="fx-quote-summary-row paid"><span>Payments received</span><strong>{fmt2(paid, rc)}</strong></div>
+              <div className="fx-quote-summary-row"><span>Balance payable</span><strong>{fmt2(Math.max(0, balance), rc)}</strong></div>
+              <div className="fx-quote-summary-row"><span>Payment status</span><span className={'fx-quote-status' + (quoteStatus === 'Paid' ? ' paid' : '')}>{quoteStatus}</span></div>
+            </div>
+
+            <footer className="fx-quote-footer">
+              <div>
+                {receipt.quote && <div className="fx-quote-footer-message">“{receipt.quote}”</div>}
+                {[org.name, org.phone, org.email, org.address].filter(Boolean).join(' · ')}
+              </div>
+              <div className="fx-quote-signature">{receipt.sigName || 'Authorized representative'}</div>
+            </footer>
+          </article>
+
+          <StatementDetailsPane receipt={receipt} setField={setReceiptField} mode="quotation" />
         </div>
       </section>
 
