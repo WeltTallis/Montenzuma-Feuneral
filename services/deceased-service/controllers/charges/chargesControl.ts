@@ -181,7 +181,14 @@ export const loadChargesForDeceased = async (dbName: string, deceasedId: string)
     await ensureExtraChargesTable(dbName);
     const rows: any[] = (await safeTenantQuery(
         dbName,
-        'SELECT * FROM extra_charges WHERE deceased_id = ? AND is_deleted = FALSE ORDER BY charge_id DESC',
+        `SELECT * FROM extra_charges
+         WHERE deceased_id = ? AND is_deleted = FALSE
+         ORDER BY
+           CASE
+             WHEN LOWER(charge_type) IN ('daily storage', 'daily care', 'hourly storage', 'hourly care') THEN 0
+             ELSE 1
+           END,
+           charge_id DESC`,
         [deceasedId]
     )) || [];
     return rows.map(mapChargeRow);
