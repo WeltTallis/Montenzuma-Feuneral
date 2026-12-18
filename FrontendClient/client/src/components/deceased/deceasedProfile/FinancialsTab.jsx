@@ -272,7 +272,7 @@ const FX_CSS = `
 .fx-quote-content{ padding:2rem clamp(20px,4vw,40px) 1.5rem; background:#fff; }
 .fx-quote-info-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; margin-bottom:24px; padding-bottom:18px; border-bottom:1px dashed var(--line); }
 .fx-quote-info-block{ min-width:0; color:#2e2e2e; font-size:.8rem; line-height:1.65; overflow-wrap:anywhere; }
-.fx-quote-info-block h3{ margin:0 0 7px; padding-bottom:4px; border-bottom:1px dashed #4A0E0E; color:#4A0E0E; font-family:var(--fx-sans); font-size:.62rem; font-weight:700; letter-spacing:.13em; text-transform:uppercase; }
+.fx-quote-info-block h3{ margin:0 0 7px; color:#4A0E0E; font-family:var(--fx-sans); font-size:.62rem; font-weight:700; letter-spacing:.13em; text-transform:uppercase; }
 .fx-quote-info-block strong{ color:#0A192F; font-weight:700; }
 .fx-quote-badge{ display:inline-block; margin-top:4px; padding:2px 10px; border:1px solid #4A0E0E; border-radius:20px; color:#4A0E0E; font-family:var(--fx-sans); font-size:.58rem; letter-spacing:.07em; text-transform:uppercase; }
 .fx-quote-service-title{ margin:0 0 14px; padding-left:12px; border-left:3px solid #4A0E0E; color:#0A192F; font-family:var(--fx-sans); font-size:.88rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
@@ -371,17 +371,21 @@ const FX_CSS = `
 }
 @media print{
   @page{ size:A4 portrait; margin:12mm; }
-  .fx-root{ background:#fff !important; padding:0 !important; }
-  .fx-no-print, .fx-topbar, .fx-drawer, .fx-stats, .fx-picker, .fx-waiver-banner, .fx-section-head{ display:none !important; }
-  .fx-panel{ display:none !important; }
-  .fx-panel.fx-print-target.active{ display:block !important; }
-  .fx-statement{ box-shadow:none !important; border:none !important; max-width:none !important; }
+  html, body{ margin:0 !important; padding:0 !important; background:#fff !important; }
+  body.fx-printing-quotation *:not(.fx-print-ancestor):not(.fx-print-content){ display:none !important; }
+  body.fx-printing-quotation .fx-print-ancestor:not(#fx-quotation-document){ display:contents !important; }
+  body.fx-printing-quotation #fx-quotation-document{
+    display:block !important; position:relative !important; width:100% !important; max-width:none !important;
+    margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important;
+    box-shadow:none !important; overflow:visible !important;
+  }
+  body.fx-printing-quotation #fx-quotation-document *{
+    print-color-adjust:exact !important; -webkit-print-color-adjust:exact !important;
+  }
   .fx-quote-layout{ display:block; }
-  .fx-quotation{ max-width:none; padding:0; border:0; box-shadow:none; }
   .fx-quote-table-wrap{ overflow:visible; }
   .fx-quote-table thead{ display:table-header-group; }
-  .fx-quote-table th{ print-color-adjust:exact; -webkit-print-color-adjust:exact; }
-  .fx-watermark{ color:rgba(21,23,26,.03) !important; }
+  .fx-quote-table tr, .fx-quote-payment-qr, .fx-quote-verification{ break-inside:avoid; page-break-inside:avoid; }
 }
 `;
 
@@ -713,7 +717,36 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   const setReceiptField = useCallback((k, v) => setReceipt((p) => ({ ...p, [k]: v })), []);
   const printQuotation = () => {
     setQuotationGeneratedAt(new Date());
-    window.requestAnimationFrame(() => window.print());
+    window.requestAnimationFrame(() => {
+      const quotation = document.getElementById('fx-quotation-document');
+      if (!quotation) {
+        showToast.error('The quotation is not ready to print.');
+        return;
+      }
+
+      const ancestors = [];
+      for (let element = quotation; element && element !== document.body; element = element.parentElement) {
+        element.classList.add('fx-print-ancestor');
+        ancestors.push(element);
+      }
+      const content = Array.from(quotation.querySelectorAll('*'));
+      content.forEach((element) => element.classList.add('fx-print-content'));
+      document.body.classList.add('fx-printing-quotation');
+
+      const cleanup = () => {
+        document.body.classList.remove('fx-printing-quotation');
+        ancestors.forEach((element) => element.classList.remove('fx-print-ancestor'));
+        content.forEach((element) => element.classList.remove('fx-print-content'));
+      };
+      window.addEventListener('afterprint', cleanup, { once: true });
+      try {
+        window.print();
+      } catch (error) {
+        cleanup();
+        console.error('Could not print the quotation:', error);
+        showToast.error('Could not open the print dialog.');
+      }
+    });
   };
   const customQuoteLineId = useRef(0);
   const makeCustomQuoteLine = useCallback((values = {}) => ({
@@ -1343,7 +1376,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
         </div>
 
         <div className="fx-quote-layout">
-          <article className="fx-quotation">
+          <article className="fx-quotation" id="fx-quotation-document">
             <header className="fx-quote-header">
               <div className="fx-quote-brand">
                 <div className="fx-quote-mark">
