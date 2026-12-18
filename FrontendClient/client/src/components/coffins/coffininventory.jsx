@@ -4023,27 +4023,6 @@ const CoffinDashboard = () => {
               <div>
                 <label style={styles.fl}>Choose a coffin color variant (optional)</label>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(124px, 1fr))', gap: 7, marginTop: 7 }}>
-                  <button
-                    type="button"
-                    aria-pressed={!!customOrderSelected}
-                    onClick={() => setModal((prev) => ({
-                      ...prev,
-                      data: { ...prev.data, coffin_id: '', size: '', custom_order: true },
-                    }))}
-                    style={{
-                      textAlign: 'left',
-                      padding: '8px 9px',
-                      borderRadius: 8,
-                      border: `1px solid ${customOrderSelected ? S.primary : S.border}`,
-                      background: customOrderSelected ? S.primaryLight : '#fff',
-                      color: S.text,
-                      cursor: 'pointer',
-                      font: 'inherit',
-                    }}
-                  >
-                    <strong style={{ display: 'block', fontSize: 11 }}>Custom order</strong>
-                    <span style={{ color: S.textMuted, fontSize: 10 }}>Made to order</span>
-                  </button>
                   {filteredBookingCoffins.map((coffin) => {
                     const variantId = coffin.coffin_id || coffin.id;
                     const selected = String(modal.data.coffin_id || '') === String(variantId);
@@ -4094,7 +4073,7 @@ const CoffinDashboard = () => {
                 </div>
                 {filteredBookingCoffins.length === 0 && (
                   <div style={{ color: S.textMuted, fontSize: 11, marginTop: 7 }}>
-                    No matching coffins found. Select Custom Order to enter a made-to-order coffin below.
+                    No matching coffins found. Use the Custom Order button above to enter a made-to-order coffin.
                   </div>
                 )}
               </div>
@@ -4158,8 +4137,8 @@ const CoffinDashboard = () => {
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <label style={styles.fl}>Color *</label>
-                    <span style={{ fontSize: 11, color: S.textMuted }}>Finish</span>
+                    <label style={{ ...styles.fl, fontWeight: 800 }}>Color *</label>
+                    <strong style={{ fontSize: 11, color: S.textMuted }}>Finish</strong>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <input
@@ -4260,31 +4239,65 @@ const CoffinDashboard = () => {
               if (matchedVariant) {
                 const stock = getCoffinStock(matchedVariant);
                 const isLinked = String(modal.data.coffin_id || '') === String(matchedVariant.coffin_id || matchedVariant.id);
+                const matchedBranch = branches.find((b) => b.id == matchedVariant.branch_id);
+                const matchedBranchName = matchedBranch?.branch_name || matchedBranch?.name || 'Current Branch';
+                const matchedPrice = formatKES(matchedVariant.price ?? matchedVariant.exact_price);
                 return (
                   <div
                     style={{
-                      background: '#f0fdf4',
-                      border: '1px solid #86efac',
+                      background: stock > 0 ? '#f0fdf4' : '#fff7ed',
+                      border: `1px solid ${stock > 0 ? '#86efac' : '#fdba74'}`,
                       borderRadius: 8,
-                      padding: '10px 14px',
+                      padding: '12px 14px',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      gap: 10,
+                      gap: 14,
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                      <i className="fa-solid fa-circle-check" style={{ color: '#16a34a', fontSize: 16 }}></i>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: 12.5, color: '#166534' }}>
-                          Variant In Stock Locally ({stock} available)
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0, flex: 1 }}>
+                      <i
+                        className={`fa-solid ${stock > 0 ? 'fa-circle-check' : 'fa-triangle-exclamation'}`}
+                        style={{ color: stock > 0 ? '#16a34a' : '#c2410c', fontSize: 16, marginTop: 2 }}
+                      />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
+                          <strong style={{ fontSize: 13, color: stock > 0 ? '#166534' : '#9a3412' }}>
+                            {stock > 0 ? 'Variant in stock locally' : 'Variant out of stock locally'}
+                          </strong>
+                          <span style={{
+                            borderRadius: 999,
+                            padding: '3px 8px',
+                            background: stock > 0 ? '#dcfce7' : '#ffedd5',
+                            color: stock > 0 ? '#166534' : '#9a3412',
+                            fontSize: 10,
+                            fontWeight: 800,
+                          }}>
+                            {stock} available
+                          </span>
                         </div>
-                        <div style={{ fontSize: 11, color: '#15803d' }}>
-                          {branches.find((b) => b.id == currentBranch)?.name || 'Current Branch'} · SKU: {generateVariantSku(matchedVariant.type || matchedVariant.name, matchedVariant.color)} · {formatKES(matchedVariant.price ?? matchedVariant.exact_price)}
+                        <div style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+                          gap: '6px 12px',
+                          marginTop: 9,
+                        }}>
+                          <div>
+                            <span style={{ display: 'block', color: '#667085', fontSize: 9, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase' }}>Branch</span>
+                            <strong style={{ color: '#344054', fontSize: 11 }}>{matchedBranchName}</strong>
+                          </div>
+                          <div>
+                            <span style={{ display: 'block', color: '#667085', fontSize: 9, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase' }}>SKU</span>
+                            <strong style={{ color: '#344054', fontSize: 11 }}>{generateVariantSku(matchedVariant.type || matchedVariant.name, matchedVariant.color)}</strong>
+                          </div>
+                          <div>
+                            <span style={{ display: 'block', color: '#667085', fontSize: 9, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase' }}>Price</span>
+                            <strong style={{ color: '#101828', fontSize: 11 }}>{matchedPrice}</strong>
+                          </div>
                         </div>
                       </div>
                     </div>
-                    {!isLinked && (
+                    {!isLinked && stock > 0 && (
                       <button
                         type="button"
                         onClick={() => {
@@ -4368,7 +4381,7 @@ const CoffinDashboard = () => {
             })()}
 
             <div>
-              <label style={styles.fl}>Size (optional)</label>
+              <label style={{ ...styles.fl, fontWeight: 800 }}>Size (optional)</label>
               <input
                 style={styles.fi}
                 value={modal.data.size || ''}
@@ -4380,8 +4393,8 @@ const CoffinDashboard = () => {
                 }
                 placeholder="Leave blank and let the workshop decide"
               />
-              <div style={{ fontSize: 12, color: S.textMuted, marginTop: 5 }}>
-                Leave blank for a made-to-order booking. If a matching no-size variant has stock, it will be reserved.
+              <div style={{ fontSize: 11, lineHeight: 1.45, color: S.textMuted, marginTop: 5 }}>
+                <strong style={{ color: S.textLight }}>Custom order:</strong> Leave blank for a made-to-order booking. If a matching no-size variant has stock, it will be reserved.
               </div>
             </div>
 
