@@ -1,5 +1,6 @@
 import { getTenantSlug, getAuthToken } from '../../../utils/globalAuth';
 import { todayKey } from '../../../utils/dates/parseDates';
+import { getCareChargeSummary } from './theme';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { showToast } from '../../../utils/toast';
 import { resolveTenantBranding } from '../../../utils/tenantResolver/tenantBranding';
@@ -413,14 +414,7 @@ const dateOffsetKey = (value, days) => {
   return dateKey(d);
 };
 const calculatedHeldDays = (record) => {
-  const start = toDate(record?.date_admitted || record?.received_on || record?.date_registered || record?.created_at);
-  if (!start) return 1;
-  const today = toDate(todayKey());
-  const endCandidate = record?.dispatch_date || record?.release_date || record?.date_released;
-  const end = endCandidate && toDate(endCandidate) && toDate(endCandidate) < today ? toDate(endCandidate) : today;
-  const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-  const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
-  return Math.max(1, Math.floor((endDay - startDay) / 86400000) + 1);
+  return Math.max(1, getCareChargeSummary(record).daysInCare);
 };
 const resolvedStorageRate = (record) => {
   const charges = record?.charges || {};
@@ -437,6 +431,9 @@ const firstText = (...values) => {
 const sumBy = (rows, cur, get) => rows
   .filter((r) => (r.currency || 'KES') === cur)
   .reduce((s, r) => s + (parseFloat(get(r)) || 0), 0);
+const isCareCharge = (charge) => [
+  'daily storage', 'daily care', 'hourly storage', 'hourly care',
+].includes(String(charge?.charge_type || '').trim().toLowerCase());
 const paymentCurrency = (payment) => /m[\s-]?pesa|mobile[\s_-]?money/i.test(String(payment?.payment_method || ''))
   ? 'KES'
   : String(payment?.currency || 'KES').toUpperCase();
@@ -456,8 +453,8 @@ const pillClass = (m) => {
 };
 
 // ── Charge catalogue ───────────────────────────────────────────────────────
-// defaultOn is now false for ALL items — nothing gets auto-added.
-// The user must explicitly tick what applies to this case.
+// The care estimate is initialized automatically; all optional services remain
+// opt-in through this catalogue.
 const CHARGE_CATALOGUE = [
   { id: 'embalming', title: 'Embalming', desc: 'Preservation and preparation of the body', type: 'fixed', amount: 8000, charge_type: 'Embalming' },
   { id: 'storage', title: 'Daily Storage', desc: 'Cold-room storage, billed per day held', type: 'daily', amount: 2000, charge_type: 'Daily Storage' },
@@ -631,7 +628,7 @@ const CustomQuoteItemsPane = ({ items, setItems, currency, onAdd, onRemove }) =>
 };
 
 // ── Main component ─────────────────────────────────────────────────────────
-const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, deceasedId, deceased, nextOfKin, onDataChanged, branchSlug, refreshVersion = 0 }) => {
+const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, deceasedId, deceased, nextOfKin, onDataChanged, branchSlug, refreshVersion = 0, billingLoaded = false }) => {
   const [payments, setPayments] = useState(initialPayments || []);
   const [chargeList, setChargeList] = useState(initialCharges || []);
   const [tab, setTab] = useState('charges');
@@ -665,6 +662,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   const [customAmount, setCustomAmount] = useState(0);
   const [customDesc, setCustomDesc] = useState('');
   const [waiveBundle, setWaiveBundle] = useState(false);
+  const autoCareChargeFor = useRef(null);
 
   const [paymentForm, setPaymentForm] = useState({
     date: todayKey(), currency: 'KES', payment_method: 'Cash',
@@ -688,6 +686,7 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   const dBirth = deceased?.date_of_birth || deceased?.dob || deceased?.birth_date || '';
   const dDeath = deceased?.date_of_death || deceased?.dod || deceased?.death_date || '';
   const dAdmNo = deceased?.admission_number || deceased?.admission_no || deceased?.admissionNumber || '';
+  const careChargeSummary = useMemo(() => getCareChargeSummary(deceased), [deceased]);
   const storageRate = resolvedStorageRate(deceased);
   const chargeCatalogue = useMemo(() => CHARGE_CATALOGUE.map((charge) => (
     charge.id === 'storage' ? { ...charge, amount: storageRate } : charge
@@ -760,9 +759,12 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
 
   useEffect(() => { setChargeList(initialCharges || []); }, [initialCharges]);
   useEffect(() => { setPayments(initialPayments || []); }, [initialPayments]);
+  useEffect(() => { setDaysHeld(Math.max(1, careChargeSummary.daysInCare)); }, [careChargeSummary.daysInCare]);
   useEffect(() => {
-    setDaysHeld(calculatedHeldDays(deceased));
-  }, [deceased?.date_admitted, deceased?.received_on, deceased?.date_registered, deceased?.created_at, deceased?.dispatch_date, deceased?.release_date, deceased?.date_released]);
+    autoCareChargeFor.current = null;
+    setAddedIds({});
+    setSelected({});
+  }, [deceasedId, branchSlug]);
   useEffect(() => {
     setReceipt((p) => ({ ...p, deceased: p.deceased || dName, years: p.years || lifeYears, invoice: p.invoice || dAdmNo }));
   }, [dName, lifeYears, dAdmNo]);
@@ -772,6 +774,66 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
     ...(branchSlug ? { 'x-branch-slug': branchSlug, 'x-branch-db': branchSlug } : {}),
     'Authorization': `Bearer ${getAuthToken ? getAuthToken() : localStorage.getItem('token') || localStorage.getItem('authToken') || ''}`,
   }), [branchSlug]);
+
+  useEffect(() => {
+    if (!billingLoaded || !deceasedId || !deceased) return;
+    const deceasedKey = `${branchSlug || ''}:${deceasedId}`;
+    if (autoCareChargeFor.current === deceasedKey) return;
+
+    if ((initialCharges || []).some(isCareCharge)) {
+      autoCareChargeFor.current = deceasedKey;
+      setAddedIds((current) => ({ ...current, storage: true }));
+      return;
+    }
+
+    const amount = Number(careChargeSummary.total);
+    if (!Number.isFinite(amount) || amount <= 0) return;
+
+    autoCareChargeFor.current = deceasedKey;
+    const chargeType = careChargeSummary.isHourly ? 'Hourly Storage' : 'Daily Storage';
+    const unitLabel = careChargeSummary.isHourly ? 'hour' : 'day';
+    const unitCount = careChargeSummary.isHourly
+      ? careChargeSummary.billingUnits.toFixed(2)
+      : String(careChargeSummary.billingUnits);
+    const rate = Number(careChargeSummary.activeRate).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const description = `Care storage — ${unitCount} ${unitLabel}${careChargeSummary.billingUnits === 1 ? '' : 's'} @ ${careChargeSummary.currency} ${rate}/${unitLabel}`;
+    setAddedIds((current) => ({ ...current, storage: true }));
+    setSelected((current) => ({ ...current, storage: false }));
+    setIsSubmittingCharges(true);
+    axios.post(`${env.FULL_API_URL}/charges/initialize-care`, {
+      deceased_id: deceasedId,
+      charge_type: chargeType,
+      amount,
+      currency: careChargeSummary.currency,
+      description,
+      service_date: todayKey(),
+    }, { headers: headers() }).then((response) => {
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || 'Could not initialize the care charge');
+      }
+      const initializedCharge = response.data.data;
+      if (initializedCharge) {
+        setChargeList((current) => current.some((charge) => (
+          String(charge.charge_id ?? charge.id) === String(initializedCharge.charge_id ?? initializedCharge.id)
+        )) ? current : [initializedCharge, ...current]);
+        setAddedIds((current) => ({ ...current, storage: true }));
+      } else if (response.data?.skipped) {
+        setAddedIds((current) => ({ ...current, storage: false }));
+      }
+      if (response.data?.created) {
+        showToast.success('Daily care charge added to the bill');
+        onDataChanged?.();
+      }
+    }).catch((error) => {
+      autoCareChargeFor.current = null;
+      setAddedIds((current) => ({ ...current, storage: false }));
+      console.error('Error initializing care charge:', error);
+      showToast.error(error.response?.data?.message || error.message || 'Could not automatically add the care charge');
+    }).finally(() => setIsSubmittingCharges(false));
+  }, [billingLoaded, deceasedId, deceased, initialCharges, careChargeSummary, headers, onDataChanged, branchSlug]);
 
   const loadPayments = useCallback(async () => {
     if (!deceasedId) return;
@@ -1040,8 +1102,8 @@ const FinancialsTab = ({ charges: initialCharges, payments: initialPayments, dec
   const mpesaBalanceDue = Math.floor(kesBalanceDue);
   const largest = shownCharges.reduce((m, c) => Math.max(m, Number(chargeAmount(c)) || 0), 0);
   const biggestRow = shownCharges.find((c) => Number(chargeAmount(c)) === largest);
-  const careCurrency = deceased?.charges?.currency || 'KES';
-  const estimatedCareTotal = daysHeld * storageRate;
+  const careCurrency = careChargeSummary.currency;
+  const estimatedCareTotal = careChargeSummary.total;
 
   const dues = CURRENCIES
     .map((c) => ({ c, b: sumBy(chargeList, c, chargeAmount) - sumPaymentsBy(receivedPayments, c) }))

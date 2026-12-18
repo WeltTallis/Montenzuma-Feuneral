@@ -262,6 +262,7 @@ const DeceasedDetailPage = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [deceased, setDeceased] = useState(null);
+  const [billingLoaded, setBillingLoaded] = useState(false);
   const [postmortem, setPostmortem] = useState(null);
   const [nextOfKin, setNextOfKin] = useState(null);
   const [payments, setPayments] = useState([]);
@@ -303,6 +304,10 @@ const DeceasedDetailPage = () => {
     });
   }, [deceasedId]);
 
+  useEffect(() => {
+    setBillingLoaded(false);
+  }, [deceasedId, profileBranchSlug]);
+
   // Ref to track mounted state (avoids setState on unmount)
   const mounted = useRef(true);
   useEffect(() => { return () => { mounted.current = false; }; }, []);
@@ -339,17 +344,19 @@ const DeceasedDetailPage = () => {
 
     if (!forceRefresh) {
       const cached = _getCached(cacheKey);
-      if (cached) {
+      if (cached && cached.billingLoaded !== false) {
         if (cached.deceased) setDeceased(cached.deceased);
         if (cached.nextOfKin) setNextOfKin(cached.nextOfKin);
         if (cached.postmortem) setPostmortem(cached.postmortem);
         if (cached.charges) setCharges(cached.charges);
+        setBillingLoaded(true);
         if (cached.payments) setPayments(cached.payments);
         if (cached.requests) setRequests(cached.requests);
         if (Object.prototype.hasOwnProperty.call(cached, 'courtOrderHold')) setCourtOrderHold(cached.courtOrderHold);
         setLoading(false);
         return true;
       }
+      if (cached) _deceasedCache.delete(cacheKey);
     } else {
       _deceasedCache.delete(cacheKey);
     }
@@ -386,6 +393,9 @@ const DeceasedDetailPage = () => {
 
       if (!mounted.current) return;
       const [decRes, pmRes, nokRes, docRes, billRes, csRes, relRes, pmReqRes, holdRes] = results;
+      const billingDataLoaded = billRes.status === 'fulfilled' &&
+        billRes.value?.data?.success === true &&
+        Boolean(billRes.value?.data?.data);
       const holdStatus = holdRes.status === 'fulfilled' && holdRes.value?.data?.success
         ? holdRes.value.data.data
         : null;
@@ -535,9 +545,11 @@ const DeceasedDetailPage = () => {
         postmortem: pmRes.status === 'fulfilled' ? pmRes.value?.data?.data : null,
         charges: billRes.status === 'fulfilled' ? (billRes.value?.data?.data?.charges || []) : [],
         payments: billRes.status === 'fulfilled' ? (billRes.value?.data?.data?.payments || []) : [],
+        billingLoaded: billingDataLoaded,
         requests: pmReqRes.status === 'fulfilled' ? (pmReqRes.value?.data?.data || []) : [],
         courtOrderHold: holdStatus,
       });
+      setBillingLoaded(billingDataLoaded);
 
       // Bump the tab-level version after a forced profile fetch. ReleaseTab owns
       // a separate release lookup, so it must be told to discard any previous
@@ -753,7 +765,7 @@ const DeceasedDetailPage = () => {
               </TabPane>
 
               <TabPane $active={activeTab === 'financials'}>
-                <FinancialsTab charges={charges} payments={payments} deceasedId={deceasedId} deceased={deceased} nextOfKin={nextOfKin} onDataChanged={() => fetchData(true)} branchSlug={profileBranchSlug} refreshVersion={refreshVersion} />
+                <FinancialsTab charges={charges} payments={payments} deceasedId={deceasedId} deceased={deceased} nextOfKin={nextOfKin} onDataChanged={() => fetchData(true)} branchSlug={profileBranchSlug} refreshVersion={refreshVersion} billingLoaded={billingLoaded} />
               </TabPane>
 
               <TabPane $active={activeTab === 'docs'}>

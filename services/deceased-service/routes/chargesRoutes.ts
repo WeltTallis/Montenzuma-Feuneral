@@ -1,6 +1,6 @@
 import { protect, authorizeAny } from '../../../services/app-global/middlewares/authMiddleware';
 import {
-    getCharges, addCharge, updateCharge, deleteCharge, getPayments, recordPayment
+    getCharges, addCharge, initializeCareCharge, updateCharge, deleteCharge, getPayments, recordPayment
 } from '../controllers/charges/chargesControl';
 import { Router } from 'express';
 const router = Router();
@@ -16,6 +16,7 @@ router.post('/payments', recordPayment);
 
 // Charges routes (no auth required for mock implementation)
 router.get('/charges/:deceased_id', getCharges);
+router.post('/charges/initialize-care', initializeCareCharge);
 router.post('/charges', addCharge);
 router.put('/charges/:id', updateCharge);
 router.delete('/charges/:id', deleteCharge);

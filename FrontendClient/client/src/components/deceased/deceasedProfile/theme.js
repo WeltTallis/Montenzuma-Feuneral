@@ -127,3 +127,56 @@ export const formatCareDuration = (days, hours) => {
   const wholeHours = Math.min(23, Math.floor(hours));
   return `${wholeHours} hr${wholeHours === 1 ? '' : 's'}`;
 };
+
+export const getCareChargeSummary = (deceased, bodyStatus) => {
+  const releaseData = deceased?.releaseData || null;
+  const admittedAt = withDateTime(
+    deceased?.date_admitted || deceased?.created_at,
+    deceased?.time_received || deceased?.admission_time
+  );
+  const releaseStates = [
+    'released', 'transferred', 'transfer', 'buried', 'dispatched',
+    'completed', 'complete', 'ready for collection', 'collected',
+  ];
+  const isBodyReleased = Boolean(releaseData?.release_id) || [
+    bodyStatus,
+    deceased?.body_status,
+    deceased?.admission_status,
+    deceased?.release_status,
+  ]
+    .filter(Boolean)
+    .map((status) => String(status).trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' '))
+    .some((status) => releaseStates.some((state) => status === state || status.includes(state)));
+  const removalDate = releaseData?.date_of_removal || releaseData?.release_date;
+  const removalTime = releaseData?.time_of_removal || releaseData?.release_time;
+  const releaseDate = isBodyReleased
+    ? removalDate && removalTime
+      ? withDateTime(removalDate, removalTime, true)
+      : removalDate || releaseData?.created_at || deceased?.dispatch_date
+    : null;
+  const daysInCare = getDaysInMorgue(admittedAt, releaseDate);
+  const hoursInCare = getHoursInMorgue(admittedAt, releaseDate);
+  const chargeType = String(deceased?.charges?.charge_type || deceased?.charges?.chargeType || 'daily').toLowerCase() === 'hourly'
+    ? 'hourly'
+    : 'daily';
+  const isHourly = chargeType === 'hourly';
+  const dailyRate = Number(deceased?.charges?.per_day ?? deceased?.charges?.dailyRate ?? deceased?.charges?.storage_rate ?? 0) || 0;
+  const hourlyRate = Number(deceased?.charges?.per_hour ?? deceased?.charges?.hourlyRate ?? 0) || 0;
+  const activeRate = isHourly ? (hourlyRate || dailyRate) : (dailyRate || hourlyRate);
+  const billingUnits = isHourly ? hoursInCare : daysInCare;
+
+  return {
+    admittedAt,
+    releaseDate,
+    daysInCare,
+    hoursInCare,
+    chargeType,
+    isHourly,
+    dailyRate,
+    hourlyRate,
+    activeRate,
+    billingUnits,
+    currency: deceased?.charges?.currency || 'KES',
+    total: billingUnits * activeRate,
+  };
+};

@@ -1,9 +1,10 @@
 
 
-import { safeTenantExecute, safeTenantQuery, resolveDatabase } from '../../../../shared/dbConfig';
+import { getTenantDB, safeTenantExecute, safeTenantQuery, resolveDatabase } from '../../../../shared/dbConfig';
 import Logger from '@montezuma/shared-logger/src';
 import { Request, Response } from 'express';
 import { DateTime } from 'luxon';
+import { createHash } from 'crypto';
 import { error } from 'node:console';
 
 
@@ -263,6 +264,112 @@ export const addCharge = async (req: TenantRequest, res: Response): Promise<Resp
         })
 
         return res.status(500).json({ success: false, message: error.message || 'Failed to add charge' });
+    }
+};
+
+/** POST /charges/initialize-care - create the sidebar care estimate once per deceased */
+export const initializeCareCharge = async (req: TenantRequest, res: Response): Promise<Response> => {
+    let connection: any = null;
+    let lockName = '';
+    let lockAcquired = false;
+    try {
+        const { deceased_id, charge_type, amount, description, service_date, currency } = req.body || {};
+        const normalizedType = String(charge_type || '').trim();
+        const careTypes = ['Daily Storage', 'Hourly Storage'];
+        const numericAmount = Number(amount);
+        if (!deceased_id || !careTypes.includes(normalizedType) || !Number.isFinite(numericAmount) || numericAmount <= 0) {
+            return res.status(400).json({ success: false, message: 'A deceased, supported care charge type, and positive amount are required' });
+        }
+
+        const tenantSlug = getTenantSlugFromReq(req);
+        const dbName = await resolveDbOr400(req, res);
+        if (!dbName) return res as unknown as Response;
+        await ensureExtraChargesTable(dbName);
+
+        lockName = `care-charge:${createHash('sha256').update(`${dbName}:${deceased_id}`).digest('hex').slice(0, 48)}`;
+        const pool = await getTenantDB(dbName);
+        connection = await pool.getConnection();
+        const [lockRows] = await connection.execute('SELECT GET_LOCK(?, 10) AS acquired', [lockName]);
+        if (Number((lockRows as any[])[0]?.acquired) !== 1) {
+            return res.status(503).json({ success: false, message: 'Could not safely initialize the care charge. Please try again.' });
+        }
+        lockAcquired = true;
+
+        const [existingRows] = await connection.execute(`
+            SELECT * FROM extra_charges
+            WHERE deceased_id = ?
+              AND LOWER(charge_type) IN (?, ?)
+            ORDER BY is_deleted ASC, charge_id DESC
+            LIMIT 1
+        `, [
+            deceased_id,
+            normalizedType.toLowerCase(),
+            normalizedType === 'Daily Storage' ? 'daily care' : 'hourly care',
+        ]);
+        const existing = (existingRows as any[])[0];
+        if (existing) {
+            if (Boolean(Number(existing.is_deleted))) {
+                return res.status(200).json({
+                    success: true,
+                    data: null,
+                    created: false,
+                    skipped: true,
+                    message: 'Care charge was previously removed; it was not added again',
+                });
+            }
+            return res.status(200).json({
+                success: true,
+                data: mapChargeRow(existing),
+                created: false,
+                message: 'Care charge already exists',
+            });
+        }
+
+        const now = nowNairobi();
+        const [insertResult] = await connection.execute(`
+            INSERT INTO extra_charges
+                (tenant_slug, deceased_id, charge_type, amount, currency, service_date, status, approval_status, notes, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'approved', 'not_required', ?, ?, ?)
+        `, [
+            tenantSlug,
+            deceased_id,
+            normalizedType,
+            numericAmount,
+            normalizeCurrency(currency),
+            service_date || now.split(' ')[0],
+            description || null,
+            now,
+            now,
+        ]);
+        const [createdRows] = await connection.execute(
+            'SELECT * FROM extra_charges WHERE charge_id = ? LIMIT 1',
+            [(insertResult as any).insertId]
+        );
+        const careCharge = mapChargeRow((createdRows as any[])[0] || {
+            charge_id: (insertResult as any).insertId,
+            deceased_id,
+            charge_type: normalizedType,
+            amount: numericAmount,
+            currency: normalizeCurrency(currency),
+            notes: description || null,
+        });
+        try { (global as any).io?.to(`tenant:${tenantSlug}`).emit('charge-added', careCharge); } catch { /* socket optional */ }
+        return res.status(201).json({
+            success: true,
+            data: careCharge,
+            created: true,
+            message: 'Care charge initialized from the current care estimate',
+        });
+    } catch (error: any) {
+        Logger.error({ message: 'Failed to initialize care charge', error: error?.message });
+        return res.status(500).json({ success: false, message: error.message || 'Failed to initialize care charge' });
+    } finally {
+        if (lockAcquired && connection) {
+            await connection.execute('SELECT RELEASE_LOCK(?)', [lockName]).catch((releaseError: any) => {
+                Logger.warn({ message: 'Failed to release care charge initialization lock', error: releaseError?.message });
+            });
+        }
+        connection?.release();
     }
 };
 

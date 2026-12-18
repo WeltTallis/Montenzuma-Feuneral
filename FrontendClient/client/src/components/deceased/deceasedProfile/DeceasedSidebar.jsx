@@ -2,8 +2,7 @@ import React from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import { QRCodeSVG } from 'qrcode.react';
 import {
-  C, getInitials, formatDate, getDaysInMorgue, getHoursInMorgue,
-  formatCareDuration, withDateTime,
+  C, getInitials, formatDate, formatCareDuration, getCareChargeSummary,
 } from './theme';
 import { getTenantSlug } from '../../../utils/globalAuth';
 
@@ -442,56 +441,11 @@ const DeceasedSidebar = ({ deceased, postmortem, bodyStatus, age, bookings, onBo
   const name = deceased?.full_name || deceased?.name || 'Unknown';
   const sex = deceased?.sex || deceased?.gender || '';
   const isFemale = sex.toLowerCase() === 'female';
-  const releaseData = deceased?.releaseData || null;
-  const admittedAt = withDateTime(
-    deceased?.date_admitted || deceased?.created_at,
-    deceased?.time_received || deceased?.admission_time
-  );
-
-  const RELEASE_STATES = [
-    'released', 'transferred', 'transfer', 'buried', 'dispatched',
-    'completed', 'complete', 'ready for collection', 'collected',
-  ];
-  const isBodyReleased = Boolean(releaseData?.release_id) || [bodyStatus, deceased?.body_status, deceased?.admission_status, deceased?.release_status]
-    .filter(Boolean)
-    .map((status) => String(status).trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' '))
-    .some((status) => RELEASE_STATES.some((state) => status === state || status.includes(state)));
-  const removalDate = releaseData?.date_of_removal || releaseData?.release_date;
-  const removalTime = releaseData?.time_of_removal || releaseData?.release_time;
-  const releaseDate = isBodyReleased
-    ? removalDate && removalTime
-      ? withDateTime(removalDate, removalTime, true)
-      : removalDate || releaseData?.created_at || deceased?.dispatch_date
-    : null;
-  const daysInCare = getDaysInMorgue(admittedAt, releaseDate);
-  const hoursInCare = getHoursInMorgue(admittedAt, releaseDate);
-
-  // ── Charge basis: a record bills EITHER per day OR per hour ────────────────
-  // This block used to read `per_day` unconditionally and always multiply it by
-  // days-in-care, so a record configured as "per hour" kept displaying (and
-  // totalling) the daily rate — which is exactly why setting an hourly charge
-  // looked like it did nothing. Both rates now come back from the API and the
-  // configured `charge_type` decides which one is active.
-  const chargeType = String(deceased?.charges?.charge_type || deceased?.charges?.chargeType || 'daily').toLowerCase() === 'hourly'
-    ? 'hourly'
-    : 'daily';
-  const isHourly = chargeType === 'hourly';
-  const dailyRate = Number(deceased?.charges?.per_day ?? deceased?.charges?.dailyRate ?? deceased?.charges?.storage_rate ?? 0) || 0;
-  const hourlyRate = Number(deceased?.charges?.per_hour ?? deceased?.charges?.hourlyRate ?? 0) || 0;
-
-  // Fall back to the other basis only when the active one was never set, so a
-  // half-filled configuration still shows a number rather than "Not set".
-  const activeRate = isHourly
-    ? (hourlyRate || dailyRate)
-    : (dailyRate || hourlyRate);
-  const billingUnits = isHourly ? hoursInCare : daysInCare;
+  const careCharge = getCareChargeSummary(deceased, bodyStatus);
+  const { admittedAt, daysInCare, hoursInCare, isHourly, activeRate } = careCharge;
   const unitLabel = isHourly ? 'hour' : 'day';
-
-  // The configured currency, never a hard-coded "KES" — a USD record used to be
-  // displayed with a shilling prefix while the summary maths stayed unchanged.
-  const chargeCurrency = deceased?.charges?.currency || 'KES';
-
-  const estimatedCareTotal = billingUnits * activeRate;
+  const chargeCurrency = careCharge.currency;
+  const estimatedCareTotal = careCharge.total;
   const fmtMoney = (n) => (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
   // ── Correct deceased ID & admission number ───────────────────────────
