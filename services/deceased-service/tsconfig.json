@@ -27,6 +27,8 @@
     "config/**/*.ts",
     "queues/**/*.ts",
     "workers/**/*.ts",
+    "scripts/**/*.ts",
+    "migrations/knex/**/*.js",
     "../../shared/**/*.ts",
     "../../packages/shared-config/src/**/*.ts",
     "../../packages/shared-logger/src/**/*.ts",

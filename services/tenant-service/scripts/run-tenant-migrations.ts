@@ -44,9 +44,6 @@ async function getAllTenantDatabases(): Promise<string[]> {
 }
 
 async function runMigrationsForAllTenants() {
-  console.log('========================================');
-  console.log('🚀 Running migrations for all tenants');
-  console.log('========================================\n');
 
   const migrationService = new MigrationService();
   
@@ -67,10 +64,10 @@ async function runMigrationsForAllTenants() {
     }
     
     console.log('\n========================================');
-    console.log('✅ All migrations completed successfully!');
+    console.log(' All migrations completed successfully!');
     console.log('========================================');
   } catch (error: any) {
-    console.error('❌ Migration failed:', error.message);
+   
     process.exit(1);
   } finally {
     await migrationService.close();

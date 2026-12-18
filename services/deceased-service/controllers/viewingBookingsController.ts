@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import { resolveDatabase, safeTenantExecute, safeTenantQuery } from '../../../shared/dbConfig';
+import { runDeceasedMigrations } from '../services/migrationRunner';
 
 const TABLE = 'deceased_viewing_bookings';
-const initializedDatabases = new Set<string>();
 
 async function tenantDatabase(req: Request): Promise<string> {
   const current = (req as any).tenant?.db_name || (req as any).dbName;
@@ -12,54 +12,6 @@ async function tenantDatabase(req: Request): Promise<string> {
   const dbName = await resolveDatabase(slug);
   if (!dbName) throw new Error('Tenant database could not be resolved');
   return dbName;
-}
-
-async function ensureTable(dbName: string): Promise<void> {
-  if (initializedDatabases.has(dbName)) return;
-  await safeTenantExecute(dbName, `
-    CREATE TABLE IF NOT EXISTS ${TABLE} (
-      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-      deceased_id VARCHAR(100) NOT NULL,
-      session_title VARCHAR(200) NOT NULL,
-      audience VARCHAR(30) NOT NULL DEFAULT 'public',
-      booking_date DATE NOT NULL,
-      start_time TIME NOT NULL,
-      end_time TIME NOT NULL,
-      location VARCHAR(200) NULL,
-      chapel_name VARCHAR(200) NULL,
-      officiant VARCHAR(200) NULL,
-      expected_attendees INT UNSIGNED NULL,
-      attendee_limit INT UNSIGNED NULL,
-      next_of_kin_name VARCHAR(200) NULL,
-      next_of_kin_relationship VARCHAR(120) NULL,
-      next_of_kin_phone VARCHAR(40) NULL,
-      next_of_kin_email VARCHAR(254) NULL,
-      extension_enabled TINYINT(1) NOT NULL DEFAULT 0,
-      status VARCHAR(30) NOT NULL DEFAULT 'scheduled',
-      notes TEXT NULL,
-      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      INDEX idx_viewing_deceased_date (deceased_id, booking_date)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-  `, []);
-  const optionalColumns = [
-    ['next_of_kin_name', 'VARCHAR(200) NULL'],
-    ['next_of_kin_relationship', 'VARCHAR(120) NULL'],
-    ['next_of_kin_phone', 'VARCHAR(40) NULL'],
-    ['next_of_kin_email', 'VARCHAR(254) NULL'],
-    ['extension_enabled', 'TINYINT(1) NOT NULL DEFAULT 0'],
-  ] as const;
-  for (const [column, definition] of optionalColumns) {
-    const existing = await safeTenantQuery(dbName, `SHOW COLUMNS FROM ${TABLE} LIKE ?`, [column]) as any[];
-    if (!existing.length) {
-      try {
-        await safeTenantExecute(dbName, `ALTER TABLE ${TABLE} ADD COLUMN ${column} ${definition}`, []);
-      } catch (error: any) {
-        if (error?.code !== 'ER_DUP_FIELDNAME' && error?.errno !== 1060) throw error;
-      }
-    }
-  }
-  initializedDatabases.add(dbName);
 }
 
 const normalize = (body: any) => ({
@@ -94,7 +46,7 @@ function validate(input: ReturnType<typeof normalize>): string | null {
 export async function listViewingBookings(req: Request, res: Response) {
   try {
     const dbName = await tenantDatabase(req);
-    await ensureTable(dbName);
+    await runDeceasedMigrations(dbName);
     const rows = await safeTenantQuery(dbName,
       `SELECT * FROM ${TABLE} WHERE deceased_id = ? ORDER BY booking_date ASC, start_time ASC, id DESC`,
       [req.params.id]
@@ -112,7 +64,7 @@ export async function createViewingBooking(req: Request, res: Response) {
     const validationError = validate(input);
     if (validationError) return res.status(400).json({ success: false, message: validationError });
     const dbName = await tenantDatabase(req);
-    await ensureTable(dbName);
+    await runDeceasedMigrations(dbName);
     const result: any = await safeTenantExecute(dbName, `
       INSERT INTO ${TABLE} (deceased_id, session_title, audience, booking_date, start_time, end_time,
         location, chapel_name, officiant, expected_attendees, attendee_limit, next_of_kin_name,
@@ -134,7 +86,7 @@ export async function createViewingBooking(req: Request, res: Response) {
 export async function updateViewingBooking(req: Request, res: Response) {
   try {
     const dbName = await tenantDatabase(req);
-    await ensureTable(dbName);
+    await runDeceasedMigrations(dbName);
     const existing = await safeTenantQuery(dbName,
       `SELECT id FROM ${TABLE} WHERE id = ? AND deceased_id = ? LIMIT 1`,
       [req.params.bookingId, req.params.id]

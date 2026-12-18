@@ -7,7 +7,9 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "dev": "nodemon --exec npx ts-node server.ts",
-    "dev:js": "nodemon server.js"
+    "dev:js": "nodemon server.js",
+    "migrate": "ts-node scripts/migrate-tenants.ts",
+    "migrate:database": "ts-node scripts/migrate-tenants.ts --database"
   },
   "dependencies": {
     "@montezuma/shared-config": "^1.0.0",
@@ -27,6 +29,7 @@
     "http-proxy-middleware": "3.0.7",
     "ioredis": "^5.11.0",
     "jsbarcode": "^3.12.3",
+    "knex": "^3.3.0",
     "jsonwebtoken": "9.0.2",
     "luxon": "^3.4.0",
     "multer": "2.5.0",

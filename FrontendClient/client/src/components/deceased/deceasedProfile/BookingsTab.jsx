@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getTenantSlug, getAuthToken } from '../../../utils/globalAuth';
 import { todayKey } from '../../../utils/dates/parseDates';
-import styled, { keyframes } from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
 import { C, formatDate } from './theme';
 import env from '../../../utils/config/env';
 import axios from 'axios';
@@ -337,7 +337,7 @@ const ModalBox = styled.div`
   width: 100%; max-width: ${p => p.$drawer ? '620px' : '500px'};
   height: ${p => p.$drawer ? '100dvh' : 'auto'};
   max-height: ${p => p.$drawer ? '100dvh' : '85vh'};
-  overflow-y: auto; animation: ${p => p.$drawer ? 'chapelDrawerIn .28s ease' : `${slideUp} 0.25s ease`};
+  overflow-y: auto; animation: ${p => p.$drawer ? css`chapelDrawerIn .28s ease` : css`${slideUp} 0.25s ease`};
   box-shadow: ${p => p.$drawer ? '-18px 0 48px rgba(0,0,0,.14)' : '0 10px 30px rgba(0,0,0,0.1)'};
   @keyframes chapelDrawerIn { from { transform: translateX(32px); opacity: .7; } to { transform: translateX(0); opacity: 1; } }
   ${p => p.$drawer && `
